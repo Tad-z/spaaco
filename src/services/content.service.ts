@@ -93,13 +93,90 @@ interface LegacyImportInput {
   readonly publishedAt?: string;
 }
 
+/** An insight's date moved by a write, for the audit log (ADR-073). */
+interface DateChange {
+  readonly from: string | null;
+  readonly to: string;
+}
+
+const sameInstant = (a: Date | null, b: Date | null): boolean =>
+  a === null || b === null ? a === b : a.getTime() === b.getTime();
+
+/**
+ * Applies a write's `publishedAt`: the date an insight shows (ADR-073).
+ *
+ * Any role may send back the date a GET returned, so the dashboard can round-
+ * trip the record; the field is then dropped as a no-op. Changing it is for an
+ * administrator, because it moves the article in every date-ordered listing
+ * and was otherwise set only by the audited publish action. A date cannot be
+ * cleared, since a published insight must keep one.
+ */
+async function applyPublishedAt(
+  model: Model<unknown>,
+  id: string | undefined,
+  input: Record<string, unknown>,
+  context: ActorContext
+): Promise<{ input: Record<string, unknown>; change?: DateChange }> {
+  if (input.publishedAt === undefined) return { input };
+
+  const { publishedAt, ...rest } = input;
+  // Validated as an ISO date-time or null by the request schema.
+  const next = typeof publishedAt === 'string' ? new Date(publishedAt) : null;
+
+  const stored =
+    id === undefined
+      ? null
+      : ((
+          await model
+            .findById(id)
+            .select('publishedAt')
+            .lean<{ publishedAt?: Date | null } | null>()
+        )?.publishedAt ?? null);
+
+  if (sameInstant(next, stored)) return { input: rest };
+
+  if (next === null) {
+    throw new ValidationError('An insight keeps its date once it has one', [
+      { path: 'publishedAt', message: 'a date cannot be cleared' },
+    ]);
+  }
+
+  if (!(context.roles ?? []).includes('admin')) {
+    throw new ForbiddenError("Only an administrator can change an insight's date", [
+      { path: 'publishedAt', message: 'requires the admin role' },
+    ]);
+  }
+
+  return {
+    input: { ...rest, publishedAt: next },
+    change: { from: stored?.toISOString() ?? null, to: next.toISOString() },
+  };
+}
+
+/** Writes the audit entry for a moved date (ADR-073). */
+async function recordDateChange(
+  collection: AdminCollection,
+  doc: ContentDoc,
+  change: DateChange | undefined,
+  context: ActorContext
+): Promise<void> {
+  if (change === undefined) return;
+  await record({
+    actor: context.actorId ?? null,
+    action: `${collection}.backdate`,
+    entity: config(collection).model,
+    entityId: doc._id,
+    meta: { slug: doc.slug, from: change.from, to: change.to },
+  });
+}
+
 /**
  * Turns a write's `legacyImport` into the stored `legacy` block (ADR-059).
  *
- * Admins only. An import may backdate an insight's `publishedAt`, which no
- * other write can do, so it is refused outright from any other role rather
- * than ignored: an editor sending it has a client bug worth hearing about.
- * Returns the input unchanged when there is no `legacyImport`.
+ * Admins only. An import may set an insight's `publishedAt`, as an admin's
+ * plain `publishedAt` can (ADR-073), so it is refused outright from any other
+ * role rather than ignored: an editor sending it has a client bug worth
+ * hearing about. Returns the input unchanged when there is no `legacyImport`.
  */
 function applyLegacyImport(
   input: Record<string, unknown>,
@@ -133,7 +210,8 @@ export async function createContent(
 ): Promise<ContentDoc> {
   const model = modelFor(collection);
   await assertMediaKinds(config(collection).model, input);
-  const { input: data, legacy } = applyLegacyImport(input, context);
+  const dated = await applyPublishedAt(model, undefined, input, context);
+  const { input: data, legacy } = applyLegacyImport(dated.input, context);
 
   const created = await model.create({ ...data, createdBy: context.actorId ?? null });
   const doc = (created as unknown as { toObject: () => ContentDoc }).toObject();
@@ -146,6 +224,7 @@ export async function createContent(
     entityId: doc._id,
     meta: legacy === undefined ? { slug: doc.slug } : { slug: doc.slug, legacyImport: legacy },
   });
+  await recordDateChange(collection, doc, dated.change, context);
 
   return doc;
 }
@@ -167,7 +246,8 @@ export async function updateContent(
   const model = modelFor(collection);
   await assertMediaKinds(config(collection).model, input);
   if (collection === 'insights') await assertInsightExclusives(model, id, input);
-  const { input: data, legacy } = applyLegacyImport(input, context);
+  const dated = await applyPublishedAt(model, id, input, context);
+  const { input: data, legacy } = applyLegacyImport(dated.input, context);
 
   const updated = await model
     .findOneAndUpdate(
@@ -190,6 +270,7 @@ export async function updateContent(
         meta: { slug: updated.slug, legacyImport: legacy },
       });
     }
+    await recordDateChange(collection, updated, dated.change, context);
     return updated;
   }
 

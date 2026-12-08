@@ -112,8 +112,9 @@ Indexes: `{status:1, role:1, order:1}`, `{status:1, practiceAreas:1}` and a text
 | authorPhoto   | →Media (image), optional            | That writer's photo (ADR-064). Never with `author`                                                                |
 | coAuthors     | [`{ person, name, photo }`], max 8  | Shown after the author (ADR-064). Exactly one of `person` (→Person) and `name`; `photo` (→Media) only with `name` |
 | coverImage    | →Media                              |                                                                                                                   |
+| gallery       | [→Media] (image or video), max 40   | Photos and videos shown with the story, in order (ADR-072). Default `[]`                                          |
 | featured      | Boolean                             | Top carousel (max 3 shown)                                                                                        |
-| publishedAt   | Date                                | Displayed as "June, 2026." by the frontend                                                                        |
+| publishedAt   | Date                                | Displayed as "June, 2026." by the frontend. An admin may set it on a write (ADR-073)                              |
 | legacy        | `{ source, legacyId, importedAt }`  | Set only on imported records (ADR-059). Admin read-only; never public                                             |
 
 Card chips = the category label, then the first practice area title. With no practice area there is one chip (ADR-069).
@@ -205,11 +206,12 @@ The **Stat** shape is `{ value, caption, label, source }`. `source` is either `'
 
 ### `media`
 
-`kind` (`image|document`), `provider` (`cloudinary|local`), `storageKey`, `url`, `version` (Number, incremented on each file replacement), `mimeType`, `bytes`, `originalFilename`, `title`, `uploadedBy`, `replacedBy`/`replacedAt` (last file swap), timestamps. Images also have `width`, `height`, `sizes` { sm, md, lg }, `alt` (required) and `focalPoint` { x, y } (0–1, default 0.5/0.5).
+`kind` (`image|document|video`), `provider` (`cloudinary|local`), `storageKey`, `url`, `version` (Number, incremented on each file replacement), `mimeType`, `bytes`, `originalFilename`, `title`, `uploadedBy`, `replacedBy`/`replacedAt` (last file swap), timestamps. Images also have `width`, `height`, `sizes` { sm, md, lg }, `alt` (required) and `focalPoint` { x, y } (0–1, default 0.5/0.5).
 
 - **Documents** (`kind: document`) are PDFs only, checked by magic bytes (`%PDF`), up to 20 MB, with a required `title` and no `sizes`, `alt`, dimensions or focal point. Their public shape is `{ url, title, bytes, mimeType }` (ADR-053). They are used by `about.story.profileDownload.document` and `insight.document`.
+- **Videos** (`kind: video`) are MP4s only, checked by their `ftyp` box and brand, up to 50 MB and virus-scanned, with a required `alt`, a `posterUrl` (the first frame, from Cloudinary; null on the local driver), `width`/`height` when the storage could read them, and no `sizes` or focal point. Their public shape is `Video` { url, posterUrl, alt, width, height, mimeType } (ADR-072). They are used by `insight.gallery`.
 - The **URL changes on every replacement** (new storage key or Cloudinary version), while the `_id` stays the same. References never change, but caches can't serve the old file. A replacement must be the same kind.
-- **Reverse lookup ("where is this used?")** is computed, not stored. `src/constants/media-refs.ts` holds a registry of every field that can hold a media ID, e.g. `{ collection: 'practiceAreas', path: 'image', label: 'title' }`, `{ collection: 'pages', path: 'hero.images', label: 'key' }`, and so on for every image and document field, including fields that hold an **array** of ids. `findUsages(mediaId)` queries each entry. **Any new media field must be added to this registry**, or deletes and cache invalidation will miss it. Each entry also names the `kind` it expects, and writes are refused when a reference points at the wrong kind.
+- **Reverse lookup ("where is this used?")** is computed, not stored. `src/constants/media-refs.ts` holds a registry of every field that can hold a media ID, e.g. `{ collection: 'practiceAreas', path: 'image', label: 'title' }`, `{ collection: 'pages', path: 'hero.images', label: 'key' }`, and so on for every image and document field, including fields that hold an **array** of ids. `findUsages(mediaId)` queries each entry. **Any new media field must be added to this registry**, or deletes and cache invalidation will miss it. Each entry also names the `kind` it expects (or the kinds, as for a gallery's images and videos), and writes are refused when a reference points at the wrong kind.
 - Index: a text index on `title, alt, originalFilename`, plus `{ createdAt: -1 }` and `{ kind: 1, createdAt: -1 }`.
 - Videos are not uploaded. `videoUrl` fields hold a link (YouTube, Vimeo, or a Cloudinary video URL).
 

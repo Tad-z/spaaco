@@ -213,6 +213,7 @@ const shapers: Record<AdminCollection, (doc: StoredDoc) => Record<string, unknow
       photo: idOrNull(coAuthor.photo),
     })),
     coverImage: idOrNull(doc.coverImage),
+    gallery: idList(doc.gallery),
     externalUrl: doc.externalUrl ?? null,
     document: idOrNull(doc.document),
     featured: doc.featured ?? false,

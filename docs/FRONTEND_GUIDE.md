@@ -173,7 +173,7 @@ GET /api/v1/legal/{key}
 
 - A **practice area** comes with its hero text and images, overview, core services, approach, industries, the Practice Lead card (with LinkedIn and email), every area for the sidebar (`siblings`), and six recent publications.
 - An **attorney** comes with their bio, education, memberships, `practiceAreas` (one list, primary first; head it "Practice Area" or "Practice Areas" by count, with no primary or secondary split), email, Instagram and LinkedIn, and `publications` for the Recent Publications section, which goes under Memberships. Render that list in the order given; it is the firm's own list when the profile has one and otherwise their six latest insights. Each line has `title`, `date` and `label`. Link it to the insight when `insightSlug` is set, and show plain text when it is null.
-- An **insight** ends with `cta`: "Read Article" (to the external article or a PDF) or "Watch Video", or `null` when there is nothing to link to. `backLink` says where "Back to…" goes — Responsible Business for a pro bono story, Insights & News for everything else.
+- An **insight** ends with `cta`: "Read Article" (to the external article or a PDF) or "Watch Video", or `null` when there is nothing to link to. `backLink` says where "Back to…" goes — Responsible Business for a pro bono story, Insights & News for everything else. It also has `gallery`: photos and videos to show with the story, in order, and empty when there are none. Each item is `{ "type": "image", "image": Image }` or `{ "type": "video", "video": { url, posterUrl, alt, width, height, mimeType } }`; play a video's `url` with `posterUrl` (which may be null) as the poster and `alt` as its label. The Lagos Food Bank outreach is now a pro bono insight with its photos and videos in `gallery`, so the Responsible Business grid and story page can come from `/insights?category=pro_bono` and `/insights/{slug}` instead of the copy bundled in the app.
 - A **recognition directory** (`/recognitions/iflr-1000`) is the page behind each "View Awards" row on About.
 - A **legal page** is `terms` or `privacy`, with an `updatedAt` for a "Last updated" line.
 
@@ -412,9 +412,11 @@ Settings, pages and legal pages use `If-Match` too. A legal page is published or
 
 The Insights page's admin document has a `categoryCovers` section: one image id per category (`firm_news`, `articles`, `insights`, `regulatory_updates`, `events`, `pro_bono`), each nullable. An insight without its own cover shows its first category's card as its `coverImage`, everywhere a card or detail appears. Its own cover always wins. The public response never says which it is, so the site needs no change. In the dashboard, show these as six image pickers on the Insights page editor.
 
-### The media library holds PDFs too
+### The media library holds PDFs and videos too
 
 Upload with `kind=document` and a `title` (the link text) to add a PDF, such as the firm profile or an article's PDF; images need `alt` instead. The API checks the real file type, scans PDFs, and allows up to 20 MB for a PDF and 10 MB for an image. Filter the library with `?kind=image` or `?kind=document`. Putting a PDF into an image field, or an image into a document field, is refused with a 400.
+
+Videos go in the same way, with `kind=video` and `alt` describing the clip: MP4 only, up to 50 MB. A video's record has a `posterUrl` (its first frame) to use as the thumbnail, and its `_expanded` preview is that poster. Videos are used only in an insight's `gallery`, which takes images and videos in the order the editor sets; filter the picker with `?kind=video`. An admin can also set an insight's `publishedAt` (the date it shows); other roles may send it back unchanged but not change it.
 
 ### CVs are handled carefully
 

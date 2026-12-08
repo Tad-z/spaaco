@@ -151,6 +151,8 @@ export async function getInsightBySlug(
     .populate('coAuthors.photo')
     // The "Read Article" link, when it points at an uploaded PDF (ADR-051).
     .populate('document')
+    // Photos and videos, in order (ADR-072).
+    .populate('gallery')
     .populate(publishedPopulate('practiceAreas', options))
     .populate(personCardPopulate('author', options))
     .lean<IInsightDoc | null>();

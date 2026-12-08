@@ -18,18 +18,22 @@ const ISO = (value: unknown): string =>
   value instanceof Date ? value.toISOString() : new Date(0).toISOString();
 
 export function toMediaAdmin(doc: StoredMedia, usedBy: readonly MediaUsage[] = []): MediaAdmin {
-  const image = doc.kind !== 'document';
+  // A video shares an image's alt text and dimensions, but not its responsive
+  // sizes or focal point, which exist only for cropping a picture (ADR-072).
+  const image = doc.kind !== 'document' && doc.kind !== 'video';
+  const visual = doc.kind !== 'document';
 
   return {
     id: doc._id.toString(),
     kind: doc.kind,
     revision: doc.revision,
     url: doc.url,
+    posterUrl: doc.kind === 'video' ? (doc.posterUrl ?? null) : null,
     sizes: image && doc.sizes ? { sm: doc.sizes.sm, md: doc.sizes.md, lg: doc.sizes.lg } : null,
-    alt: image ? (doc.alt ?? null) : null,
+    alt: visual ? (doc.alt ?? null) : null,
     title: doc.title ?? null,
-    width: image ? (doc.width ?? null) : null,
-    height: image ? (doc.height ?? null) : null,
+    width: visual ? (doc.width ?? null) : null,
+    height: visual ? (doc.height ?? null) : null,
     mimeType: doc.mimeType,
     bytes: doc.bytes,
     focalPoint: image && doc.focalPoint ? { x: doc.focalPoint.x, y: doc.focalPoint.y } : null,

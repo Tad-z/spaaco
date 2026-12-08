@@ -5,7 +5,7 @@ import { UPLOAD_LIMITS } from '../config/constants.js';
 import { MEDIA_KINDS } from '../constants/enums.js';
 
 /**
- * The media library: images, and PDF documents (ADR-053).
+ * The media library: images, PDF documents (ADR-053) and MP4 videos (ADR-072).
  *
  * Not a content collection: no slug, status or publish state. SVG is absent
  * from the allowed types on purpose — it can carry scripts (ADR-016).
@@ -45,6 +45,12 @@ function isDocument(this: unknown): boolean {
   return kindOf(this) === 'document';
 }
 
+/** Alt text describes a picture or a clip; a document has a title instead. */
+function needsAlt(this: unknown): boolean {
+  const kind = kindOf(this);
+  return kind === 'image' || kind === 'video';
+}
+
 const sizesSchema = new Schema(
   {
     sm: { type: String, required: true },
@@ -68,6 +74,7 @@ const mediaSchema = new Schema<IMedia>(
     provider: { type: String, required: true, enum: ['local', 'cloudinary'] },
     storageKey: { type: String, required: true },
     url: { type: String, required: true },
+    posterUrl: { type: String, default: null },
     sizes: { type: sizesSchema, default: null, required: isImage },
     version: { type: Number, required: true, default: 1, min: 1 },
     width: { type: Number, default: null, min: 1, required: isImage },
@@ -75,9 +82,13 @@ const mediaSchema = new Schema<IMedia>(
     mimeType: {
       type: String,
       required: true,
-      enum: [...UPLOAD_LIMITS.imageMimeTypes, ...UPLOAD_LIMITS.documentMimeTypes],
+      enum: [
+        ...UPLOAD_LIMITS.imageMimeTypes,
+        ...UPLOAD_LIMITS.documentMimeTypes,
+        ...UPLOAD_LIMITS.videoMimeTypes,
+      ],
     },
-    bytes: { type: Number, required: true, min: 1, max: UPLOAD_LIMITS.documentMaxBytes },
+    bytes: { type: Number, required: true, min: 1, max: UPLOAD_LIMITS.videoMaxBytes },
     originalFilename: { type: String, default: null },
     title: {
       type: String,
@@ -86,13 +97,14 @@ const mediaSchema = new Schema<IMedia>(
       maxlength: 200,
       required: [isDocument, 'a document needs a title, which is its link text'],
     },
-    alt: { type: String, default: null, trim: true, maxlength: 300, required: isImage },
+    alt: { type: String, default: null, trim: true, maxlength: 300, required: needsAlt },
     /** Bumped on every write, so `If-Match` can detect a stale edit (ADR-015). */
     revision: { type: Number, default: 0 },
     focalPoint: {
       type: focalPointSchema,
       default: function (this: unknown): { x: number; y: number } | null {
-        return isDocument.call(this) ? null : { x: 0.5, y: 0.5 };
+        // Only a picture is cropped; a document or a video has no focal point.
+        return isImage.call(this) || kindOf(this) === undefined ? { x: 0.5, y: 0.5 } : null;
       },
     },
     uploadedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },

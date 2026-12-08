@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import type { Model, SortOrder, Types } from 'mongoose';
 import sharp from 'sharp';
-import { MEDIA_REFS, MEDIA_REF_MODELS, mediaRefsFor } from '../constants/media-refs.js';
+import { MEDIA_REFS, MEDIA_REF_MODELS, kindsOf, mediaRefsFor } from '../constants/media-refs.js';
 import { UPLOAD_LIMITS } from '../config/constants.js';
 import {
   ConflictError,
@@ -19,6 +19,7 @@ import { Media } from '../models/index.js';
 import { publicStorage } from '../integrations/storage/public/index.js';
 import { invalidate } from './cache.service.js';
 import { scanFile } from './virus-scan.service.js';
+import { storeVideo } from './media-video.service.js';
 import { record } from './audit.service.js';
 import { valuesAt } from '../helpers/path.helper.js';
 import { tagsFor } from '../constants/cache-tags.js';
@@ -73,7 +74,7 @@ export interface UploadInput {
   readonly kind: MediaKind;
   readonly buffer: Buffer;
   readonly originalFilename: string;
-  /** Required for an image; the validator has already checked. */
+  /** Required for an image or a video; the validator has already checked. */
   readonly alt?: string | null;
   /** Required for a document; the validator has already checked. */
   readonly title?: string | null;
@@ -212,11 +213,37 @@ async function uploadDocument(input: UploadInput, context: ActorContext): Promis
   return created.toObject();
 }
 
+async function uploadVideo(input: UploadInput, context: ActorContext): Promise<MediaDoc> {
+  const { stored, mimeType } = await storeVideo(input.buffer, input.originalFilename);
+
+  const created = await Media.create({
+    kind: 'video',
+    provider: providerName(),
+    storageKey: stored.storageKey,
+    url: stored.url,
+    posterUrl: stored.posterUrl,
+    sizes: null,
+    version: 1,
+    width: stored.width,
+    height: stored.height,
+    mimeType,
+    bytes: input.buffer.byteLength,
+    originalFilename: input.originalFilename,
+    title: input.title ?? null,
+    alt: input.alt,
+    focalPoint: null,
+    uploadedBy: context.actorId ?? null,
+  });
+
+  return created.toObject();
+}
+
 export async function uploadMedia(
   input: UploadInput,
   context: ActorContext = {}
 ): Promise<MediaDoc> {
   if (input.kind === 'document') return uploadDocument(input, context);
+  if (input.kind === 'video') return uploadVideo(input, context);
 
   const { stored, mimeType, width, height } = await storeImage(
     input.buffer,
@@ -305,10 +332,16 @@ export interface UpdateMediaInput {
 
 /**
  * A document has no alt text or focal point, and its title is its link text,
- * so it cannot be cleared (ADR-053). Said with a field path, so the dashboard
- * can point at the input.
+ * so it cannot be cleared (ADR-053). A video is never cropped, so it has no
+ * focal point either (ADR-072). Said with a field path, so the dashboard can
+ * point at the input.
  */
 function assertEditableFor(kind: MediaKind, input: UpdateMediaInput): void {
+  if (kind === 'video' && input.focalPoint !== undefined) {
+    throw new ValidationError('That edit does not apply to a video', [
+      { path: 'focalPoint', message: 'a video has no focal point' },
+    ]);
+  }
   if (kind !== 'document') return;
 
   const details: ErrorDetail[] = [];
@@ -386,11 +419,22 @@ export async function replaceMediaFile(
   const existing = await getMedia(id);
 
   // The replacement must be the same kind, so every field pointing at this id
-  // keeps holding what it expects: a PDF for a document, a picture for an image.
+  // keeps holding what it expects: a PDF for a document, a picture for an
+  // image, an MP4 for a video.
   let changes: Record<string, unknown>;
   let storedKey: string;
 
-  if (existing.kind === 'document') {
+  if (existing.kind === 'video') {
+    const { stored, mimeType } = await storeVideo(buffer, originalFilename);
+    storedKey = stored.storageKey;
+    changes = {
+      url: stored.url,
+      posterUrl: stored.posterUrl,
+      width: stored.width,
+      height: stored.height,
+      mimeType,
+    };
+  } else if (existing.kind === 'document') {
     await assertDocument(buffer);
     const stored = await publicStorage().putDocument({ buffer, originalFilename });
     storedKey = stored.storageKey;
@@ -596,9 +640,27 @@ async function removeStored(storageKey: string, kind: MediaKind = 'image'): Prom
   }
 }
 
+/** What a field asks for, and what it was given instead. */
+const WANTED_NAMES: Record<MediaKind, string> = {
+  image: 'an image',
+  document: 'a PDF document',
+  video: 'a video',
+};
+const GIVEN_NAMES: Record<MediaKind, string> = {
+  image: 'an image',
+  document: 'a document',
+  video: 'a video',
+};
+
+/** "must be an image from the media library, not a document", for any mix of kinds. */
+function wrongKindMessage(wanted: readonly MediaKind[], actual: MediaKind): string {
+  const allowed = wanted.map((kind) => WANTED_NAMES[kind]).join(' or ');
+  return `must be ${allowed} from the media library, not ${GIVEN_NAMES[actual]}`;
+}
+
 /**
  * Refuse a write that points a media field at the wrong kind — a PDF in a
- * hero, a picture as the firm profile (ADR-053).
+ * hero, a picture as the firm profile (ADR-053), a document in a gallery.
  *
  * `doc` is the candidate in its editable shape (ids as strings), or a partial
  * update: only the paths it actually carries are checked. An id that matches
@@ -609,12 +671,12 @@ export async function assertMediaKinds(model: string, doc: Record<string, unknow
   const refs = mediaRefsFor(model);
   if (refs.length === 0) return;
 
-  const wanted = new Map<string, { path: string; kind: MediaKind }[]>();
+  const wanted = new Map<string, { path: string; kinds: readonly MediaKind[] }[]>();
   for (const ref of refs) {
     for (const id of idsAt(doc, ref.path)) {
       if (!mongoose.isValidObjectId(id)) continue;
       const list = wanted.get(id) ?? [];
-      list.push({ path: ref.path, kind: ref.kind });
+      list.push({ path: ref.path, kinds: kindsOf(ref) });
       wanted.set(id, list);
     }
   }
@@ -627,14 +689,8 @@ export async function assertMediaKinds(model: string, doc: Record<string, unknow
   const details: ErrorDetail[] = [];
   for (const media of found) {
     for (const use of wanted.get(media._id.toHexString()) ?? []) {
-      if (media.kind !== use.kind) {
-        details.push({
-          path: use.path,
-          message:
-            use.kind === 'document'
-              ? 'must be a PDF document from the media library, not an image'
-              : 'must be an image from the media library, not a document',
-        });
+      if (!use.kinds.includes(media.kind)) {
+        details.push({ path: use.path, message: wrongKindMessage(use.kinds, media.kind) });
       }
     }
   }

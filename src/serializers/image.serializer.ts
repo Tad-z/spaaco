@@ -1,4 +1,11 @@
-import type { Document, Image, NullableDocument, NullableImage } from '../types/api.js';
+import type {
+  Document,
+  GalleryItem,
+  Image,
+  NullableDocument,
+  NullableImage,
+  Video,
+} from '../types/api.js';
 import type { IMedia } from '../interfaces/media.interface.js';
 
 /**
@@ -22,7 +29,7 @@ export type MediaSource = IMedia | null | undefined;
  */
 function usableImage(media: MediaSource): Image | null {
   if (media === null || media === undefined || typeof media.url !== 'string') return null;
-  if (media.kind === 'document') return null;
+  if (media.kind === 'document' || media.kind === 'video') return null;
 
   const { sizes, width, height, alt } = media;
   if (
@@ -60,6 +67,40 @@ export function toNullableImage(media: MediaSource): NullableImage {
  */
 export function toImages(media: readonly MediaSource[] | null | undefined): Image[] {
   return (media ?? []).map(usableImage).filter((image): image is Image => image !== null);
+}
+
+/** An MP4 from the library, or null when absent or not a video (ADR-072). */
+export function toNullableVideo(media: MediaSource): Video | null {
+  if (media === null || media === undefined || typeof media.url !== 'string') return null;
+  if (media.kind !== 'video' || typeof media.alt !== 'string') return null;
+
+  return {
+    url: media.url,
+    posterUrl: media.posterUrl ?? null,
+    alt: media.alt,
+    width: media.width ?? null,
+    height: media.height ?? null,
+    mimeType: 'video/mp4',
+  };
+}
+
+/**
+ * A gallery's photos and videos, in the editor's order (ADR-072). Anything
+ * neither a usable image nor a video — an unresolved id, a document — is
+ * dropped rather than rendered as a gap, as in a carousel.
+ */
+export function toGallery(media: readonly MediaSource[] | null | undefined): GalleryItem[] {
+  const items: GalleryItem[] = [];
+  for (const source of media ?? []) {
+    const video = toNullableVideo(source);
+    if (video) {
+      items.push({ type: 'video', video });
+      continue;
+    }
+    const image = usableImage(source);
+    if (image) items.push({ type: 'image', image });
+  }
+  return items;
 }
 
 /** A PDF from the library, or null when absent or not a document (ADR-053). */

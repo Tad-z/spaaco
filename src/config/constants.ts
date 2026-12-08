@@ -52,6 +52,12 @@ export const UPLOAD_LIMITS = {
   /** Library documents: PDFs only, such as the firm profile (ADR-053). */
   documentMaxBytes: 20 * 1024 * 1024,
   documentMimeTypes: ['application/pdf'],
+  /**
+   * Library videos: MP4 only, for an insight's gallery (ADR-072). The largest
+   * limit, so it is also the multipart ceiling for the media routes.
+   */
+  videoMaxBytes: 50 * 1024 * 1024,
+  videoMimeTypes: ['video/mp4'],
   /** JSON bodies. Page documents are the largest thing an editor submits. */
   jsonBodyLimit: '100kb',
 } as const;

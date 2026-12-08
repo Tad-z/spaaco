@@ -244,3 +244,48 @@ describe('PDF documents (ADR-053)', () => {
     expect(url).toBe('https://api.cloudinary.com/v1_1/spa-demo/raw/destroy');
   });
 });
+
+describe('MP4 videos (ADR-072)', () => {
+  const mp4 = Buffer.concat([Buffer.from('\0\0\0\x18ftypisom', 'latin1'), Buffer.alloc(32)]);
+
+  it('uploads a video as a video resource, signed, with a first-frame poster', async () => {
+    const fetchImpl = vi.fn(() =>
+      Promise.resolve(
+        okResponse({
+          public_id: 'spa-ajibade/outreach',
+          secure_url:
+            'https://res.cloudinary.com/spa-demo/video/upload/v1/spa-ajibade/outreach.mp4',
+          width: 720,
+          height: 1280,
+        }) as Response
+      )
+    );
+
+    const stored = await driverWith(fetchImpl).putVideo({ buffer: mp4, originalFilename: 'a.mp4' });
+
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    const form = init.body as FormData;
+    expect(url).toBe('https://api.cloudinary.com/v1_1/spa-demo/video/upload');
+    const expected = createHash('sha1')
+      .update(`folder=spa-ajibade&timestamp=${field(form, 'timestamp')}shh-secret`)
+      .digest('hex');
+    expect(field(form, 'signature')).toBe(expected);
+    expect(stored).toEqual({
+      storageKey: 'spa-ajibade/outreach',
+      url: 'https://res.cloudinary.com/spa-demo/video/upload/v1/spa-ajibade/outreach.mp4',
+      posterUrl:
+        'https://res.cloudinary.com/spa-demo/video/upload/so_0,f_jpg,w_960/spa-ajibade/outreach.jpg',
+      width: 720,
+      height: 1280,
+    });
+  });
+
+  it('destroys a video under the video resource type, where it lives', async () => {
+    const fetchImpl = vi.fn(() => Promise.resolve(okResponse({ result: 'ok' }) as Response));
+
+    await driverWith(fetchImpl).remove('spa-ajibade/outreach', 'video');
+
+    const [url] = fetchImpl.mock.calls[0] as unknown as [string];
+    expect(url).toBe('https://api.cloudinary.com/v1_1/spa-demo/video/destroy');
+  });
+});

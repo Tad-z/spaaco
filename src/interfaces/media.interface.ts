@@ -2,7 +2,7 @@ import type { Types } from 'mongoose';
 import type { MediaKind } from '../types/api.js';
 
 /**
- * An uploaded image or PDF document in the library (ADR-053).
+ * An uploaded image, PDF document (ADR-053) or MP4 video (ADR-072) in the library.
  *
  * Media is not a content collection: it has no slug, status or publish state.
  * The firm uploads through the admin UI and attaches media to content by ID.
@@ -20,6 +20,8 @@ export interface IMedia {
   /** Key in the storage backend. Never exposed publicly. */
   storageKey: string;
   url: string;
+  /** A video's still frame (ADR-072). Null for anything else, or when unreadable. */
+  posterUrl?: string | null;
   /**
    * The three responsive widths. Stored rather than derived, because the rule
    * differs per provider and a serializer cannot know which one applies.
@@ -33,7 +35,7 @@ export interface IMedia {
   bytes: number;
   originalFilename?: string | null;
   title?: string | null;
-  /** Required on an image: the admin UI enforces alt text on upload. */
+  /** Required on an image or a video: the admin UI enforces alt text on upload. */
   alt?: string | null;
   /** Optimistic-locking counter; see ADR-015. */
   revision: number;

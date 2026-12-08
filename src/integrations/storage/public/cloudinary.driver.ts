@@ -6,9 +6,11 @@ import type {
   ImageSizeUrls,
   PutDocumentInput,
   PutImageInput,
+  PutVideoInput,
   StoredDocument,
   StoredImage,
   StoredKind,
+  StoredVideo,
 } from '../../../interfaces/integrations/storage.interface.js';
 
 /**
@@ -59,7 +61,13 @@ interface UploadResponse {
   public_id?: unknown;
   secure_url?: unknown;
   format?: unknown;
+  width?: unknown;
+  height?: unknown;
 }
+
+/** A positive whole number from a provider response, or null. */
+const dimension = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
 
 export function createCloudinaryStorage(
   credentials: CloudinaryCredentials,
@@ -172,6 +180,46 @@ export function createCloudinaryStorage(
       return { storageKey: body.public_id, url: body.secure_url };
     },
 
+    /**
+     * An MP4 goes up as a `video` resource (ADR-072). The poster is the first
+     * frame as a JPEG transformation URL, rendered and cached by Cloudinary on
+     * first request, like the image widths.
+     */
+    async putVideo(input: PutVideoInput): Promise<StoredVideo> {
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const params = { folder: 'spa-ajibade', timestamp };
+
+      const form = new FormData();
+      form.set('file', new Blob([new Uint8Array(input.buffer)], { type: 'video/mp4' }));
+      form.set('api_key', apiKey);
+      form.set('timestamp', timestamp);
+      form.set('folder', params.folder);
+      form.set('signature', sign(params, apiSecret));
+
+      const response = await fetchImpl(
+        `https://api.cloudinary.com/v1_1/${cloudName}/video/upload`,
+        { method: 'POST', body: form }
+      );
+
+      if (!response.ok) {
+        throw new InternalError(`Cloudinary rejected the upload (${String(response.status)})`);
+      }
+
+      const body = (await response.json()) as UploadResponse;
+
+      if (typeof body.public_id !== 'string' || typeof body.secure_url !== 'string') {
+        throw new InternalError('Cloudinary returned an upload without a public_id');
+      }
+
+      return {
+        storageKey: body.public_id,
+        url: body.secure_url,
+        posterUrl: `https://res.cloudinary.com/${cloudName}/video/upload/so_0,f_jpg,w_${String(IMAGE_SIZES.md)}/${body.public_id}.jpg`,
+        width: dimension(body.width),
+        height: dimension(body.height),
+      };
+    },
+
     resize(storageKey: string, mimeType: string): ImageSizeUrls {
       // The widths no longer depend on the focal point, but rebuilding them
       // costs nothing, and it rewrites the URLs stored before gravity was
@@ -189,8 +237,8 @@ export function createCloudinaryStorage(
       form.set('timestamp', timestamp);
       form.set('signature', sign(params, apiSecret));
 
-      // Images and raw files live under different resource types.
-      const resource = kind === 'document' ? 'raw' : 'image';
+      // Images, raw files and videos live under different resource types.
+      const resource = kind === 'document' ? 'raw' : kind;
       await fetchImpl(`https://api.cloudinary.com/v1_1/${cloudName}/${resource}/destroy`, {
         method: 'POST',
         body: form,

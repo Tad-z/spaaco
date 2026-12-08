@@ -60,10 +60,12 @@ export type IPersonDetailDoc = Omit<IPersonWithPhoto, 'office' | 'publications'>
 
 export type IInsightDoc = Omit<
   IInsight,
-  'coverImage' | 'document' | 'practiceAreas' | 'author' | 'authorPhoto' | 'coAuthors'
+  'coverImage' | 'document' | 'practiceAreas' | 'author' | 'authorPhoto' | 'coAuthors' | 'gallery'
 > & {
   _id: Types.ObjectId;
   coverImage: IMedia | null;
+  /** Populated only on the detail read (ADR-072). */
+  gallery?: (IMedia | null)[];
   /** The named writer's photo (ADR-064). */
   authorPhoto?: IMedia | null;
   /**

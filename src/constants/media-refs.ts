@@ -37,11 +37,16 @@ export interface MediaRef {
    */
   readonly tagField: string;
   /**
-   * The kind of media the field must hold. A write that points an image field
-   * at a PDF, or a document field at a picture, is refused (ADR-053).
+   * The kind of media the field must hold, or the kinds it may hold. A write
+   * that points an image field at a PDF, or a document field at a picture, is
+   * refused (ADR-053). A gallery takes images and videos alike (ADR-072).
    */
-  readonly kind: MediaKind;
+  readonly kind: MediaKind | readonly MediaKind[];
 }
+
+/** The kinds a registered field accepts, as a list. */
+export const kindsOf = (ref: Pick<MediaRef, 'kind'>): readonly MediaKind[] =>
+  typeof ref.kind === 'string' ? [ref.kind] : ref.kind;
 
 const page = (path: string, kind: MediaKind = 'image'): MediaRef => ({
   model: 'Page',
@@ -84,6 +89,15 @@ export const MEDIA_REFS: readonly MediaRef[] = [
     label: 'title',
     tagField: 'slug',
     kind: 'image',
+  },
+  {
+    model: 'Insight',
+    collection: 'insights',
+    // Photos and videos shown with the story, in order (ADR-072).
+    path: 'gallery',
+    label: 'title',
+    tagField: 'slug',
+    kind: ['image', 'video'],
   },
   {
     model: 'Insight',

@@ -9,9 +9,11 @@ import type {
   ImageSizeUrls,
   PutDocumentInput,
   PutImageInput,
+  PutVideoInput,
   StoredDocument,
   StoredImage,
   StoredKind,
+  StoredVideo,
 } from '../../../interfaces/integrations/storage.interface.js';
 
 /**
@@ -94,6 +96,20 @@ export function createLocalStorage(directory: string, baseUrl: string): IPublicS
       return { storageKey: key, url: urlFor(name) };
     },
 
+    /**
+     * The file as-is. Reading a poster frame or the dimensions would need
+     * ffmpeg, which development does not justify, so they are null (ADR-072).
+     */
+    async putVideo(input: PutVideoInput): Promise<StoredVideo> {
+      const key = keyFor(input.originalFilename);
+      const name = `${key}.mp4`;
+
+      await mkdir(dirname(pathFor(name)), { recursive: true });
+      await writeFile(pathFor(name), input.buffer);
+
+      return { storageKey: key, url: urlFor(name), posterUrl: null, width: null, height: null };
+    },
+
     resize(): undefined {
       // The three widths are whole files written at upload time, and none of
       // them is cropped, so the focal point changes nothing about them. The
@@ -102,11 +118,11 @@ export function createLocalStorage(directory: string, baseUrl: string): IPublicS
     },
 
     async remove(storageKey: string, kind: StoredKind = 'image'): Promise<void> {
-      if (kind === 'document') {
+      if (kind === 'document' || kind === 'video') {
         try {
-          await rm(pathFor(`${storageKey}.pdf`), { force: true });
+          await rm(pathFor(`${storageKey}.${kind === 'video' ? 'mp4' : 'pdf'}`), { force: true });
         } catch (error) {
-          logger.warn({ err: error, storageKey }, 'could not remove a stored document');
+          logger.warn({ err: error, storageKey }, `could not remove a stored ${kind}`);
         }
         return;
       }

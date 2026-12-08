@@ -148,3 +148,8 @@ The second design drop (29 Sep 2026) changes the page schemas and the media kind
 - [x] **7.4 `docs/RUNBOOK.md`:** deploy, rotate secrets, restore backup, create admin, rerun revalidation.
 - [x] **7.5 Launch content loader:** `scripts/load-launch-content.ts` loads the text from `fixtures/seed/*` into an **empty** production database (with no placeholder images, and image fields left empty) so the firm doesn't retype copy. It requires a `--confirm` flag and refuses to run if any content already exists. Everything is created as `draft`, so the firm reviews each item, uploads images through the admin UI, and publishes.
 - [x] **7.6 Final contract audit:** every path in the spec has at least one passing contract test (`/contract-check`).
+
+## Post-launch
+
+- [x] **8.1 Insight gallery and video media (ADR-072, ADR-073).** The media library takes MP4 video (Cloudinary `video` resources, first-frame poster), insights gain an ordered `gallery` of images and videos, and an admin can set an insight's `publishedAt`, audited.
+  - **Accept:** an MP4 uploads with alt text and a poster, and a QuickTime file is a 415; a gallery returns its photos and videos in order on the public detail, and a PDF in it is a 400; an admin-set date survives publishing and is audited, an editor may send it back unchanged but changing it is a 403.

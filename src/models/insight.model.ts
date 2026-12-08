@@ -70,6 +70,8 @@ const insightSchema = new Schema<IInsight>(
     // Shown after the author, in order (ADR-064).
     coAuthors: { type: [coAuthorSchema], default: [] },
     coverImage: { type: Schema.Types.ObjectId, ref: 'Media', default: null },
+    // Photos and videos shown with the story, in order (ADR-072).
+    gallery: { type: [{ type: Schema.Types.ObjectId, ref: 'Media' }], default: [] },
     featured: { type: Boolean, default: false },
     legacy: { type: legacyImportSchema, default: null },
   },

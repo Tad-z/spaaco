@@ -10,7 +10,7 @@ import type {
 import type { IInsight } from '../interfaces/insight.interface.js';
 import type { IMedia } from '../interfaces/media.interface.js';
 import { EXCLUDED_FROM_MAIN_LISTING, INSIGHT_CATEGORIES } from '../constants/enums.js';
-import { toNullableDocument, toNullableImage } from './image.serializer.js';
+import { toGallery, toNullableDocument, toNullableImage } from './image.serializer.js';
 import { toRef as practiceAreaRef } from './practice-area.serializer.js';
 import type { PracticeAreaRefSource } from './practice-area.serializer.js';
 import { toSummary as personSummary } from './person.serializer.js';
@@ -58,6 +58,8 @@ export interface InsightDetailSource extends InsightCardSource {
   /** The populated PDF, when the article's link is an uploaded document. */
   document?: IMedia | null;
   coAuthors?: InsightCoAuthorSource[];
+  /** Populated photos and videos, in order (ADR-072). */
+  gallery?: readonly (IMedia | null)[];
 }
 
 const FIRM_NAME = 'SPA AJIBADE & Co.';
@@ -197,5 +199,6 @@ export function toDetail(insight: InsightDetailSource, related: InsightCard[] = 
     videoUrl: insight.videoUrl ?? null,
     related,
     coAuthors: toCoAuthors(insight.coAuthors),
+    gallery: toGallery(insight.gallery),
   };
 }

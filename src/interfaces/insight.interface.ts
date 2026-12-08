@@ -33,6 +33,8 @@ export interface IInsight extends IContentFields {
   /** Shown after the author, in order (ADR-064). */
   coAuthors?: IInsightCoAuthor[];
   coverImage?: Types.ObjectId | null;
+  /** Photos and videos shown with the story, in order (ADR-072). */
+  gallery?: Types.ObjectId[];
   featured: boolean;
   /** Set when the record came from a content import (ADR-059). */
   legacy?: ILegacyImport | null;

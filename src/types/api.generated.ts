@@ -2334,6 +2334,30 @@ export interface components {
         /** @description Null until the firm uploads the document through the admin UI. */
         NullableDocument: components["schemas"]["Document"] | null;
         /**
+         * @description An uploaded MP4 from the media library (ADR-072). Play `url`; show `posterUrl`, when
+         *     set, before it plays. `alt` describes the clip for screen readers. `width` and
+         *     `height` are null when the storage could not read them.
+         */
+        Video: {
+            url: string;
+            posterUrl: string | null;
+            alt: string;
+            width: number | null;
+            height: number | null;
+            /** @enum {string} */
+            mimeType: "video/mp4";
+        };
+        /** @description One photo or video in a gallery, in the order the editor set (ADR-072). */
+        GalleryItem: {
+            /** @enum {string} */
+            type: "image";
+            image: components["schemas"]["Image"];
+        } | {
+            /** @enum {string} */
+            type: "video";
+            video: components["schemas"]["Video"];
+        };
+        /**
          * @description `internal` is a path on the site, `external` an absolute URL, and `action` one of the
          *     frontend-resolved actions: `action:mandate`, `action:chat`, `action:message`,
          *     `action:call`.
@@ -2728,6 +2752,11 @@ export interface components {
              *     anyone else is a `writer` labelled "Co-author". Empty when there are none.
              */
             coAuthors: components["schemas"]["InsightAuthor"][];
+            /**
+             * @description Photos and videos shown with the story, in order (ADR-072), such as a Responsible
+             *     Business outreach. Empty when there are none.
+             */
+            gallery: components["schemas"]["GalleryItem"][];
         };
         Coordinates: {
             lat: number;
@@ -3535,6 +3564,8 @@ export interface components {
              */
             coAuthors: components["schemas"]["InsightCoAuthor"][];
             coverImage: components["schemas"]["ObjectId"] | null;
+            /** @description Images and videos from the media library, in display order (ADR-072). */
+            gallery: components["schemas"]["ObjectId"][];
             /** @description Where "Read Article" goes. At most one of `externalUrl` and `document`. */
             externalUrl: string | null;
             /** @description An uploaded PDF (a document in the media library) that "Read Article" opens. */
@@ -3829,11 +3860,18 @@ export interface components {
              */
             coAuthors?: components["schemas"]["InsightCoAuthor"][];
             coverImage?: components["schemas"]["ObjectId"] | null;
+            /** @description Images and videos from the media library, in display order (ADR-072). */
+            gallery?: components["schemas"]["ObjectId"][];
             /** @description Where "Read Article" goes. At most one of `externalUrl` and `document`. */
             externalUrl?: string | null;
             /** @description An uploaded PDF (a document in the media library) that "Read Article" opens. */
             document?: components["schemas"]["ObjectId"] | null;
             featured?: boolean;
+            /**
+             * Format: date-time
+             * @description The date the insight shows, such as the day a story happened (ADR-073). Only an administrator may change it; another role may send it back unchanged, as a GET returned it, but a different value is a 403. Publishing keeps a date set here. Null is accepted only where the stored date is already null: a date cannot be cleared.
+             */
+            publishedAt?: string | null;
             legacyImport?: components["schemas"]["InsightLegacyImportWrite"];
         };
         /** @description Any subset of the insight fields. Requires `If-Match`. */
@@ -3866,11 +3904,18 @@ export interface components {
              */
             coAuthors?: components["schemas"]["InsightCoAuthor"][];
             coverImage?: components["schemas"]["ObjectId"] | null;
+            /** @description Images and videos from the media library, in display order (ADR-072). */
+            gallery?: components["schemas"]["ObjectId"][];
             /** @description Where "Read Article" goes. At most one of `externalUrl` and `document`. */
             externalUrl?: string | null;
             /** @description An uploaded PDF (a document in the media library) that "Read Article" opens. */
             document?: components["schemas"]["ObjectId"] | null;
             featured?: boolean;
+            /**
+             * Format: date-time
+             * @description The date the insight shows, such as the day a story happened (ADR-073). Only an administrator may change it; another role may send it back unchanged, as a GET returned it, but a different value is a 403. Publishing keeps a date set here. Null is accepted only where the stored date is already null: a date cannot be cleared.
+             */
+            publishedAt?: string | null;
             legacyImport?: components["schemas"]["InsightLegacyImportWrite"];
         };
         /** @description Creates a office. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back. */
@@ -4243,14 +4288,16 @@ export interface components {
         };
         /**
          * @description `image` is a JPEG, PNG, WebP or AVIF with responsive sizes and alt text. `document` is a
-         *     PDF — the firm profile, an article's PDF — with a title and no sizes.
+         *     PDF — the firm profile, an article's PDF — with a title and no sizes. `video` is an MP4
+         *     with alt text describing it and a poster frame, used in an insight's gallery (ADR-072).
          * @enum {string}
          */
-        MediaKind: "image" | "document";
+        MediaKind: "image" | "document" | "video";
         /**
          * @description The storage key is deliberately absent; it is an internal path. The image-only fields
          *     (`sizes`, `alt`, `width`, `height`, `focalPoint`) are null for a document, and a
-         *     document's `title` is never null.
+         *     document's `title` is never null. A video has `alt` and, when the storage could read
+         *     them, `width`, `height` and a `posterUrl`; its `sizes` and `focalPoint` are null.
          */
         MediaAdmin: {
             id: components["schemas"]["ObjectId"];
@@ -4261,6 +4308,8 @@ export interface components {
              */
             revision: number;
             url: string;
+            /** @description A video's still frame, for thumbnails and the player's poster. Null for anything else. */
+            posterUrl: string | null;
             sizes: components["schemas"]["ImageSizes"] | null;
             alt: string | null;
             title: string | null;
@@ -4279,20 +4328,21 @@ export interface components {
             /** @description Computed from the media reference registry, not stored (ADR-013). */
             usedBy: components["schemas"]["MediaUsage"][];
         };
-        /** @description An image needs `alt`; a document needs `title`. Omitting the one the kind needs is a 400. */
+        /**
+         * @description An image or a video needs `alt`; a document needs `title`. Omitting the one the kind
+         *     needs is a 400.
+         */
         MediaUploadRequest: {
             /**
              * Format: binary
              * @description An image: JPEG, PNG, WebP or AVIF, at most 10 MB. A document: a PDF, at most 20 MB.
-             *     Either way the type is verified by magic bytes, never by name or declared type.
+             *     A video: an MP4, at most 50 MB. Either way the type is verified by magic bytes,
+             *     never by name or declared type.
              */
             file: string;
-            /**
-             * @default image
-             * @enum {string}
-             */
-            kind: "image" | "document";
-            /** @description Required for an image. Not accepted for a document. */
+            /** @default image */
+            kind: components["schemas"]["MediaKind"];
+            /** @description Required for an image or a video. Not accepted for a document. */
             alt?: string;
             /** @description Required for a document — it is the link text. */
             title?: string;

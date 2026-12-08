@@ -4,6 +4,7 @@
     "kind": "image",
     "revision": 3,
     "url": "https://placehold.co/1200x900?text=Tax",
+    "posterUrl": null,
     "sizes": {
       "sm": "https://placehold.co/480x360?text=Tax",
       "md": "https://placehold.co/960x720?text=Tax",

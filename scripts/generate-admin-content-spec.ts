@@ -196,13 +196,25 @@ const COLLECTIONS: readonly CollectionSpec[] = [
       authorPhoto: null,
       coAuthors: [],
       coverImage: MEDIA_ID,
+      gallery: [],
       externalUrl: null,
       document: null,
       featured: false,
       legacy: null,
     },
     expanded: MEDIA_PREVIEW,
-    writeOnly: { legacyImport: { $ref: '#/components/schemas/InsightLegacyImportWrite' } },
+    writeOnly: {
+      publishedAt: {
+        type: ['string', 'null'],
+        format: 'date-time',
+        description:
+          'The date the insight shows, such as the day a story happened (ADR-073). Only an ' +
+          'administrator may change it; another role may send it back unchanged, as a GET ' +
+          'returned it, but a different value is a 403. Publishing keeps a date set here. Null ' +
+          'is accepted only where the stored date is already null: a date cannot be cleared.',
+      },
+      legacyImport: { $ref: '#/components/schemas/InsightLegacyImportWrite' },
+    },
   },
   {
     slug: 'offices',
@@ -330,11 +342,15 @@ const dataOf = (schema: Json): Json => ({
 /** Strip the server-owned fields from a read schema to get a write schema. */
 function writeSchemas(admin: Json, collection: CollectionSpec): { create: Json; update: Json } {
   const readOnly = new Set<string>(READ_ONLY);
-  const properties = Object.fromEntries(
-    Object.entries({ ...(admin.properties as Json), ...collection.writeOnly }).filter(
-      ([key]) => !readOnly.has(key)
-    )
-  );
+  // A write-only field may share a read-only one's name — an insight's
+  // `publishedAt` is writable by an admin (ADR-073) — so only the read
+  // schema's fields are filtered.
+  const properties = {
+    ...Object.fromEntries(
+      Object.entries(admin.properties as Json).filter(([key]) => !readOnly.has(key))
+    ),
+    ...collection.writeOnly,
+  };
 
   const create: Json = {
     type: 'object',

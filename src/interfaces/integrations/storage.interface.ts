@@ -48,14 +48,34 @@ export interface StoredDocument {
   readonly url: string;
 }
 
+export interface PutVideoInput {
+  readonly buffer: Buffer;
+  /** Used only to make the stored key readable; never trusted. */
+  readonly originalFilename: string;
+}
+
+/**
+ * A stored MP4 (ADR-072). The poster and dimensions come from the provider,
+ * so they are null where a driver cannot read them (the local one).
+ */
+export interface StoredVideo {
+  readonly storageKey: string;
+  readonly url: string;
+  readonly posterUrl: string | null;
+  readonly width: number | null;
+  readonly height: number | null;
+}
+
 /** What a stored file is, which decides how a driver finds it again to delete it. */
-export type StoredKind = 'image' | 'document';
+export type StoredKind = 'image' | 'document' | 'video';
 
 export interface IPublicStorage {
   readonly name: string;
   put(input: PutImageInput): Promise<StoredImage>;
   /** Store a PDF as-is. The caller has already checked its magic bytes. */
   putDocument(input: PutDocumentInput): Promise<StoredDocument>;
+  /** Store an MP4 as-is. The caller has already checked its magic bytes. */
+  putVideo(input: PutVideoInput): Promise<StoredVideo>;
   /**
    * The size URLs for an already-stored image at a new focal point, or
    * `undefined` when the driver's widths are files rather than URLs and so

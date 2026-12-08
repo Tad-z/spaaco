@@ -192,10 +192,13 @@ export const LEGAL_PAGE_KEYS = {
   >,
 } as const;
 
-/** Media library kinds: pictures, and PDF documents (ADR-053). */
+/** Media library kinds: pictures, PDF documents (ADR-053) and MP4 videos (ADR-072). */
 export const MEDIA_KINDS = {
-  values: ['image', 'document'] as const satisfies readonly MediaKind[],
-  labels: { image: 'Image', document: 'Document' } satisfies Record<MediaKind, string>,
+  values: ['image', 'document', 'video'] as const satisfies readonly MediaKind[],
+  labels: { image: 'Image', document: 'Document', video: 'Video' } satisfies Record<
+    MediaKind,
+    string
+  >,
 } as const;
 
 export const USER_ROLES = {

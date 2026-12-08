@@ -35,7 +35,8 @@ export const uploadMediaBody = z
   })
   .strict()
   .superRefine((value, ctx) => {
-    if (value.kind === 'image' && value.alt === undefined) {
+    // A clip needs a description as much as a picture does (ADR-072).
+    if ((value.kind === 'image' || value.kind === 'video') && value.alt === undefined) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['alt'],

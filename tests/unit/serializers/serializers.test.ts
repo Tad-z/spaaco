@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  toGallery,
   toImages,
   toNullableDocument,
   toNullableImage,
@@ -93,6 +94,39 @@ describe('image serializer', () => {
 
     expect(slides.map((slide) => slide.url)).toEqual([first.url, second.url]);
     expect(toImages(undefined)).toEqual([]);
+  });
+
+  it('keeps a gallery to its photos and videos, in order, each in the GalleryItem shape', () => {
+    const photo = makeMedia({ url: 'https://placehold.co/1x1?text=photo' });
+    const clip = makeMedia({
+      kind: 'video',
+      url: 'https://example.test/clip.mp4',
+      posterUrl: 'https://example.test/clip.jpg',
+      sizes: null,
+      width: 720,
+      height: 1280,
+      mimeType: 'video/mp4',
+      alt: 'Volunteers at the food bank',
+      focalPoint: null,
+    });
+
+    const gallery = toGallery([clip, null, makeDocumentMedia(), photo]);
+
+    expect(gallery.map((item) => item.type)).toEqual(['video', 'image']);
+    for (const item of gallery) validate('GalleryItem', item);
+    expect(gallery[0]).toEqual({
+      type: 'video',
+      video: {
+        url: 'https://example.test/clip.mp4',
+        posterUrl: 'https://example.test/clip.jpg',
+        alt: 'Volunteers at the food bank',
+        width: 720,
+        height: 1280,
+        mimeType: 'video/mp4',
+      },
+    });
+    // A video is never rendered as a picture.
+    expect(toNullableImage(clip)).toBeNull();
   });
 
   it('returns null for a missing image rather than a half-built object', () => {

@@ -17,11 +17,12 @@ export async function buildExpanded(
     mediaIds.length === 0
       ? []
       : Media.find({ _id: { $in: mediaIds } })
-          .select('url alt title')
+          .select('url posterUrl alt title')
           .lean<
             {
               _id: { toString: () => string };
               url: string;
+              posterUrl?: string | null;
               alt?: string | null;
               title?: string | null;
             }[]
@@ -45,9 +46,11 @@ export async function buildExpanded(
 
   for (const item of media) {
     // A document has no alt text; its title stands in, as the spec says (ADR-053).
+    // A video previews as its poster, so the dashboard's thumbnail stays a
+    // picture; its file URL is the fallback when there is no poster (ADR-072).
     expanded[item._id.toString()] = {
       kind: 'media',
-      url: item.url,
+      url: item.posterUrl ?? item.url,
       alt: item.alt ?? item.title ?? '',
     };
   }

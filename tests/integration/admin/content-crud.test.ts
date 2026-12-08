@@ -450,6 +450,59 @@ describe('content imports (ADR-059)', () => {
   });
 });
 
+describe("an insight's date (ADR-073)", () => {
+  const storyDate = '2024-12-06T00:00:00.000Z';
+
+  const createDraft = async (): Promise<{ id: string; revision: number }> => {
+    const res = await request(app)
+      .post(`${base}/insights`)
+      .set('Authorization', auth())
+      .send({
+        slug: 'a-dated-story',
+        title: 'A Dated Story',
+        format: 'article',
+        categories: ['pro_bono'],
+        publishedAt: storyDate,
+      });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    return res.body.data as { id: string; revision: number };
+  };
+
+  it('lets an admin date a story, keeps the date through publishing, and audits it', async () => {
+    const { id } = await createDraft();
+
+    const published = await request(app)
+      .post(`${base}/insights/${id}/publish`)
+      .set('Authorization', auth());
+    expect(published.body.data.publishedAt).toBe(storyDate);
+
+    const pub = await request(app).get('/api/v1/insights/a-dated-story');
+    expect(pub.body.data.publishedAt).toBe(storyDate);
+    const audit = await AuditLog.findOne({ action: 'insights.backdate' }).lean();
+    expect(audit?.meta).toMatchObject({ from: null, to: storyDate });
+  });
+
+  it('lets an editor send the date back unchanged, but not change or clear it', async () => {
+    const { id, revision } = await createDraft();
+    const editor = (await createTestUser({ roles: ['editor'] })).token;
+    const patch = (body: object, rev: number): request.Test =>
+      request(app)
+        .patch(`${base}/insights/${id}`)
+        .set('Authorization', `Bearer ${editor}`)
+        .set('If-Match', String(rev))
+        .send(body);
+
+    const unchanged = await patch({ title: 'Retitled', publishedAt: storyDate }, revision);
+    const moved = await patch({ publishedAt: '2025-01-01T00:00:00.000Z' }, revision + 1);
+    const cleared = await patch({ publishedAt: null }, revision + 1);
+
+    expect(unchanged.status, JSON.stringify(unchanged.body)).toBe(200);
+    expect(moved.status).toBe(403);
+    expect(moved.body.error.details[0].path).toBe('publishedAt');
+    expect(cleared.status).toBe(400);
+  });
+});
+
 describe('named writers and co-authors (ADR-060, ADR-064)', () => {
   it('shows a named writer with their photo as "Author", then the co-authors in order', async () => {
     const photo = await Media.create(makeMedia({ alt: 'Justina Olayinka' }));

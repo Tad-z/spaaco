@@ -682,3 +682,99 @@ describe('PDF documents (ADR-053)', () => {
     expect(res.body.error.details[0].path).toBe('focalPoint');
   });
 });
+
+describe('MP4 videos and insight galleries (ADR-072)', () => {
+  /** The start of a real MP4: an `ftyp` box with the `isom` brand, then padding. */
+  const mp4 = (brand = 'isom'): Buffer =>
+    Buffer.concat([
+      Buffer.from([0, 0, 0, 0x18]),
+      Buffer.from(`ftyp${brand}`, 'latin1'),
+      Buffer.alloc(2048, 1),
+    ]);
+
+  const uploadVideo = (file: Buffer = mp4()): request.Test =>
+    request(app)
+      .post(base)
+      .set('Authorization', auth())
+      .field('kind', 'video')
+      .field('alt', 'Volunteers handing out food parcels in Lagos Island')
+      .attach('file', file, { filename: 'outreach.mp4', contentType: 'video/mp4' });
+
+  it('stores an MP4 with alt text and none of the image-only fields', async () => {
+    const res = await uploadVideo();
+
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expectToMatchContract(res, 'post', '/api/v1/admin/media');
+    expect(res.body.data).toMatchObject({
+      kind: 'video',
+      alt: 'Volunteers handing out food parcels in Lagos Island',
+      mimeType: 'video/mp4',
+      sizes: null,
+      focalPoint: null,
+      // The local driver reads no poster or dimensions; Cloudinary does.
+      posterUrl: null,
+    });
+    expect(res.body.data.url).toMatch(/\.mp4$/);
+  });
+
+  it('refuses a QuickTime file sent as a video, since not every browser plays it', async () => {
+    const res = await uploadVideo(mp4('qt  '));
+
+    expect(res.status).toBe(415);
+    expect(res.body.error.code).toBe('UNSUPPORTED_MEDIA_TYPE');
+  });
+
+  it('shows photos and videos in the editor’s order, and refuses a PDF among them', async () => {
+    const photo: string = (await upload()).body.data.id;
+    const clip: string = (await uploadVideo()).body.data.id;
+    const pdf = await Media.create({
+      kind: 'document',
+      provider: 'local',
+      storageKey: 'k',
+      url: 'http://localhost/uploads/k.pdf',
+      mimeType: 'application/pdf',
+      bytes: 10,
+      title: 'A PDF',
+    });
+
+    const wrong = await request(app)
+      .post('/api/v1/admin/content/insights')
+      .set('Authorization', auth())
+      .send({
+        title: 'Wrong kind',
+        format: 'article',
+        categories: ['pro_bono'],
+        gallery: [pdf._id.toString()],
+      });
+    expect(wrong.status).toBe(400);
+    expect(wrong.body.error.details[0]).toMatchObject({ path: 'gallery' });
+
+    const created = await request(app)
+      .post('/api/v1/admin/content/insights')
+      .set('Authorization', auth())
+      .send({
+        slug: 'an-outreach',
+        title: 'An Outreach',
+        format: 'article',
+        categories: ['pro_bono'],
+        gallery: [clip, photo],
+      });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    expect(created.body.data.gallery).toEqual([clip, photo]);
+    await request(app)
+      .post(`/api/v1/admin/content/insights/${created.body.data.id as string}/publish`)
+      .set('Authorization', auth());
+
+    const pub = await request(app).get('/api/v1/insights/an-outreach');
+    expectToMatchContract(pub, 'get', '/api/v1/insights/{slug}');
+    expect(pub.body.data.gallery.map((item: { type: string }) => item.type)).toEqual([
+      'video',
+      'image',
+    ]);
+
+    const usage = await request(app).get(`${base}/${clip}`).set('Authorization', auth());
+    expect(usage.body.data.usedBy).toEqual([
+      expect.objectContaining({ collection: 'insights', field: 'gallery' }),
+    ]);
+  });
+});

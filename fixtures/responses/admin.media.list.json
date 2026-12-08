@@ -5,6 +5,7 @@
       "kind": "image",
       "revision": 3,
       "url": "https://placehold.co/1200x900?text=Tax",
+      "posterUrl": null,
       "sizes": {
         "sm": "https://placehold.co/480x360?text=Tax",
         "md": "https://placehold.co/960x720?text=Tax",
@@ -36,6 +37,7 @@
       "kind": "document",
       "revision": 0,
       "url": "https://res.cloudinary.com/spa-ajibade/raw/upload/spa-ajibade/firm-profile.pdf",
+      "posterUrl": null,
       "sizes": null,
       "alt": null,
       "title": "SPA Ajibade & Co. firm profile",
@@ -54,12 +56,30 @@
           "field": "story.profileDownload.document"
         }
       ]
+    },
+    {
+      "id": "6a2f0c1e9b3d4a5f6e7d8c9f",
+      "kind": "video",
+      "revision": 0,
+      "url": "https://res.cloudinary.com/demo/video/upload/spa-ajibade/outreach-clip.mp4",
+      "posterUrl": "https://res.cloudinary.com/demo/video/upload/so_0,f_jpg,w_960/spa-ajibade/outreach-clip.jpg",
+      "sizes": null,
+      "alt": "Volunteers from the firm handing out food parcels in Lagos Island",
+      "title": null,
+      "width": 720,
+      "height": 1280,
+      "mimeType": "video/mp4",
+      "bytes": 2018844,
+      "focalPoint": null,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-06-01T00:00:00.000Z",
+      "usedBy": []
     }
   ],
   "meta": {
     "page": 1,
     "pageSize": 24,
-    "total": 2,
+    "total": 3,
     "totalPages": 1
   }
 }

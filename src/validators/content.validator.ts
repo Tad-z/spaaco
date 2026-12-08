@@ -175,11 +175,12 @@ const insightBase = z
     authorPhoto: objectIdRef.optional(),
     coAuthors: z.array(coAuthor).max(8).optional(),
     coverImage: objectIdRef.optional(),
+    // Photos and videos, in order (ADR-072).
+    gallery: z.array(objectId).max(40).optional(),
     featured: z.boolean().optional(),
-    // No `publishedAt`: it is stamped by POST /publish and is read-only in the
-    // contract, so accepting it here would let a client backdate an article
-    // out of band of the only action that is audited. The one exception is an
-    // admin's `legacyImport.publishedAt`, audited on the write (ADR-059).
+    // The date the insight shows (ADR-073). Only an admin may change it, and
+    // the service audits the change; any role may send back what a GET gave.
+    publishedAt: z.string().datetime({ offset: true }).nullable().optional(),
     legacyImport: insightLegacyImport.optional(),
   })
   .strict();

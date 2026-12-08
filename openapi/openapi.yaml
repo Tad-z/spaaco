@@ -5717,6 +5717,49 @@ components:
         - type: 'null'
       description: Null until the firm uploads the document through the admin UI.
 
+    Video:
+      type: object
+      additionalProperties: false
+      required: [url, posterUrl, alt, width, height, mimeType]
+      description: |
+        An uploaded MP4 from the media library (ADR-072). Play `url`; show `posterUrl`, when
+        set, before it plays. `alt` describes the clip for screen readers. `width` and
+        `height` are null when the storage could not read them.
+      properties:
+        url:
+          type: string
+        posterUrl:
+          type: [string, 'null']
+        alt:
+          type: string
+        width:
+          type: [integer, 'null']
+          minimum: 1
+        height:
+          type: [integer, 'null']
+          minimum: 1
+        mimeType:
+          type: string
+          enum: [video/mp4]
+
+    GalleryItem:
+      description: One photo or video in a gallery, in the order the editor set (ADR-072).
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [type, image]
+          properties:
+            type: { type: string, enum: [image] }
+            image: { $ref: '#/components/schemas/Image' }
+        - type: object
+          additionalProperties: false
+          required: [type, video]
+          properties:
+            type: { type: string, enum: [video] }
+            video: { $ref: '#/components/schemas/Video' }
+      discriminator:
+        propertyName: type
+
     LinkKind:
       type: string
       enum: [internal, external, action]
@@ -6502,6 +6545,7 @@ components:
         - videoUrl
         - related
         - coAuthors
+        - gallery
       properties:
         id:
           $ref: '#/components/schemas/ObjectId'
@@ -6572,6 +6616,14 @@ components:
             anyone else is a `writer` labelled "Co-author". Empty when there are none.
           items:
             $ref: '#/components/schemas/InsightAuthor'
+        gallery:
+          type: array
+          maxItems: 40
+          description: |
+            Photos and videos shown with the story, in order (ADR-072), such as a Responsible
+            Business outreach. Empty when there are none.
+          items:
+            $ref: '#/components/schemas/GalleryItem'
 
     Coordinates:
       type: object
@@ -8154,6 +8206,7 @@ components:
         - authorPhoto
         - coAuthors
         - coverImage
+        - gallery
         - externalUrl
         - document
         - featured
@@ -8213,6 +8266,11 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'
             - type: 'null'
+        gallery:
+          type: array
+          maxItems: 40
+          description: Images and videos from the media library, in display order (ADR-072).
+          items: { $ref: '#/components/schemas/ObjectId' }
         externalUrl:
           type: [string, 'null']
           description: Where "Read Article" goes. At most one of `externalUrl` and `document`.
@@ -8732,6 +8790,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'
             - type: 'null'
+        gallery:
+          type: array
+          maxItems: 40
+          description: Images and videos from the media library, in display order (ADR-072).
+          items:
+            $ref: '#/components/schemas/ObjectId'
         externalUrl:
           type:
             - string
@@ -8744,6 +8808,12 @@ components:
           description: An uploaded PDF (a document in the media library) that "Read Article" opens.
         featured:
           type: boolean
+        publishedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: 'The date the insight shows, such as the day a story happened (ADR-073). Only an administrator may change it; another role may send it back unchanged, as a GET returned it, but a different value is a 403. Publishing keeps a date set here. Null is accepted only where the stored date is already null: a date cannot be cleared.'
         legacyImport:
           $ref: '#/components/schemas/InsightLegacyImportWrite'
     InsightUpdate:
@@ -9382,10 +9452,11 @@ components:
 
     MediaKind:
       type: string
-      enum: [image, document]
+      enum: [image, document, video]
       description: |
         `image` is a JPEG, PNG, WebP or AVIF with responsive sizes and alt text. `document` is a
-        PDF — the firm profile, an article's PDF — with a title and no sizes.
+        PDF — the firm profile, an article's PDF — with a title and no sizes. `video` is an MP4
+        with alt text describing it and a poster frame, used in an insight's gallery (ADR-072).
 
     MediaAdmin:
       type: object
@@ -9395,6 +9466,7 @@ components:
         - kind
         - revision
         - url
+        - posterUrl
         - sizes
         - alt
         - title
@@ -9409,7 +9481,8 @@ components:
       description: |
         The storage key is deliberately absent; it is an internal path. The image-only fields
         (`sizes`, `alt`, `width`, `height`, `focalPoint`) are null for a document, and a
-        document's `title` is never null.
+        document's `title` is never null. A video has `alt` and, when the storage could read
+        them, `width`, `height` and a `posterUrl`; its `sizes` and `focalPoint` are null.
       properties:
         id: { $ref: '#/components/schemas/ObjectId' }
         kind: { $ref: '#/components/schemas/MediaKind' }
@@ -9419,6 +9492,9 @@ components:
             Send it back as `If-Match` on a metadata edit or a file
             replacement, so two editors cannot silently overwrite each other.
         url: { type: string }
+        posterUrl:
+          type: [string, 'null']
+          description: A video's still frame, for thumbnails and the player's poster. Null for anything else.
         sizes:
           oneOf:
             - $ref: '#/components/schemas/ImageSizes'
@@ -9451,23 +9527,24 @@ components:
       additionalProperties: false
       required: [file]
       description: |
-        An image needs `alt`; a document needs `title`. Omitting the one the kind needs is a 400.
+        An image or a video needs `alt`; a document needs `title`. Omitting the one the kind
+        needs is a 400.
       properties:
         file:
           type: string
           format: binary
           description: |
             An image: JPEG, PNG, WebP or AVIF, at most 10 MB. A document: a PDF, at most 20 MB.
-            Either way the type is verified by magic bytes, never by name or declared type.
+            A video: an MP4, at most 50 MB. Either way the type is verified by magic bytes,
+            never by name or declared type.
         kind:
-          type: string
-          enum: [image, document]
+          $ref: '#/components/schemas/MediaKind'
           default: image
         alt:
           type: string
           minLength: 1
           maxLength: 300
-          description: Required for an image. Not accepted for a document.
+          description: Required for an image or a video. Not accepted for a document.
         title:
           type: string
           maxLength: 200
