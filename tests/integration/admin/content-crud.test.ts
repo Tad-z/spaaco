@@ -129,6 +129,7 @@ describe('the editable shape', () => {
       status,
       order,
       _expanded,
+      draftState,
       ...writable
     } = read.body.data;
 
@@ -217,8 +218,11 @@ describe('optimistic locking', () => {
       .set('If-Match', String(revision))
       .send({ summary: 'The losing write.' });
 
-    const doc = await PracticeArea.findById(id).lean();
-    expect(doc?.summary).toBe('The winning write.');
+    // Tax is live, so the winner is a draft (ADR-075), and the loser left it alone.
+    const read = await request(app)
+      .get(`${base}/practice-areas/${id}`)
+      .set('Authorization', auth());
+    expect(read.body.data.summary).toBe('The winning write.');
   });
 
   it('refuses a write with no If-Match at all, rather than defaulting to last-write-wins', async () => {
@@ -392,7 +396,12 @@ describe('publish and unpublish', () => {
   });
 
   it('records an audit entry for publishing', async () => {
-    const { id } = await getTax();
+    const { id, revision } = await getTax();
+    await request(app)
+      .patch(`${base}/practice-areas/${id}`)
+      .set('Authorization', auth())
+      .set('If-Match', String(revision))
+      .send({ summary: 'A change to publish.' });
 
     await request(app).post(`${base}/practice-areas/${id}/publish`).set('Authorization', auth());
 
@@ -759,7 +768,7 @@ describe('sanitisation on write', () => {
 });
 
 describe('cache invalidation on write', () => {
-  it('clears the pages a written record appears on', async () => {
+  it('clears the pages a written record appears on when it is published', async () => {
     await request(app).get('/api/v1/site');
     await request(app).get('/api/v1/pages/home');
     expect(cache.size()).toBe(2);
@@ -770,11 +779,14 @@ describe('cache invalidation on write', () => {
       .set('Authorization', auth())
       .set('If-Match', String(revision))
       .send({ summary: 'Changed, so the cache must go.' });
+    // A draft changes nothing public, so nothing is cleared until publish (ADR-075).
+    expect(cache.size()).toBe(2);
 
+    await request(app).post(`${base}/practice-areas/${id}/publish`).set('Authorization', auth());
     expect(cache.size()).toBe(0);
   });
 
-  it('makes the change visible on the public API immediately', async () => {
+  it('makes the change visible on the public API as soon as it is published', async () => {
     await request(app).get('/api/v1/practice-areas');
 
     const { id, revision } = await getTax();
@@ -783,6 +795,7 @@ describe('cache invalidation on write', () => {
       .set('Authorization', auth())
       .set('If-Match', String(revision))
       .send({ title: 'Taxation' });
+    await request(app).post(`${base}/practice-areas/${id}/publish`).set('Authorization', auth());
 
     const res = await request(app).get('/api/v1/practice-areas');
     expect(res.body.data.map((a: { title: string }) => a.title)).toContain('Taxation');

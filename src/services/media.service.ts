@@ -20,6 +20,7 @@ import { publicStorage } from '../integrations/storage/public/index.js';
 import { invalidate } from './cache.service.js';
 import { scanFile } from './virus-scan.service.js';
 import { storeVideo } from './media-video.service.js';
+import { draftMediaIds, findDraftUsages } from './media-draft-usage.service.js';
 import { record } from './audit.service.js';
 import { valuesAt } from '../helpers/path.helper.js';
 import { tagsFor } from '../constants/cache-tags.js';
@@ -519,7 +520,9 @@ export async function deleteMedia(id: string, context: ActorContext = {}): Promi
  * twelve round trips for a page the editor opens constantly.
  */
 export async function findUsages(id: string): Promise<MediaUsage[]> {
-  return (await findTaggedUsages(id)).map(({ tagValue: _tagValue, ...usage }) => usage);
+  const live = (await findTaggedUsages(id)).map(({ tagValue: _tagValue, ...usage }) => usage);
+  // A file used only by an unpublished draft is still in use (ADR-075).
+  return [...live, ...(await findDraftUsages(id))];
 }
 
 async function findTaggedUsages(id: string): Promise<TaggedUsage[]> {
@@ -596,7 +599,7 @@ async function usedMediaIds(): Promise<Types.ObjectId[]> {
     })
   );
 
-  return perModel.flat();
+  return [...perModel.flat(), ...(await draftMediaIds())];
 }
 
 /** Which cache entity each referencing collection belongs to. */

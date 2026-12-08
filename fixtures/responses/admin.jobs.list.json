@@ -18,6 +18,12 @@
       "office": null,
       "closingDate": null,
       "isOpen": true,
+      "draftState": {
+        "hasDraft": false,
+        "savedAt": null,
+        "savedBy": null,
+        "scheduledFor": null
+      },
       "_expanded": {}
     }
   ],

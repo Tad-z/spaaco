@@ -35,6 +35,12 @@
       "title": null,
       "description": null
     },
+    "draftState": {
+      "hasDraft": false,
+      "savedAt": null,
+      "savedBy": null,
+      "scheduledFor": null
+    },
     "_expanded": {
       "665f00000000000000000101": {
         "kind": "media",

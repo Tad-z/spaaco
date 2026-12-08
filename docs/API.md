@@ -130,7 +130,7 @@ Rate limits per IP: 5 per 10 minutes on each form (newsletter subscribe and unsu
 The admin spec sections are written in Phase 4/5, before those phases' code.
 
 **Content CRUD:** the same pattern under `/content/<collection>`, for `practice-areas, people, insights, offices, recognition-directories, awards, industries, faqs, jobs`:
-`GET /content/:collection` (all statuses, `?status=&q=&page=`), `GET /content/:collection/:id`, `POST /content/:collection`, `PATCH /content/:collection/:id`, `DELETE /content/:collection/:id`, `POST /content/:collection/:id/publish`, `POST /content/:collection/:id/unpublish`, `PATCH /content/:collection/reorder` (body: ordered id list).
+`GET /content/:collection` (all statuses, `?status=&q=&page=`), `GET /content/:collection/:id`, `POST /content/:collection`, `PATCH /content/:collection/:id`, `DELETE /content/:collection/:id`, `POST /content/:collection/:id/publish`, `POST /content/:collection/:id/unpublish`, `DELETE /content/:collection/:id/draft`, `DELETE /content/:collection/:id/schedule`, `PATCH /content/:collection/reorder` (body: ordered id list).
 
 The `/content/` segment keeps these from colliding with the admin singletons (`/admin/settings`, `/admin/pages/:key`, `/admin/media/:id`), which would otherwise depend on route registration order. In `openapi.yaml` the nine collections are listed as explicit paths with their own request and response schemas, generated from one template by `npm run spec:gen`, so the dashboard gets a concrete type per collection rather than a union (ADR-033).
 
@@ -142,6 +142,7 @@ References to other collections are checked before a delete: a person who leads 
 - **Legal pages:** `GET /legal/:key` and `PUT /legal/:key` for `terms` and `privacy`, with `If-Match`. The body is `{ status, title, body }`: `status` is how a legal page is published or withdrawn, since the singleton pattern has no publish action.
 - `PUT /pages/:key` and `PUT /settings` replace the whole document.
 - `PATCH /pages/:key` and `PATCH /settings` do **section-level merges**. Each top-level key in the body (e.g. `hero`, `stats`) replaces that section entirely; sections not in the body are untouched; arrays inside a section are replaced whole, never merged. The merged result is validated against the page's schema before saving.
+- **Drafts, publish and schedule (ADR-075):** once a page, the settings, a legal page or a content item is live, PUT/PATCH save a draft (kept in the `drafts` collection) and the live record is unchanged until `POST …/publish`, which takes an optional `{ at }` to schedule it. `DELETE …/draft` discards the changes and `DELETE …/schedule` cancels a schedule. Admin reads show the draft, with a read-only `draftState`; public reads never see one. A job publishes due drafts every minute.
 - **Optimistic locking:** every PUT/PATCH sends `If-Match: <revision>`. A stale revision returns 409 `CONFLICT` with the current revision, so two editors can't silently overwrite each other. Content collection PATCHes follow the same rule.
 
 **Media** (the admin UI's media library — images, PDF documents and MP4 videos):

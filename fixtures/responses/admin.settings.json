@@ -2,6 +2,12 @@
   "data": {
     "id": "665f00000000000000000110",
     "revision": 2,
+    "draftState": {
+      "hasDraft": false,
+      "savedAt": null,
+      "savedBy": null,
+      "scheduledFor": null
+    },
     "firmName": "SPA Ajibade & Co.",
     "legalDescriptor": "Legal Practitioners, Arbitrators and Notaries Public",
     "tagline": "Counsel to the institutions building Nigeria's economy.",

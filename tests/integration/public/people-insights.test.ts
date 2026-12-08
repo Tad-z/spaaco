@@ -377,6 +377,10 @@ describe('GET /api/v1/insights', () => {
       .set('If-Match', String(page.body.data.revision))
       .send({ categoryCovers: { articles: card._id.toString() } });
     expect(patched.status, JSON.stringify(patched.body)).toBe(200);
+    // The page is live, so the change is a draft until published (ADR-075).
+    await request(app)
+      .post('/api/v1/admin/pages/insights/publish')
+      .set('Authorization', `Bearer ${token}`);
 
     const res = await request(app).get('/api/v1/insights');
 

@@ -1,14 +1,16 @@
 import type { Request, Response } from 'express';
 import { UnauthenticatedError, ValidationError } from '../../core/errors.js';
+import { createContent, deleteContent, reorderContent } from '../../services/content.service.js';
 import {
-  createContent,
-  deleteContent,
-  getContent,
-  listContent,
-  reorderContent,
-  setPublished,
-  updateContent,
-} from '../../services/content.service.js';
+  cancelContentSchedule,
+  discardContentDraft,
+  getContentForAdmin,
+  listContentForAdmin,
+  publishContent,
+  saveContent,
+  unpublishContent,
+} from '../../services/content-draft.service.js';
+import { publishBody, publishTime } from '../../validators/publish.validator.js';
 import type { ActorContext } from '../../services/content.service.js';
 import { buildExpanded } from '../../services/expand.service.js';
 import {
@@ -56,7 +58,7 @@ export async function listContentHandler(req: Request, res: Response): Promise<v
   const { collection } = readParams(req, adminCollectionParams);
   const query = readQuery(req, listContentQuery);
 
-  const { items, total } = await listContent(collection, query);
+  const { items, total } = await listContentForAdmin(collection, query);
 
   res.json({
     data: await serialize(collection, items),
@@ -66,7 +68,7 @@ export async function listContentHandler(req: Request, res: Response): Promise<v
 
 export async function getContentHandler(req: Request, res: Response): Promise<void> {
   const { collection, id } = readParams(req, adminItemParams);
-  const doc = await getContent(collection, id);
+  const doc = await getContentForAdmin(collection, id);
 
   res.json({ data: (await serialize(collection, [doc]))[0] });
 }
@@ -86,7 +88,7 @@ export async function updateContentHandler(req: Request, res: Response): Promise
   if (revision === undefined) throw new ValidationError('An If-Match header is required');
 
   const body = CONTENT_UPDATE_SCHEMAS[collection].parse(req.body) as Record<string, unknown>;
-  const doc = await updateContent(collection, id, revision, body, actorContext(req));
+  const doc = await saveContent(collection, id, revision, body, actorContext(req));
 
   res.json({ data: (await serialize(collection, [doc]))[0] });
 }
@@ -101,14 +103,15 @@ export async function deleteContentHandler(req: Request, res: Response): Promise
 
 export async function publishContentHandler(req: Request, res: Response): Promise<void> {
   const { collection, id } = readParams(req, adminItemParams);
-  const doc = await setPublished(collection, id, true, actorContext(req));
+  const at = publishTime(readBody(req, publishBody));
+  const doc = await publishContent(collection, id, at, actorContext(req));
 
   res.json({ data: (await serialize(collection, [doc]))[0] });
 }
 
 export async function unpublishContentHandler(req: Request, res: Response): Promise<void> {
   const { collection, id } = readParams(req, adminItemParams);
-  const doc = await setPublished(collection, id, false, actorContext(req));
+  const doc = await unpublishContent(collection, id, actorContext(req));
 
   res.json({ data: (await serialize(collection, [doc]))[0] });
 }
@@ -120,4 +123,18 @@ export async function reorderContentHandler(req: Request, res: Response): Promis
   await reorderContent(collection, ids, actorContext(req));
 
   res.status(204).end();
+}
+
+export async function discardContentDraftHandler(req: Request, res: Response): Promise<void> {
+  const { collection, id } = readParams(req, adminItemParams);
+  const doc = await discardContentDraft(collection, id, actorContext(req));
+
+  res.json({ data: (await serialize(collection, [doc]))[0] });
+}
+
+export async function cancelContentScheduleHandler(req: Request, res: Response): Promise<void> {
+  const { collection, id } = readParams(req, adminItemParams);
+  const doc = await cancelContentSchedule(collection, id, actorContext(req));
+
+  res.json({ data: (await serialize(collection, [doc]))[0] });
 }

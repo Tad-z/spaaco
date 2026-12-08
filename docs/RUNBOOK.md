@@ -169,6 +169,8 @@ Two things about the free plan are worth knowing before they surprise you:
   first visitor after a quiet night waits. The retention sweep runs a minute
   after each start, so it still runs; it simply runs more often than daily.
 
+**Scheduled publishing needs the process running (ADR-075).** A job inside the API publishes scheduled drafts every minute, and once at boot. On an instance that sleeps when idle, a schedule fires only when the instance next wakes, so a post scheduled for 08:00 can go live late. Use an always-on instance once the firm schedules anything.
+
 ### 3.2 The container image
 
 Also supported, and what CI builds. Two stages: the toolchain stays in the

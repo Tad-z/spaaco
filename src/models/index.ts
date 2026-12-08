@@ -22,6 +22,7 @@ export { Settings } from './settings.model.js';
 export { User } from './user.model.js';
 export { RefreshToken } from './refresh-token.model.js';
 export { AuditLog } from './audit-log.model.js';
+export { Draft } from './draft.model.js';
 export { Enquiry } from './enquiry.model.js';
 export { Message } from './message.model.js';
 export { Application } from './application.model.js';

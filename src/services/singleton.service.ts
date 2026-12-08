@@ -1,4 +1,4 @@
-import type { FilterQuery, Model } from 'mongoose';
+import type { FilterQuery, Model, Types } from 'mongoose';
 import type { ZodTypeAny } from 'zod';
 import { ZodError } from 'zod';
 import { ConflictError, NotFoundError, ValidationError } from '../core/errors.js';
@@ -6,6 +6,15 @@ import { zodIssueDetails } from '../helpers/zod-issues.helper.js';
 import { toPlainJson } from '../helpers/plain.helper.js';
 import { invalidateEntity } from './cache.service.js';
 import { assertMediaKinds } from './media.service.js';
+import { record } from './audit.service.js';
+import {
+  cancelSchedule,
+  deleteDraft,
+  findDraft,
+  saveDraft,
+  scheduleDraft,
+  toDraftState,
+} from './draft.service.js';
 import { LegalPage, Page, Settings } from '../models/index.js';
 import { schemaForPage } from '../validators/pages/index.js';
 import { settingsWriteSchema } from '../validators/settings.validator.js';
@@ -23,12 +32,17 @@ import type { PageKey } from '../types/api.js';
  * identical for every one of them, so it exists once here and the differences
  * live in a config (ADR-015).
  *
- * Neither singleton records who last edited it: unlike the content
- * collections, the page and settings documents have no `updatedBy` field, and
- * both schemas are `strict: 'throw'`, so writing one would fail every save.
+ * A write to something live is saved as a draft and reaches the site only when
+ * it is published, now or at a set time (ADR-075). The admin read shows the
+ * draft, with `draftState` saying so; the public composers read the live
+ * document and never see a draft.
  */
 
 export type SingletonDoc = Record<string, unknown> & { revision: number };
+
+export interface ActorContext {
+  readonly actorId?: Types.ObjectId;
+}
 
 export interface SingletonConfig {
   /** The document this singleton lives in. */
@@ -42,7 +56,17 @@ export interface SingletonConfig {
   readonly cacheKey?: string;
   /** Used in the 404 message. */
   readonly label: string;
+  /** Where its draft is kept (ADR-075). */
+  readonly draft: { readonly entity: string; readonly key: string };
+  /**
+   * Whether a write is staged as a draft rather than applied. Pages and
+   * settings are always live; a legal page only once published, and a change
+   * of its status (publishing or withdrawing it) applies at once.
+   */
+  readonly stages: (live: SingletonDoc, next: Record<string, unknown>) => boolean;
 }
+
+const always = (): boolean => true;
 
 export const pageConfig = (key: PageKey): SingletonConfig => ({
   model: Page as unknown as Model<unknown>,
@@ -51,6 +75,8 @@ export const pageConfig = (key: PageKey): SingletonConfig => ({
   entity: 'page',
   cacheKey: key,
   label: `Page "${key}"`,
+  draft: { entity: 'page', key },
+  stages: always,
 });
 
 /**
@@ -64,6 +90,8 @@ export const legalPageConfig = (key: string): SingletonConfig => ({
   entity: 'legalPage',
   cacheKey: key,
   label: 'Legal page',
+  draft: { entity: 'legalPage', key },
+  stages: (live, next) => live.status === 'published' && next.status === 'published',
 });
 
 export const settingsConfig = (): SingletonConfig => ({
@@ -72,10 +100,12 @@ export const settingsConfig = (): SingletonConfig => ({
   schema: settingsWriteSchema,
   entity: 'settings',
   label: 'Site settings',
+  draft: { entity: 'settings', key: 'site' },
+  stages: always,
 });
 
 /** Fields the server owns, kept on a read and never accepted on a write. */
-const META = new Set(['_id', 'key', 'revision', 'createdAt', 'updatedAt']);
+const META = new Set(['_id', 'key', 'revision', 'createdAt', 'updatedAt', 'draftState']);
 
 /**
  * The sections this singleton actually has, taken from its Zod schema.
@@ -109,11 +139,25 @@ function narrow(config: SingletonConfig, doc: SingletonDoc): SingletonDoc {
   return toPlainJson(kept) as SingletonDoc;
 }
 
-export async function getSingleton(config: SingletonConfig): Promise<SingletonDoc> {
+async function getLive(config: SingletonConfig): Promise<SingletonDoc> {
   const doc = await config.model.findOne(config.filter).lean<SingletonDoc | null>();
   if (!doc) throw new NotFoundError(config.label);
+  return doc;
+}
 
-  return narrow(config, doc);
+/**
+ * The admin view: the draft when there is one, else the live document, with
+ * `draftState` saying which, and the revision an edit must send back.
+ */
+export async function getSingleton(config: SingletonConfig): Promise<SingletonDoc> {
+  const live = await getLive(config);
+  const draft = await findDraft(config.draft.entity, config.draft.key);
+
+  const view: SingletonDoc = draft
+    ? { ...live, ...draft.data, revision: draft.revision, draftState: toDraftState(draft) }
+    : { ...live, draftState: toDraftState(null) };
+
+  return narrow(config, view);
 }
 
 /** The editable half of a stored document: what a PUT body is compared against. */
@@ -136,20 +180,21 @@ function validated(config: SingletonConfig, candidate: unknown): Record<string, 
   }
 }
 
+const staleError = (current: number): ConflictError =>
+  new ConflictError('This record changed since you loaded it. Reload and reapply your changes.', [
+    { path: 'revision', message: `current revision is ${String(current)}` },
+  ]);
+
 /**
- * Save it, but only over the revision the editor actually read.
- *
- * The revision check is part of the same `findOneAndUpdate` as the change, so
- * two concurrent saves cannot both believe they won.
+ * Apply `next` to the live document, but only over the revision the editor
+ * actually read. The check is part of the same `findOneAndUpdate` as the
+ * change, so two concurrent saves cannot both believe they won.
  */
-async function save(
+async function saveLive(
   config: SingletonConfig,
   expectedRevision: number,
   next: Record<string, unknown>
-): Promise<SingletonDoc> {
-  // A PDF in a hero, or a picture as the firm profile, is refused (ADR-053).
-  await assertMediaKinds(config.model.modelName, next);
-
+): Promise<void> {
   const updated = await config.model
     .findOneAndUpdate(
       { ...config.filter, revision: expectedRevision } as FilterQuery<unknown>,
@@ -162,34 +207,67 @@ async function save(
 
   if (updated) {
     invalidateEntity(config.entity, config.cacheKey);
-    return narrow(config, updated);
+    return;
   }
 
   // Nothing matched: either it is gone, or somebody else saved first.
-  const current = await config.model.findOne(config.filter).lean<SingletonDoc | null>();
-  if (!current) throw new NotFoundError(config.label);
+  const current = await getLive(config);
+  throw staleError(current.revision);
+}
 
-  throw new ConflictError(
-    'This record changed since you loaded it. Reload and reapply your changes.',
-    [{ path: 'revision', message: `current revision is ${String(current.revision)}` }]
-  );
+/**
+ * Save a validated whole document: as a draft when the thing is live, or
+ * straight to the live document when it is not (ADR-075).
+ */
+async function write(
+  config: SingletonConfig,
+  expectedRevision: number,
+  next: Record<string, unknown>,
+  context: ActorContext
+): Promise<SingletonDoc> {
+  // A PDF in a hero, or a picture as the firm profile, is refused (ADR-053).
+  await assertMediaKinds(config.model.modelName, next);
+
+  const live = await getLive(config);
+
+  if (config.stages(live, next)) {
+    await saveDraft({
+      entity: config.draft.entity,
+      key: config.draft.key,
+      data: next,
+      expectedRevision,
+      liveRevision: live.revision,
+      actorId: context.actorId ?? null,
+    });
+    return getSingleton(config);
+  }
+
+  // Applied directly: any draft is superseded, after its revision is checked.
+  const draft = await findDraft(config.draft.entity, config.draft.key);
+  if (draft && draft.revision !== expectedRevision) throw staleError(draft.revision);
+  await saveLive(config, draft ? live.revision : expectedRevision, next);
+  if (draft) await deleteDraft(config.draft.entity, config.draft.key);
+
+  return getSingleton(config);
 }
 
 /** PUT: the body is the whole document. */
 export async function replaceSingleton(
   config: SingletonConfig,
   expectedRevision: number,
-  input: Record<string, unknown>
+  input: Record<string, unknown>,
+  context: ActorContext = {}
 ): Promise<SingletonDoc> {
   // Read first so a PUT to a key that has no document 404s rather than
   // failing later on the revision check with a misleading 409.
-  await getSingleton(config);
+  await getLive(config);
 
-  return save(config, expectedRevision, validated(config, input));
+  return write(config, expectedRevision, validated(config, input), context);
 }
 
 /**
- * PATCH: each top-level key replaces that section entirely.
+ * PATCH: each top-level key replaces that section entirely, over the draft
+ * when there is one.
  *
  * A shallow merge on purpose. Deep-merging would make it impossible to remove
  * an item from an array or clear a nested field, and an editor who sends three
@@ -198,14 +276,108 @@ export async function replaceSingleton(
 export async function patchSingleton(
   config: SingletonConfig,
   expectedRevision: number,
-  patch: Record<string, unknown>
+  patch: Record<string, unknown>,
+  context: ActorContext = {}
 ): Promise<SingletonDoc> {
   const current = await getSingleton(config);
   const merged = { ...editablePart(current), ...patch };
 
   // Validating the merged result, not the patch, is what stops a section-level
   // edit leaving the page in a shape the composers cannot render.
-  const next = validated(config, merged);
+  return write(config, expectedRevision, validated(config, merged), context);
+}
 
-  return save(config, expectedRevision, next);
+const auditKey = (config: SingletonConfig): Record<string, unknown> => ({
+  key: config.draft.key,
+});
+
+/**
+ * Put the draft live, now or at `at` (ADR-075). Nothing to publish is a 409:
+ * the dashboard should only offer Publish when `draftState.hasDraft` is true.
+ */
+export async function publishSingleton(
+  config: SingletonConfig,
+  at: Date | null,
+  context: ActorContext = {}
+): Promise<SingletonDoc> {
+  const live = await getLive(config);
+  const draft = await findDraft(config.draft.entity, config.draft.key);
+  if (!draft || Object.keys(draft.data).length === 0) {
+    throw new ConflictError('There are no saved changes to publish');
+  }
+
+  if (at !== null && at.getTime() > Date.now()) {
+    await scheduleDraft(config.draft.entity, config.draft.key, at, context.actorId, live.revision);
+    await record({
+      actor: context.actorId ?? null,
+      action: `${config.entity}.schedule`,
+      entity: config.model.modelName,
+      meta: { ...auditKey(config), at: at.toISOString() },
+    });
+    return getSingleton(config);
+  }
+
+  // Validated again: the schema may have tightened since the draft was saved.
+  const next = validated(config, draft.data);
+  await assertMediaKinds(config.model.modelName, next);
+
+  const updated = await config.model
+    .findOneAndUpdate(
+      config.filter,
+      { $set: { ...next, revision: draft.revision + 1 } },
+      { new: true, runValidators: true }
+    )
+    .lean<SingletonDoc | null>();
+  if (!updated) throw new NotFoundError(config.label);
+
+  await deleteDraft(config.draft.entity, config.draft.key);
+  invalidateEntity(config.entity, config.cacheKey);
+  await record({
+    actor: context.actorId ?? null,
+    action: `${config.entity}.publish`,
+    entity: config.model.modelName,
+    meta: auditKey(config),
+  });
+
+  return getSingleton(config);
+}
+
+/** Drop the unpublished changes, and any schedule with them. */
+export async function discardSingletonDraft(
+  config: SingletonConfig,
+  context: ActorContext = {}
+): Promise<SingletonDoc> {
+  await getLive(config);
+  await deleteDraft(config.draft.entity, config.draft.key);
+  await record({
+    actor: context.actorId ?? null,
+    action: `${config.entity}.discard`,
+    entity: config.model.modelName,
+    meta: auditKey(config),
+  });
+  return getSingleton(config);
+}
+
+/** Keep the changes, but stop them going live by themselves. */
+export async function cancelSingletonSchedule(
+  config: SingletonConfig,
+  context: ActorContext = {}
+): Promise<SingletonDoc> {
+  await getLive(config);
+  await cancelSchedule(config.draft.entity, config.draft.key);
+  await record({
+    actor: context.actorId ?? null,
+    action: `${config.entity}.unschedule`,
+    entity: config.model.modelName,
+    meta: auditKey(config),
+  });
+  return getSingleton(config);
+}
+
+/** The config for a stored draft, so the scheduler can publish it. */
+export function singletonConfigForDraft(entity: string, key: string): SingletonConfig | null {
+  if (entity === 'page') return pageConfig(key as PageKey);
+  if (entity === 'settings') return settingsConfig();
+  if (entity === 'legalPage') return legalPageConfig(key);
+  return null;
 }

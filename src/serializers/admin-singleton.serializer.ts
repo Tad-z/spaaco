@@ -1,4 +1,5 @@
 import { Types } from 'mongoose';
+import { toDraftState } from './draft-state.serializer.js';
 import type { Expanded, PageAdmin, SettingsAdmin } from '../types/api.js';
 import { MEDIA_REFS } from '../constants/media-refs.js';
 import { toPlainJson } from '../helpers/plain.helper.js';
@@ -79,6 +80,7 @@ export function toAdminPage(doc: StoredSingleton, expanded: Expanded): PageAdmin
   const shaped = {
     ...(plain(rest) as Record<string, unknown>),
     id: String(_id),
+    draftState: toDraftState(doc),
     _expanded: expanded,
   };
 
@@ -100,6 +102,7 @@ export function toAdminSettings(doc: StoredSingleton): SettingsAdmin {
   const shaped = {
     id: String(doc._id),
     revision: doc.revision,
+    draftState: toDraftState(doc),
     firmName: doc.firmName,
     legalDescriptor: doc.legalDescriptor,
     tagline: doc.tagline,

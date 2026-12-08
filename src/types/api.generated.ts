@@ -775,7 +775,7 @@ export interface paths {
         head?: never;
         /**
          * Update a practice area
-         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
          */
         patch: operations["updatePracticeArea"];
         trace?: never;
@@ -790,11 +790,51 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Publish a practice area
-         * @description Stamps `publishedAt` on first publish only, so republishing keeps the date.
+         * Publish a practice area, now or at a time
+         * @description Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.
          */
         post: operations["publishPracticeArea"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/practice-areas/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard a practice area's unpublished changes
+         * @description Drops the saved changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardPracticeAreaDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/practice-areas/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a practice area's scheduled publish
+         * @description Keeps the saved changes; they simply no longer go live by themselves.
+         */
+        delete: operations["cancelPracticeAreaSchedule"];
         options?: never;
         head?: never;
         patch?: never;
@@ -896,7 +936,7 @@ export interface paths {
         head?: never;
         /**
          * Update a attorney
-         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
          */
         patch: operations["updatePerson"];
         trace?: never;
@@ -911,11 +951,51 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Publish a attorney
-         * @description Stamps `publishedAt` on first publish only, so republishing keeps the date.
+         * Publish a attorney, now or at a time
+         * @description Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.
          */
         post: operations["publishPerson"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/people/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard a attorney's unpublished changes
+         * @description Drops the saved changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardPersonDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/people/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a attorney's scheduled publish
+         * @description Keeps the saved changes; they simply no longer go live by themselves.
+         */
+        delete: operations["cancelPersonSchedule"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1017,7 +1097,7 @@ export interface paths {
         head?: never;
         /**
          * Update a insight
-         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
          */
         patch: operations["updateInsight"];
         trace?: never;
@@ -1032,11 +1112,51 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Publish a insight
-         * @description Stamps `publishedAt` on first publish only, so republishing keeps the date.
+         * Publish a insight, now or at a time
+         * @description Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.
          */
         post: operations["publishInsight"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/insights/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard a insight's unpublished changes
+         * @description Drops the saved changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardInsightDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/insights/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a insight's scheduled publish
+         * @description Keeps the saved changes; they simply no longer go live by themselves.
+         */
+        delete: operations["cancelInsightSchedule"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1138,7 +1258,7 @@ export interface paths {
         head?: never;
         /**
          * Update a office
-         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
          */
         patch: operations["updateOffice"];
         trace?: never;
@@ -1153,11 +1273,51 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Publish a office
-         * @description Stamps `publishedAt` on first publish only, so republishing keeps the date.
+         * Publish a office, now or at a time
+         * @description Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.
          */
         post: operations["publishOffice"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/offices/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard a office's unpublished changes
+         * @description Drops the saved changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardOfficeDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/offices/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a office's scheduled publish
+         * @description Keeps the saved changes; they simply no longer go live by themselves.
+         */
+        delete: operations["cancelOfficeSchedule"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1259,7 +1419,7 @@ export interface paths {
         head?: never;
         /**
          * Update a recognition directory
-         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
          */
         patch: operations["updateRecognitionDirectory"];
         trace?: never;
@@ -1274,11 +1434,51 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Publish a recognition directory
-         * @description Stamps `publishedAt` on first publish only, so republishing keeps the date.
+         * Publish a recognition directory, now or at a time
+         * @description Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.
          */
         post: operations["publishRecognitionDirectory"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/recognition-directories/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard a recognition directory's unpublished changes
+         * @description Drops the saved changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardRecognitionDirectoryDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/recognition-directories/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a recognition directory's scheduled publish
+         * @description Keeps the saved changes; they simply no longer go live by themselves.
+         */
+        delete: operations["cancelRecognitionDirectorySchedule"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1380,7 +1580,7 @@ export interface paths {
         head?: never;
         /**
          * Update a award
-         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
          */
         patch: operations["updateAward"];
         trace?: never;
@@ -1395,11 +1595,51 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Publish a award
-         * @description Stamps `publishedAt` on first publish only, so republishing keeps the date.
+         * Publish a award, now or at a time
+         * @description Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.
          */
         post: operations["publishAward"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/awards/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard a award's unpublished changes
+         * @description Drops the saved changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardAwardDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/awards/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a award's scheduled publish
+         * @description Keeps the saved changes; they simply no longer go live by themselves.
+         */
+        delete: operations["cancelAwardSchedule"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1501,7 +1741,7 @@ export interface paths {
         head?: never;
         /**
          * Update a industry
-         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
          */
         patch: operations["updateIndustry"];
         trace?: never;
@@ -1516,11 +1756,51 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Publish a industry
-         * @description Stamps `publishedAt` on first publish only, so republishing keeps the date.
+         * Publish a industry, now or at a time
+         * @description Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.
          */
         post: operations["publishIndustry"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/industries/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard a industry's unpublished changes
+         * @description Drops the saved changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardIndustryDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/industries/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a industry's scheduled publish
+         * @description Keeps the saved changes; they simply no longer go live by themselves.
+         */
+        delete: operations["cancelIndustrySchedule"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1616,7 +1896,7 @@ export interface paths {
         head?: never;
         /**
          * Update a FAQ
-         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
          */
         patch: operations["updateFaq"];
         trace?: never;
@@ -1631,11 +1911,51 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Publish a FAQ
-         * @description Stamps `publishedAt` on first publish only, so republishing keeps the date.
+         * Publish a FAQ, now or at a time
+         * @description Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.
          */
         post: operations["publishFaq"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/faqs/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard a FAQ's unpublished changes
+         * @description Drops the saved changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardFaqDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/faqs/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a FAQ's scheduled publish
+         * @description Keeps the saved changes; they simply no longer go live by themselves.
+         */
+        delete: operations["cancelFaqSchedule"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1737,7 +2057,7 @@ export interface paths {
         head?: never;
         /**
          * Update a job
-         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
          */
         patch: operations["updateJob"];
         trace?: never;
@@ -1752,11 +2072,51 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Publish a job
-         * @description Stamps `publishedAt` on first publish only, so republishing keeps the date.
+         * Publish a job, now or at a time
+         * @description Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.
          */
         post: operations["publishJob"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/jobs/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard a job's unpublished changes
+         * @description Drops the saved changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardJobDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/jobs/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a job's scheduled publish
+         * @description Keeps the saved changes; they simply no longer go live by themselves.
+         */
+        delete: operations["cancelJobSchedule"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1848,6 +2208,222 @@ export interface paths {
          *     a patch cannot leave a page the composers cannot render.
          */
         patch: operations["patchAdminPage"];
+        trace?: never;
+    };
+    "/api/v1/admin/settings/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish the settings draft, now or at a time
+         * @description Applies the saved draft to the live site and revalidates the frontend
+         *     (ADR-075). With `at` in the future the draft is scheduled instead and
+         *     goes live within a minute of that time. With no draft there is nothing
+         *     to publish: 409.
+         */
+        post: operations["publishSettings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard the settings draft
+         * @description Drops the unpublished changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardSettingsDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a scheduled publish
+         * @description Keeps the draft; it simply no longer goes live by itself.
+         */
+        delete: operations["cancelSettingsSchedule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pages/{key}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Which page to compose. */
+                key: components["parameters"]["PageKey"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish the page draft, now or at a time
+         * @description Applies the saved draft to the live site and revalidates the frontend
+         *     (ADR-075). With `at` in the future the draft is scheduled instead and
+         *     goes live within a minute of that time. With no draft there is nothing
+         *     to publish: 409.
+         */
+        post: operations["publishPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pages/{key}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Which page to compose. */
+                key: components["parameters"]["PageKey"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard the page draft
+         * @description Drops the unpublished changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardPageDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pages/{key}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Which page to compose. */
+                key: components["parameters"]["PageKey"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a scheduled publish
+         * @description Keeps the draft; it simply no longer goes live by itself.
+         */
+        delete: operations["cancelPageSchedule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/legal/{key}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @example terms
+                 */
+                key: components["parameters"]["LegalKey"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish the legal page draft, now or at a time
+         * @description Applies the saved draft to the live site and revalidates the frontend
+         *     (ADR-075). With `at` in the future the draft is scheduled instead and
+         *     goes live within a minute of that time. With no draft there is nothing
+         *     to publish: 409.
+         */
+        post: operations["publishLegalPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/legal/{key}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @example terms
+                 */
+                key: components["parameters"]["LegalKey"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard the legal page draft
+         * @description Drops the unpublished changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardLegalPageDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/legal/{key}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @example terms
+                 */
+                key: components["parameters"]["LegalKey"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a scheduled publish
+         * @description Keeps the draft; it simply no longer goes live by itself.
+         */
+        delete: operations["cancelLegalPageSchedule"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/legal/{key}": {
@@ -3442,6 +4018,7 @@ export interface components {
             description: string | null;
         };
         PracticeAreaAdmin: {
+            draftState: components["schemas"]["DraftState"];
             id: components["schemas"]["ObjectId"];
             slug: components["schemas"]["Slug"];
             /** @enum {string} */
@@ -3477,6 +4054,7 @@ export interface components {
             _expanded: components["schemas"]["Expanded"];
         };
         PersonAdmin: {
+            draftState: components["schemas"]["DraftState"];
             id: components["schemas"]["ObjectId"];
             slug: components["schemas"]["Slug"];
             /** @enum {string} */
@@ -3525,6 +4103,7 @@ export interface components {
             _expanded: components["schemas"]["Expanded"];
         };
         InsightAdmin: {
+            draftState: components["schemas"]["DraftState"];
             id: components["schemas"]["ObjectId"];
             slug: components["schemas"]["Slug"];
             /** @enum {string} */
@@ -3581,6 +4160,7 @@ export interface components {
             photo: components["schemas"]["ObjectId"] | null;
         };
         OfficeAdmin: {
+            draftState: components["schemas"]["DraftState"];
             id: components["schemas"]["ObjectId"];
             slug: components["schemas"]["Slug"];
             /** @enum {string} */
@@ -3610,6 +4190,7 @@ export interface components {
             coordinates: number[];
         };
         RecognitionDirectoryAdmin: {
+            draftState: components["schemas"]["DraftState"];
             id: components["schemas"]["ObjectId"];
             slug: components["schemas"]["Slug"];
             /** @enum {string} */
@@ -3630,6 +4211,7 @@ export interface components {
             _expanded: components["schemas"]["Expanded"];
         };
         AwardAdmin: {
+            draftState: components["schemas"]["DraftState"];
             id: components["schemas"]["ObjectId"];
             slug: components["schemas"]["Slug"];
             /** @enum {string} */
@@ -3652,6 +4234,7 @@ export interface components {
             _expanded: components["schemas"]["Expanded"];
         };
         IndustryAdmin: {
+            draftState: components["schemas"]["DraftState"];
             id: components["schemas"]["ObjectId"];
             slug: components["schemas"]["Slug"];
             /** @enum {string} */
@@ -3668,6 +4251,7 @@ export interface components {
             _expanded: components["schemas"]["Expanded"];
         };
         FaqAdmin: {
+            draftState: components["schemas"]["DraftState"];
             id: components["schemas"]["ObjectId"];
             slug: components["schemas"]["Slug"];
             /** @enum {string} */
@@ -3686,6 +4270,7 @@ export interface components {
             _expanded: components["schemas"]["Expanded"];
         };
         JobAdmin: {
+            draftState: components["schemas"]["DraftState"];
             id: components["schemas"]["ObjectId"];
             slug: components["schemas"]["Slug"];
             /** @enum {string} */
@@ -4037,7 +4622,29 @@ export interface components {
         ReorderRequest: {
             ids: components["schemas"]["ObjectId"][];
         };
+        /**
+         * @description Whether this record has unpublished changes (ADR-075). When `hasDraft`
+         *     is true, the rest of the admin response is the draft, not the live
+         *     version. Read-only: it is never sent back on a write.
+         */
+        DraftState: {
+            hasDraft: boolean;
+            /** Format: date-time */
+            savedAt: string | null;
+            savedBy: components["schemas"]["ObjectId"] | null;
+            /**
+             * Format: date-time
+             * @description When the draft goes live by itself, or null when it is not scheduled.
+             */
+            scheduledFor: string | null;
+        };
+        /** @description Omit `at`, or send null or a time already past, to publish now. */
+        PublishRequest: {
+            /** Format: date-time */
+            at?: string | null;
+        };
         SettingsAdmin: {
+            draftState: components["schemas"]["DraftState"];
             id: components["schemas"]["ObjectId"];
             revision: number;
             firmName: string;
@@ -4098,6 +4705,7 @@ export interface components {
          *     `_expanded` previews the referenced media and people.
          */
         PageAdmin: {
+            draftState: components["schemas"]["DraftState"];
             id: components["schemas"]["ObjectId"];
             key: components["schemas"]["PageKey"];
             revision: number;
@@ -4113,16 +4721,18 @@ export interface components {
         /**
          * @description A whole page document, validated against the schema for its key. The
          *     sections differ per key, which is why this is not enumerated here; a
-         *     wrong or missing section returns 400 with the exact path.
+         *     wrong or missing section returns 400 with the exact path. It is saved as a
+         *     draft: the site changes only on `publish` (ADR-075).
          */
         PageWrite: {
             [key: string]: unknown;
         };
-        /** @description Any subset of the page's sections. Each key replaces that section entirely. */
+        /** @description Any subset of the page's sections. Each key replaces that section entirely, in the draft (ADR-075). */
         PagePatch: {
             [key: string]: unknown;
         };
         LegalPageAdmin: {
+            draftState: components["schemas"]["DraftState"];
             id: components["schemas"]["ObjectId"];
             key: components["schemas"]["LegalPageKey"];
             revision: number;
@@ -6139,9 +6749,74 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
         responses: {
             /** @description The published practice area. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PracticeAreaAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardPracticeAreaDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The practice area, as live. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PracticeAreaAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelPracticeAreaSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The practice area. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6392,9 +7067,74 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
         responses: {
             /** @description The published attorney. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PersonAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardPersonDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The attorney, as live. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PersonAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelPersonSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The attorney. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6645,9 +7385,74 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
         responses: {
             /** @description The published insight. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InsightAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardInsightDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The insight, as live. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InsightAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelInsightSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The insight. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6898,9 +7703,74 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
         responses: {
             /** @description The published office. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OfficeAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardOfficeDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The office, as live. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OfficeAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelOfficeSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The office. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7151,9 +8021,74 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
         responses: {
             /** @description The published recognition directory. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RecognitionDirectoryAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardRecognitionDirectoryDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recognition directory, as live. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RecognitionDirectoryAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelRecognitionDirectorySchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recognition directory. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7404,9 +8339,74 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
         responses: {
             /** @description The published award. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AwardAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardAwardDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The award, as live. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AwardAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelAwardSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The award. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7657,9 +8657,74 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
         responses: {
             /** @description The published industry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["IndustryAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardIndustryDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The industry, as live. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["IndustryAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelIndustrySchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The industry. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7910,9 +8975,74 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
         responses: {
             /** @description The published FAQ. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FaqAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardFaqDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The FAQ, as live. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FaqAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelFaqSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The FAQ. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8163,9 +9293,74 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
         responses: {
             /** @description The published job. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JobAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardJobDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job, as live. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JobAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelJobSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8406,6 +9601,195 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             428: components["responses"]["PreconditionRequired"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    publishSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AdminSettings"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardSettingsDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AdminSettings"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelSettingsSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AdminSettings"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    publishPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Which page to compose. */
+                key: components["parameters"]["PageKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AdminPage"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardPageDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Which page to compose. */
+                key: components["parameters"]["PageKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AdminPage"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelPageSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Which page to compose. */
+                key: components["parameters"]["PageKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AdminPage"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    publishLegalPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @example terms
+                 */
+                key: components["parameters"]["LegalKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AdminLegalPage"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardLegalPageDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @example terms
+                 */
+                key: components["parameters"]["LegalKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AdminLegalPage"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelLegalPageSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @example terms
+                 */
+                key: components["parameters"]["LegalKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AdminLegalPage"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };
     };

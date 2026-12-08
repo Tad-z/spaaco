@@ -386,11 +386,17 @@ If-Match: 3
 
 If you forget the header you get **428** and nothing is saved. If someone else saved while your form was open you get **409** — the right response is to tell the user "someone else changed this", reload, and let them reapply their edit. This is what stops two people silently overwriting each other.
 
-**An item you read is an item you can send straight back.** The admin `GET` returns exactly the fields the `PATCH` accepts. So load, bind to your form, submit — no reshaping needed.
+**An item you read is an item you can send straight back.** The admin `GET` returns exactly the fields the `PATCH` accepts, plus the read-only `id`, `revision`, timestamps, `_expanded` and `draftState`, which you leave out. So load, bind to your form, submit — no reshaping needed.
 
-### Publishing
+### Save draft, then publish
 
-Creating something does not make it public. It starts as a draft, and stays invisible to the website until someone calls the `publish` endpoint. `unpublish` takes it back down. This is the firm's review step, and it is the main thing your dashboard exists to make easy.
+This is the "Save draft" and "Publish" pair in every editor of the designs (ADR-075).
+
+- **Saving never changes the live site** once something is live (every page, settings, a published item or legal page). `PUT`/`PATCH` save a draft. The admin `GET` then shows the draft, and `draftState` tells you so: `{ hasDraft, savedAt, savedBy, scheduledFor }`. Use `hasDraft` for "Unsaved changes" chips and the Publish button. A new item is a draft as a whole until its first publish, and is edited in place.
+- **Publish:** `POST …/publish` puts the changes live and refreshes the website. Send `{ "at": "2026-12-07T08:00:00+01:00" }` to schedule it instead; it goes live within a minute of that time, and `draftState.scheduledFor` shows when. Publishing with nothing saved is a 409.
+- **Discard:** `DELETE …/draft` throws the changes away (the "Discard" button). **Cancel a schedule:** `DELETE …/schedule` keeps the changes but stops them going live by themselves.
+- These exist for `/admin/pages/:key`, `/admin/settings`, `/admin/legal/:key` and every `/admin/content/:collection/:id`. `unpublish` still takes an item off the site at once.
+- One `revision` covers both: after a draft save, send back the revision the save returned.
 
 ### The rest of the dashboard
 

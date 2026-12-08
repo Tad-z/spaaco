@@ -37,7 +37,7 @@ beforeEach(async () => {
 
 /** The editable body: what a GET returns, minus the fields the server owns. */
 const editable = (body: Record<string, unknown>): Record<string, unknown> => {
-  const { id, key, revision, createdAt, updatedAt, _expanded, ...rest } = body;
+  const { id, key, revision, createdAt, updatedAt, _expanded, draftState, ...rest } = body;
   return rest;
 };
 
@@ -225,7 +225,7 @@ describe('patching a page section', () => {
     expect(JSON.stringify(second.body.error.details)).toContain(String(revision + 1));
   });
 
-  it('clears the caches the page appears on', async () => {
+  it('clears the caches the page appears on once published (ADR-075)', async () => {
     const { body, revision } = await getPage('home');
 
     await request(app).get('/api/v1/pages/home');
@@ -236,6 +236,7 @@ describe('patching a page section', () => {
       .set('Authorization', auth())
       .set('If-Match', String(revision))
       .send({ hero: { ...(body.hero as object), title: 'Fresh' } });
+    await request(app).post('/api/v1/admin/pages/home/publish').set('Authorization', auth());
 
     const res = await request(app).get('/api/v1/pages/home');
     expect(res.body.data.hero.title).toBe('Fresh');
@@ -339,7 +340,7 @@ describe('settings', () => {
     expect(res.body.error.code).toBe('CONFLICT');
   });
 
-  it('is visible on the public site endpoint immediately', async () => {
+  it('is visible on the public site endpoint as soon as it is published (ADR-075)', async () => {
     const { revision } = await getSettings();
 
     await request(app).get('/api/v1/site');
@@ -349,6 +350,7 @@ describe('settings', () => {
       .set('Authorization', auth())
       .set('If-Match', String(revision))
       .send({ tagline: 'Counsel for the long term' });
+    await request(app).post('/api/v1/admin/settings/publish').set('Authorization', auth());
 
     const res = await request(app).get('/api/v1/site');
     expect(res.body.data.settings.tagline).toBe('Counsel for the long term');
@@ -369,7 +371,10 @@ describe('legal pages (ADR-057)', () => {
 
   it('round-trips GET then PUT, and sanitises the body on the way in', async () => {
     const { body } = await getLegal();
-    const { id, key, revision, updatedAt, ...editableBody } = body.data as Record<string, unknown>;
+    const { id, key, revision, updatedAt, draftState, ...editableBody } = body.data as Record<
+      string,
+      unknown
+    >;
 
     const res = await request(app)
       .put('/api/v1/admin/legal/terms')

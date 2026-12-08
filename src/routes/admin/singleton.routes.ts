@@ -1,5 +1,14 @@
 import { Router } from 'express';
 import {
+  cancelAdminLegalPageScheduleHandler,
+  cancelAdminPageScheduleHandler,
+  cancelAdminSettingsScheduleHandler,
+  discardAdminLegalPageDraftHandler,
+  discardAdminPageDraftHandler,
+  discardAdminSettingsDraftHandler,
+  publishAdminLegalPageHandler,
+  publishAdminPageHandler,
+  publishAdminSettingsHandler,
   getAdminLegalPageHandler,
   getAdminPageHandler,
   getAdminSettingsHandler,
@@ -17,6 +26,7 @@ import { noStore } from '../../middlewares/cache-headers.middleware.js';
 import { pageKeyParams } from '../../validators/page.validator.js';
 import { legalKeyParams } from '../../validators/legal-page.validator.js';
 import { patchBody, replaceBody } from '../../validators/singleton.validator.js';
+import { publishBody } from '../../validators/publish.validator.js';
 
 /**
  * Pages, settings and legal pages, under `/admin/pages/:key`, `/admin/settings`
@@ -87,4 +97,53 @@ adminSingletonRoutes.put(
   ifMatch,
   validate({ params: legalKeyParams, body: replaceBody }),
   replaceAdminLegalPageHandler
+);
+
+// Drafts and schedules (ADR-075). Static paths before `:key` ones is not a
+// concern here: each sits under its own fixed prefix.
+adminSingletonRoutes.post(
+  '/pages/:key/publish',
+  ...guards,
+  validate({ params: pageKeyParams, body: publishBody }),
+  publishAdminPageHandler
+);
+adminSingletonRoutes.delete(
+  '/pages/:key/draft',
+  ...guards,
+  validate({ params: pageKeyParams }),
+  discardAdminPageDraftHandler
+);
+adminSingletonRoutes.delete(
+  '/pages/:key/schedule',
+  ...guards,
+  validate({ params: pageKeyParams }),
+  cancelAdminPageScheduleHandler
+);
+
+adminSingletonRoutes.post(
+  '/settings/publish',
+  ...guards,
+  validate({ body: publishBody }),
+  publishAdminSettingsHandler
+);
+adminSingletonRoutes.delete('/settings/draft', ...guards, discardAdminSettingsDraftHandler);
+adminSingletonRoutes.delete('/settings/schedule', ...guards, cancelAdminSettingsScheduleHandler);
+
+adminSingletonRoutes.post(
+  '/legal/:key/publish',
+  ...guards,
+  validate({ params: legalKeyParams, body: publishBody }),
+  publishAdminLegalPageHandler
+);
+adminSingletonRoutes.delete(
+  '/legal/:key/draft',
+  ...guards,
+  validate({ params: legalKeyParams }),
+  discardAdminLegalPageDraftHandler
+);
+adminSingletonRoutes.delete(
+  '/legal/:key/schedule',
+  ...guards,
+  validate({ params: legalKeyParams }),
+  cancelAdminLegalPageScheduleHandler
 );

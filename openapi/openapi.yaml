@@ -1606,7 +1606,7 @@ paths:
         - Admin content
       operationId: updatePracticeArea
       summary: Update a practice area
-      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
       security: *a1
       parameters:
         - $ref: '#/components/parameters/IfMatch'
@@ -1673,14 +1673,94 @@ paths:
       tags:
         - Admin content
       operationId: publishPracticeArea
-      summary: Publish a practice area
-      description: Stamps `publishedAt` on first publish only, so republishing keeps the date.
+      summary: Publish a practice area, now or at a time
+      description: 'Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.'
+      security: *a1
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: The published practice area.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a2
+              examples:
+                practice-areas:
+                  value:
+                    $ref: ../fixtures/responses/admin.practice-areas.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/practice-areas/{id}/draft:
+    delete:
+      tags:
+        - Admin content
+      operationId: discardPracticeAreaDraft
+      summary: Discard a practice area's unpublished changes
+      description: Drops the saved changes, and any schedule with them. The live version is unchanged.
       security: *a1
       parameters:
         - $ref: '#/components/parameters/ObjectId'
       responses:
         '200':
-          description: The published practice area.
+          description: The practice area, as live.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a2
+              examples:
+                practice-areas:
+                  value:
+                    $ref: ../fixtures/responses/admin.practice-areas.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/practice-areas/{id}/schedule:
+    delete:
+      tags:
+        - Admin content
+      operationId: cancelPracticeAreaSchedule
+      summary: Cancel a practice area's scheduled publish
+      description: Keeps the saved changes; they simply no longer go live by themselves.
+      security: *a1
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The practice area.
           content:
             application/json:
               schema:
@@ -1900,7 +1980,7 @@ paths:
         - Admin content
       operationId: updatePerson
       summary: Update a attorney
-      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
       security: *a3
       parameters:
         - $ref: '#/components/parameters/IfMatch'
@@ -1967,14 +2047,94 @@ paths:
       tags:
         - Admin content
       operationId: publishPerson
-      summary: Publish a attorney
-      description: Stamps `publishedAt` on first publish only, so republishing keeps the date.
+      summary: Publish a attorney, now or at a time
+      description: 'Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.'
+      security: *a3
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: The published attorney.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a4
+              examples:
+                people:
+                  value:
+                    $ref: ../fixtures/responses/admin.people.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/people/{id}/draft:
+    delete:
+      tags:
+        - Admin content
+      operationId: discardPersonDraft
+      summary: Discard a attorney's unpublished changes
+      description: Drops the saved changes, and any schedule with them. The live version is unchanged.
       security: *a3
       parameters:
         - $ref: '#/components/parameters/ObjectId'
       responses:
         '200':
-          description: The published attorney.
+          description: The attorney, as live.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a4
+              examples:
+                people:
+                  value:
+                    $ref: ../fixtures/responses/admin.people.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/people/{id}/schedule:
+    delete:
+      tags:
+        - Admin content
+      operationId: cancelPersonSchedule
+      summary: Cancel a attorney's scheduled publish
+      description: Keeps the saved changes; they simply no longer go live by themselves.
+      security: *a3
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The attorney.
           content:
             application/json:
               schema:
@@ -2194,7 +2354,7 @@ paths:
         - Admin content
       operationId: updateInsight
       summary: Update a insight
-      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
       security: *a5
       parameters:
         - $ref: '#/components/parameters/IfMatch'
@@ -2261,14 +2421,94 @@ paths:
       tags:
         - Admin content
       operationId: publishInsight
-      summary: Publish a insight
-      description: Stamps `publishedAt` on first publish only, so republishing keeps the date.
+      summary: Publish a insight, now or at a time
+      description: 'Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.'
+      security: *a5
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: The published insight.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a6
+              examples:
+                insights:
+                  value:
+                    $ref: ../fixtures/responses/admin.insights.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/insights/{id}/draft:
+    delete:
+      tags:
+        - Admin content
+      operationId: discardInsightDraft
+      summary: Discard a insight's unpublished changes
+      description: Drops the saved changes, and any schedule with them. The live version is unchanged.
       security: *a5
       parameters:
         - $ref: '#/components/parameters/ObjectId'
       responses:
         '200':
-          description: The published insight.
+          description: The insight, as live.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a6
+              examples:
+                insights:
+                  value:
+                    $ref: ../fixtures/responses/admin.insights.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/insights/{id}/schedule:
+    delete:
+      tags:
+        - Admin content
+      operationId: cancelInsightSchedule
+      summary: Cancel a insight's scheduled publish
+      description: Keeps the saved changes; they simply no longer go live by themselves.
+      security: *a5
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The insight.
           content:
             application/json:
               schema:
@@ -2488,7 +2728,7 @@ paths:
         - Admin content
       operationId: updateOffice
       summary: Update a office
-      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
       security: *a7
       parameters:
         - $ref: '#/components/parameters/IfMatch'
@@ -2555,14 +2795,94 @@ paths:
       tags:
         - Admin content
       operationId: publishOffice
-      summary: Publish a office
-      description: Stamps `publishedAt` on first publish only, so republishing keeps the date.
+      summary: Publish a office, now or at a time
+      description: 'Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.'
+      security: *a7
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: The published office.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a8
+              examples:
+                offices:
+                  value:
+                    $ref: ../fixtures/responses/admin.offices.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/offices/{id}/draft:
+    delete:
+      tags:
+        - Admin content
+      operationId: discardOfficeDraft
+      summary: Discard a office's unpublished changes
+      description: Drops the saved changes, and any schedule with them. The live version is unchanged.
       security: *a7
       parameters:
         - $ref: '#/components/parameters/ObjectId'
       responses:
         '200':
-          description: The published office.
+          description: The office, as live.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a8
+              examples:
+                offices:
+                  value:
+                    $ref: ../fixtures/responses/admin.offices.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/offices/{id}/schedule:
+    delete:
+      tags:
+        - Admin content
+      operationId: cancelOfficeSchedule
+      summary: Cancel a office's scheduled publish
+      description: Keeps the saved changes; they simply no longer go live by themselves.
+      security: *a7
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The office.
           content:
             application/json:
               schema:
@@ -2782,7 +3102,7 @@ paths:
         - Admin content
       operationId: updateRecognitionDirectory
       summary: Update a recognition directory
-      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
       security: *a9
       parameters:
         - $ref: '#/components/parameters/IfMatch'
@@ -2849,14 +3169,94 @@ paths:
       tags:
         - Admin content
       operationId: publishRecognitionDirectory
-      summary: Publish a recognition directory
-      description: Stamps `publishedAt` on first publish only, so republishing keeps the date.
+      summary: Publish a recognition directory, now or at a time
+      description: 'Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.'
+      security: *a9
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: The published recognition directory.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a10
+              examples:
+                recognition-directories:
+                  value:
+                    $ref: ../fixtures/responses/admin.recognition-directories.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/recognition-directories/{id}/draft:
+    delete:
+      tags:
+        - Admin content
+      operationId: discardRecognitionDirectoryDraft
+      summary: Discard a recognition directory's unpublished changes
+      description: Drops the saved changes, and any schedule with them. The live version is unchanged.
       security: *a9
       parameters:
         - $ref: '#/components/parameters/ObjectId'
       responses:
         '200':
-          description: The published recognition directory.
+          description: The recognition directory, as live.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a10
+              examples:
+                recognition-directories:
+                  value:
+                    $ref: ../fixtures/responses/admin.recognition-directories.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/recognition-directories/{id}/schedule:
+    delete:
+      tags:
+        - Admin content
+      operationId: cancelRecognitionDirectorySchedule
+      summary: Cancel a recognition directory's scheduled publish
+      description: Keeps the saved changes; they simply no longer go live by themselves.
+      security: *a9
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The recognition directory.
           content:
             application/json:
               schema:
@@ -3076,7 +3476,7 @@ paths:
         - Admin content
       operationId: updateAward
       summary: Update a award
-      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
       security: *a11
       parameters:
         - $ref: '#/components/parameters/IfMatch'
@@ -3143,14 +3543,94 @@ paths:
       tags:
         - Admin content
       operationId: publishAward
-      summary: Publish a award
-      description: Stamps `publishedAt` on first publish only, so republishing keeps the date.
+      summary: Publish a award, now or at a time
+      description: 'Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.'
+      security: *a11
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: The published award.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a12
+              examples:
+                awards:
+                  value:
+                    $ref: ../fixtures/responses/admin.awards.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/awards/{id}/draft:
+    delete:
+      tags:
+        - Admin content
+      operationId: discardAwardDraft
+      summary: Discard a award's unpublished changes
+      description: Drops the saved changes, and any schedule with them. The live version is unchanged.
       security: *a11
       parameters:
         - $ref: '#/components/parameters/ObjectId'
       responses:
         '200':
-          description: The published award.
+          description: The award, as live.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a12
+              examples:
+                awards:
+                  value:
+                    $ref: ../fixtures/responses/admin.awards.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/awards/{id}/schedule:
+    delete:
+      tags:
+        - Admin content
+      operationId: cancelAwardSchedule
+      summary: Cancel a award's scheduled publish
+      description: Keeps the saved changes; they simply no longer go live by themselves.
+      security: *a11
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The award.
           content:
             application/json:
               schema:
@@ -3370,7 +3850,7 @@ paths:
         - Admin content
       operationId: updateIndustry
       summary: Update a industry
-      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
       security: *a13
       parameters:
         - $ref: '#/components/parameters/IfMatch'
@@ -3437,14 +3917,94 @@ paths:
       tags:
         - Admin content
       operationId: publishIndustry
-      summary: Publish a industry
-      description: Stamps `publishedAt` on first publish only, so republishing keeps the date.
+      summary: Publish a industry, now or at a time
+      description: 'Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.'
+      security: *a13
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: The published industry.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a14
+              examples:
+                industries:
+                  value:
+                    $ref: ../fixtures/responses/admin.industries.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/industries/{id}/draft:
+    delete:
+      tags:
+        - Admin content
+      operationId: discardIndustryDraft
+      summary: Discard a industry's unpublished changes
+      description: Drops the saved changes, and any schedule with them. The live version is unchanged.
       security: *a13
       parameters:
         - $ref: '#/components/parameters/ObjectId'
       responses:
         '200':
-          description: The published industry.
+          description: The industry, as live.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a14
+              examples:
+                industries:
+                  value:
+                    $ref: ../fixtures/responses/admin.industries.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/industries/{id}/schedule:
+    delete:
+      tags:
+        - Admin content
+      operationId: cancelIndustrySchedule
+      summary: Cancel a industry's scheduled publish
+      description: Keeps the saved changes; they simply no longer go live by themselves.
+      security: *a13
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The industry.
           content:
             application/json:
               schema:
@@ -3655,7 +4215,7 @@ paths:
         - Admin content
       operationId: updateFaq
       summary: Update a FAQ
-      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
       security: *a15
       parameters:
         - $ref: '#/components/parameters/IfMatch'
@@ -3722,14 +4282,94 @@ paths:
       tags:
         - Admin content
       operationId: publishFaq
-      summary: Publish a FAQ
-      description: Stamps `publishedAt` on first publish only, so republishing keeps the date.
+      summary: Publish a FAQ, now or at a time
+      description: 'Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.'
+      security: *a15
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: The published FAQ.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a16
+              examples:
+                faqs:
+                  value:
+                    $ref: ../fixtures/responses/admin.faqs.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/faqs/{id}/draft:
+    delete:
+      tags:
+        - Admin content
+      operationId: discardFaqDraft
+      summary: Discard a FAQ's unpublished changes
+      description: Drops the saved changes, and any schedule with them. The live version is unchanged.
       security: *a15
       parameters:
         - $ref: '#/components/parameters/ObjectId'
       responses:
         '200':
-          description: The published FAQ.
+          description: The FAQ, as live.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a16
+              examples:
+                faqs:
+                  value:
+                    $ref: ../fixtures/responses/admin.faqs.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/faqs/{id}/schedule:
+    delete:
+      tags:
+        - Admin content
+      operationId: cancelFaqSchedule
+      summary: Cancel a FAQ's scheduled publish
+      description: Keeps the saved changes; they simply no longer go live by themselves.
+      security: *a15
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The FAQ.
           content:
             application/json:
               schema:
@@ -3949,7 +4589,7 @@ paths:
         - Admin content
       operationId: updateJob
       summary: Update a job
-      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015).
+      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
       security: *a17
       parameters:
         - $ref: '#/components/parameters/IfMatch'
@@ -4016,14 +4656,94 @@ paths:
       tags:
         - Admin content
       operationId: publishJob
-      summary: Publish a job
-      description: Stamps `publishedAt` on first publish only, so republishing keeps the date.
+      summary: Publish a job, now or at a time
+      description: 'Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.'
+      security: *a17
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: The published job.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a18
+              examples:
+                jobs:
+                  value:
+                    $ref: ../fixtures/responses/admin.jobs.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/jobs/{id}/draft:
+    delete:
+      tags:
+        - Admin content
+      operationId: discardJobDraft
+      summary: Discard a job's unpublished changes
+      description: Drops the saved changes, and any schedule with them. The live version is unchanged.
       security: *a17
       parameters:
         - $ref: '#/components/parameters/ObjectId'
       responses:
         '200':
-          description: The published job.
+          description: The job, as live.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a18
+              examples:
+                jobs:
+                  value:
+                    $ref: ../fixtures/responses/admin.jobs.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/jobs/{id}/schedule:
+    delete:
+      tags:
+        - Admin content
+      operationId: cancelJobSchedule
+      summary: Cancel a job's scheduled publish
+      description: Keeps the saved changes; they simply no longer go live by themselves.
+      security: *a17
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The job.
           content:
             application/json:
               schema:
@@ -4302,6 +5022,231 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/admin/settings/publish:
+    post:
+      tags: [Admin singletons]
+      operationId: publishSettings
+      summary: Publish the settings draft, now or at a time
+      description: |
+        Applies the saved draft to the live site and revalidates the frontend
+        (ADR-075). With `at` in the future the draft is scheduled instead and
+        goes live within a minute of that time. With no draft there is nothing
+        to publish: 409.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminSettings'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/settings/draft:
+    delete:
+      tags: [Admin singletons]
+      operationId: discardSettingsDraft
+      summary: Discard the settings draft
+      description: Drops the unpublished changes, and any schedule with them. The live version is unchanged.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminSettings'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/settings/schedule:
+    delete:
+      tags: [Admin singletons]
+      operationId: cancelSettingsSchedule
+      summary: Cancel a scheduled publish
+      description: Keeps the draft; it simply no longer goes live by itself.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminSettings'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/pages/{key}/publish:
+    parameters:
+      - $ref: '#/components/parameters/PageKey'
+    post:
+      tags: [Admin singletons]
+      operationId: publishPage
+      summary: Publish the page draft, now or at a time
+      description: |
+        Applies the saved draft to the live site and revalidates the frontend
+        (ADR-075). With `at` in the future the draft is scheduled instead and
+        goes live within a minute of that time. With no draft there is nothing
+        to publish: 409.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/pages/{key}/draft:
+    parameters:
+      - $ref: '#/components/parameters/PageKey'
+    delete:
+      tags: [Admin singletons]
+      operationId: discardPageDraft
+      summary: Discard the page draft
+      description: Drops the unpublished changes, and any schedule with them. The live version is unchanged.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/pages/{key}/schedule:
+    parameters:
+      - $ref: '#/components/parameters/PageKey'
+    delete:
+      tags: [Admin singletons]
+      operationId: cancelPageSchedule
+      summary: Cancel a scheduled publish
+      description: Keeps the draft; it simply no longer goes live by itself.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/legal/{key}/publish:
+    parameters:
+      - $ref: '#/components/parameters/LegalKey'
+    post:
+      tags: [Admin singletons]
+      operationId: publishLegalPage
+      summary: Publish the legal page draft, now or at a time
+      description: |
+        Applies the saved draft to the live site and revalidates the frontend
+        (ADR-075). With `at` in the future the draft is scheduled instead and
+        goes live within a minute of that time. With no draft there is nothing
+        to publish: 409.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminLegalPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/legal/{key}/draft:
+    parameters:
+      - $ref: '#/components/parameters/LegalKey'
+    delete:
+      tags: [Admin singletons]
+      operationId: discardLegalPageDraft
+      summary: Discard the legal page draft
+      description: Drops the unpublished changes, and any schedule with them. The live version is unchanged.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminLegalPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/legal/{key}/schedule:
+    parameters:
+      - $ref: '#/components/parameters/LegalKey'
+    delete:
+      tags: [Admin singletons]
+      operationId: cancelLegalPageSchedule
+      summary: Cancel a scheduled publish
+      description: Keeps the draft; it simply no longer goes live by itself.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminLegalPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/admin/legal/{key}:
     parameters:
       - $ref: '#/components/parameters/LegalKey'
@@ -8033,7 +8978,9 @@ components:
         - showInFooter
         - seo
         - _expanded
+        - draftState
       properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
         id: { $ref: '#/components/schemas/ObjectId' }
         slug: { $ref: '#/components/schemas/Slug' }
         status: { type: string, enum: [draft, published] }
@@ -8118,7 +9065,9 @@ components:
         - featuredInLeadership
         - legacy
         - _expanded
+        - draftState
       properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
         id: { $ref: '#/components/schemas/ObjectId' }
         slug: { $ref: '#/components/schemas/Slug' }
         status: { type: string, enum: [draft, published] }
@@ -8212,7 +9161,9 @@ components:
         - featured
         - legacy
         - _expanded
+        - draftState
       properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
         id: { $ref: '#/components/schemas/ObjectId' }
         slug: { $ref: '#/components/schemas/Slug' }
         status: { type: string, enum: [draft, published] }
@@ -8324,7 +9275,9 @@ components:
         - phone
         - email
         - _expanded
+        - draftState
       properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
         id: { $ref: '#/components/schemas/ObjectId' }
         slug: { $ref: '#/components/schemas/Slug' }
         status: { type: string, enum: [draft, published] }
@@ -8379,7 +9332,9 @@ components:
         - heroSubtitle
         - heroImages
         - _expanded
+        - draftState
       properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
         id: { $ref: '#/components/schemas/ObjectId' }
         slug: { $ref: '#/components/schemas/Slug' }
         status: { type: string, enum: [draft, published] }
@@ -8418,7 +9373,9 @@ components:
         - badge
         - featuredOnHome
         - _expanded
+        - draftState
       properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
         id: { $ref: '#/components/schemas/ObjectId' }
         slug: { $ref: '#/components/schemas/Slug' }
         status: { type: string, enum: [draft, published] }
@@ -8455,7 +9412,9 @@ components:
         - updatedAt
         - name
         - _expanded
+        - draftState
       properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
         id: { $ref: '#/components/schemas/ObjectId' }
         slug: { $ref: '#/components/schemas/Slug' }
         status: { type: string, enum: [draft, published] }
@@ -8482,7 +9441,9 @@ components:
         - question
         - answer
         - _expanded
+        - draftState
       properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
         id: { $ref: '#/components/schemas/ObjectId' }
         slug: { $ref: '#/components/schemas/Slug' }
         status: { type: string, enum: [draft, published] }
@@ -8519,7 +9480,9 @@ components:
         - closingDate
         - isOpen
         - _expanded
+        - draftState
       properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
         id: { $ref: '#/components/schemas/ObjectId' }
         slug: { $ref: '#/components/schemas/Slug' }
         status: { type: string, enum: [draft, published] }
@@ -9020,6 +9983,35 @@ components:
           items:
             $ref: '#/components/schemas/ObjectId'
 
+    DraftState:
+      type: object
+      additionalProperties: false
+      required: [hasDraft, savedAt, savedBy, scheduledFor]
+      description: |
+        Whether this record has unpublished changes (ADR-075). When `hasDraft`
+        is true, the rest of the admin response is the draft, not the live
+        version. Read-only: it is never sent back on a write.
+      properties:
+        hasDraft: { type: boolean }
+        savedAt: { type: [string, 'null'], format: date-time }
+        savedBy:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+        scheduledFor:
+          type: [string, 'null']
+          format: date-time
+          description: When the draft goes live by itself, or null when it is not scheduled.
+
+    PublishRequest:
+      type: object
+      additionalProperties: false
+      description: Omit `at`, or send null or a time already past, to publish now.
+      properties:
+        at:
+          type: [string, 'null']
+          format: date-time
+
     SettingsAdmin:
       type: object
       additionalProperties: false
@@ -9041,7 +10033,9 @@ components:
         - footerLinks
         - legalLinks
         - newsletter
+        - draftState
       properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
         id: { $ref: '#/components/schemas/ObjectId' }
         revision: { type: integer }
         firmName: { type: string }
@@ -9141,8 +10135,9 @@ components:
         arrays), and only the sections that page key uses are present.
         `_expanded` previews the referenced media and people.
       additionalProperties: true
-      required: [id, key, revision, seo, _expanded]
+      required: [id, key, revision, seo, _expanded, draftState]
       properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
         id: { $ref: '#/components/schemas/ObjectId' }
         key: { $ref: '#/components/schemas/PageKey' }
         revision: { type: integer }
@@ -9164,20 +10159,22 @@ components:
       description: |
         A whole page document, validated against the schema for its key. The
         sections differ per key, which is why this is not enumerated here; a
-        wrong or missing section returns 400 with the exact path.
+        wrong or missing section returns 400 with the exact path. It is saved as a
+        draft: the site changes only on `publish` (ADR-075).
       additionalProperties: true
 
     PagePatch:
       type: object
       minProperties: 1
-      description: Any subset of the page's sections. Each key replaces that section entirely.
+      description: Any subset of the page's sections. Each key replaces that section entirely, in the draft (ADR-075).
       additionalProperties: true
 
     LegalPageAdmin:
       type: object
       additionalProperties: false
-      required: [id, key, revision, status, title, body, updatedAt]
+      required: [id, key, revision, status, title, body, updatedAt, draftState]
       properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
         id: { $ref: '#/components/schemas/ObjectId' }
         key: { $ref: '#/components/schemas/LegalPageKey' }
         revision: { type: integer }

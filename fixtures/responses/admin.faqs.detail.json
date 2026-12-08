@@ -10,6 +10,12 @@
     "updatedAt": "2026-06-01T00:00:00.000Z",
     "question": "What types of matters does the firm handle?",
     "answer": "<p>The firm provides expert advice on a wide range of legal matters including dispute resolution and arbitration, corporate finance and capital markets, real estate and succession planning, energy and natural resources, intellectual property rights, data protection regulations, and tax law.</p>",
+    "draftState": {
+      "hasDraft": false,
+      "savedAt": null,
+      "savedBy": null,
+      "scheduledFor": null
+    },
     "_expanded": {}
   }
 }

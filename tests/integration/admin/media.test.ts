@@ -630,6 +630,9 @@ describe('PDF documents (ADR-053)', () => {
       .set('Authorization', auth())
       .set('If-Match', String(page.body.data.revision))
       .send({ csrBanner: { ...csrBanner, images: [...csrBanner.images, id] } });
+    await request(app)
+      .post('/api/v1/admin/pages/practice-areas/publish')
+      .set('Authorization', auth());
 
     const usage = await request(app).get(`${base}/${id}`).set('Authorization', auth());
     const deleted = await request(app).delete(`${base}/${id}`).set('Authorization', auth());

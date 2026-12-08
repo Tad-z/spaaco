@@ -16,6 +16,12 @@
       "directionsUrl": null,
       "phone": null,
       "email": null,
+      "draftState": {
+        "hasDraft": false,
+        "savedAt": null,
+        "savedBy": null,
+        "scheduledFor": null
+      },
       "_expanded": {}
     }
   ],

@@ -28,6 +28,7 @@ export type NullableImage = Schemas['NullableImage'];
 export type Document = Schemas['Document'];
 export type NullableDocument = Schemas['NullableDocument'];
 export type Video = Schemas['Video'];
+export type DraftState = Schemas['DraftState'];
 export type GalleryItem = Schemas['GalleryItem'];
 export type LinkKind = Schemas['LinkKind'];
 export type Link = Schemas['Link'];

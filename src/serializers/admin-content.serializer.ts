@@ -1,4 +1,5 @@
 import { Types } from 'mongoose';
+import { toDraftState } from './draft-state.serializer.js';
 import type {
   AwardAdmin,
   Expanded,
@@ -77,6 +78,7 @@ function meta(doc: StoredDoc): Record<string, unknown> {
     revision: doc.revision ?? 0,
     createdAt: ISO(doc.createdAt) ?? new Date(0).toISOString(),
     updatedAt: ISO(doc.updatedAt) ?? new Date(0).toISOString(),
+    draftState: toDraftState(doc),
   };
 }
 

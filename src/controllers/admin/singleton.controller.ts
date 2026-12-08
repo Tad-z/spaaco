@@ -1,14 +1,18 @@
 import type { Request, Response } from 'express';
-import { ValidationError } from '../../core/errors.js';
+import { UnauthenticatedError, ValidationError } from '../../core/errors.js';
 import {
+  cancelSingletonSchedule,
+  discardSingletonDraft,
   getSingleton,
   legalPageConfig,
   pageConfig,
   patchSingleton,
+  publishSingleton,
   replaceSingleton,
   settingsConfig,
 } from '../../services/singleton.service.js';
-import type { SingletonDoc } from '../../services/singleton.service.js';
+import type { ActorContext, SingletonDoc } from '../../services/singleton.service.js';
+import { publishBody, publishTime } from '../../validators/publish.validator.js';
 import { buildExpanded } from '../../services/expand.service.js';
 import {
   collectPageExpandTargets,
@@ -42,6 +46,12 @@ const expectedRevision = (req: Request): number => {
   return req.ifMatch;
 };
 
+/** requireAuth guarantees a user; the type does not, so it is checked once. */
+const actor = (req: Request): ActorContext => {
+  if (!req.user) throw new UnauthenticatedError();
+  return { actorId: req.user.id };
+};
+
 async function sendPage(res: Response, doc: SingletonDoc): Promise<void> {
   const { mediaIds, personIds } = collectPageExpandTargets(doc);
   const expanded = await buildExpanded(mediaIds, personIds);
@@ -59,7 +69,7 @@ export async function replaceAdminPageHandler(req: Request, res: Response): Prom
   const { key } = readParams(req, pageKeyParams);
   const body = readBody(req, replaceBody);
 
-  const doc = await replaceSingleton(pageConfig(key), expectedRevision(req), body);
+  const doc = await replaceSingleton(pageConfig(key), expectedRevision(req), body, actor(req));
 
   await sendPage(res, doc);
 }
@@ -68,7 +78,7 @@ export async function patchAdminPageHandler(req: Request, res: Response): Promis
   const { key } = readParams(req, pageKeyParams);
   const body = readBody(req, patchBody);
 
-  const doc = await patchSingleton(pageConfig(key), expectedRevision(req), body);
+  const doc = await patchSingleton(pageConfig(key), expectedRevision(req), body, actor(req));
 
   await sendPage(res, doc);
 }
@@ -80,7 +90,7 @@ export async function getAdminSettingsHandler(_req: Request, res: Response): Pro
 export async function replaceAdminSettingsHandler(req: Request, res: Response): Promise<void> {
   const body = readBody(req, replaceBody);
 
-  const doc = await replaceSingleton(settingsConfig(), expectedRevision(req), body);
+  const doc = await replaceSingleton(settingsConfig(), expectedRevision(req), body, actor(req));
 
   res.json({ data: toAdminSettings(doc) });
 }
@@ -88,7 +98,7 @@ export async function replaceAdminSettingsHandler(req: Request, res: Response): 
 export async function patchAdminSettingsHandler(req: Request, res: Response): Promise<void> {
   const body = readBody(req, patchBody);
 
-  const doc = await patchSingleton(settingsConfig(), expectedRevision(req), body);
+  const doc = await patchSingleton(settingsConfig(), expectedRevision(req), body, actor(req));
 
   res.json({ data: toAdminSettings(doc) });
 }
@@ -103,7 +113,76 @@ export async function replaceAdminLegalPageHandler(req: Request, res: Response):
   const { key } = readParams(req, legalKeyParams);
   const body = readBody(req, replaceBody);
 
-  const doc = await replaceSingleton(legalPageConfig(key), expectedRevision(req), body);
+  const doc = await replaceSingleton(legalPageConfig(key), expectedRevision(req), body, actor(req));
 
   res.json({ data: toAdminLegalPage(doc) });
+}
+
+// Drafts and schedules (ADR-075): publish now or at a time, discard, cancel.
+
+export async function publishAdminPageHandler(req: Request, res: Response): Promise<void> {
+  const { key } = readParams(req, pageKeyParams);
+  const at = publishTime(readBody(req, publishBody));
+
+  await sendPage(res, await publishSingleton(pageConfig(key), at, actor(req)));
+}
+
+export async function discardAdminPageDraftHandler(req: Request, res: Response): Promise<void> {
+  const { key } = readParams(req, pageKeyParams);
+
+  await sendPage(res, await discardSingletonDraft(pageConfig(key), actor(req)));
+}
+
+export async function cancelAdminPageScheduleHandler(req: Request, res: Response): Promise<void> {
+  const { key } = readParams(req, pageKeyParams);
+
+  await sendPage(res, await cancelSingletonSchedule(pageConfig(key), actor(req)));
+}
+
+export async function publishAdminSettingsHandler(req: Request, res: Response): Promise<void> {
+  const at = publishTime(readBody(req, publishBody));
+
+  res.json({ data: toAdminSettings(await publishSingleton(settingsConfig(), at, actor(req))) });
+}
+
+export async function discardAdminSettingsDraftHandler(req: Request, res: Response): Promise<void> {
+  res.json({ data: toAdminSettings(await discardSingletonDraft(settingsConfig(), actor(req))) });
+}
+
+export async function cancelAdminSettingsScheduleHandler(
+  req: Request,
+  res: Response
+): Promise<void> {
+  res.json({ data: toAdminSettings(await cancelSingletonSchedule(settingsConfig(), actor(req))) });
+}
+
+export async function publishAdminLegalPageHandler(req: Request, res: Response): Promise<void> {
+  const { key } = readParams(req, legalKeyParams);
+  const at = publishTime(readBody(req, publishBody));
+
+  res.json({
+    data: toAdminLegalPage(await publishSingleton(legalPageConfig(key), at, actor(req))),
+  });
+}
+
+export async function discardAdminLegalPageDraftHandler(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const { key } = readParams(req, legalKeyParams);
+
+  res.json({
+    data: toAdminLegalPage(await discardSingletonDraft(legalPageConfig(key), actor(req))),
+  });
+}
+
+export async function cancelAdminLegalPageScheduleHandler(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const { key } = readParams(req, legalKeyParams);
+
+  res.json({
+    data: toAdminLegalPage(await cancelSingletonSchedule(legalPageConfig(key), actor(req))),
+  });
 }

@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import {
+  cancelContentScheduleHandler,
+  discardContentDraftHandler,
   createContentHandler,
   deleteContentHandler,
   getContentHandler,
@@ -14,6 +16,7 @@ import { requireContentAccess } from '../../middlewares/require-content-access.m
 import { validate } from '../../middlewares/validate.middleware.js';
 import { ifMatch } from '../../middlewares/if-match.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
+import { publishBody } from '../../validators/publish.validator.js';
 import {
   adminCollectionParams,
   adminItemParams,
@@ -82,8 +85,23 @@ adminContentRoutes.delete(
 adminContentRoutes.post(
   '/content/:collection/:id/publish',
   ...contentGuards,
-  validate({ params: adminItemParams }),
+  validate({ params: adminItemParams, body: publishBody }),
   publishContentHandler
+);
+
+// Drafts and schedules (ADR-075).
+adminContentRoutes.delete(
+  '/content/:collection/:id/draft',
+  ...contentGuards,
+  validate({ params: adminItemParams }),
+  discardContentDraftHandler
+);
+
+adminContentRoutes.delete(
+  '/content/:collection/:id/schedule',
+  ...contentGuards,
+  validate({ params: adminItemParams }),
+  cancelContentScheduleHandler
 );
 
 adminContentRoutes.post(

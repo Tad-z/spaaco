@@ -3,6 +3,12 @@
     "id": "665f00000000000000001023",
     "key": "terms",
     "revision": 0,
+    "draftState": {
+      "hasDraft": false,
+      "savedAt": null,
+      "savedBy": null,
+      "scheduledFor": null
+    },
     "status": "published",
     "title": "Terms of Service",
     "body": "<p>[PENDING FROM FIRM]</p>",

@@ -4,6 +4,7 @@ import { config } from './config/env.js';
 import { logger } from './core/logger.js';
 import { createServerLifecycle } from './core/lifecycle.js';
 import { startRetentionSweep } from './jobs/retention.job.js';
+import { startScheduledPublishing } from './jobs/publish-scheduled.job.js';
 import { ensureRoleAccounts } from './services/bootstrap.service.js';
 
 /**
@@ -44,6 +45,9 @@ async function start(): Promise<void> {
   // about the CV beside it (ROADMAP 6.5). The timer is unref'd, so it never
   // delays a shutdown.
   startRetentionSweep();
+
+  // Scheduled publishes go live within a minute of their time (ADR-075).
+  startScheduledPublishing();
 
   const lifecycle = createServerLifecycle(server, {
     onClose: disconnectDatabase,

@@ -12,6 +12,12 @@
     "logo": "665f00000000000000000101",
     "heroSubtitle": "Recognized by one of the legal industry's leading directories for the quality and consistency of our work.",
     "heroImages": ["665f00000000000000000101"],
+    "draftState": {
+      "hasDraft": false,
+      "savedAt": null,
+      "savedBy": null,
+      "scheduledFor": null
+    },
     "_expanded": {
       "665f00000000000000000101": {
         "kind": "media",

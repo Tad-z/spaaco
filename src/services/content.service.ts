@@ -7,6 +7,7 @@ import { toSkip } from '../helpers/pagination.helper.js';
 import { invalidateEntity } from './cache.service.js';
 import { record } from './audit.service.js';
 import { assertMediaKinds } from './media.service.js';
+import { deleteDraft } from './draft.service.js';
 import type { ErrorDetail } from '../types/api.js';
 import type { UserRole } from '../constants/enums.js';
 
@@ -111,7 +112,7 @@ const sameInstant = (a: Date | null, b: Date | null): boolean =>
  * and was otherwise set only by the audited publish action. A date cannot be
  * cleared, since a published insight must keep one.
  */
-async function applyPublishedAt(
+export async function applyPublishedAt(
   model: Model<unknown>,
   id: string | undefined,
   input: Record<string, unknown>,
@@ -236,7 +237,12 @@ export async function createContent(
  * change, so two editors saving concurrently cannot both succeed: the second
  * matches nothing and gets a 409 carrying the current revision (ADR-015).
  */
-export async function updateContent(
+/**
+ * Apply an update to the stored document itself. Through the dashboard this is
+ * reached only for an item not yet live, or when a draft is published; a live
+ * item's edits are staged first (`content-draft.service.ts`, ADR-075).
+ */
+export async function writeContentLive(
   collection: AdminCollection,
   id: string,
   expectedRevision: number,
@@ -313,7 +319,7 @@ const INSIGHT_EXCLUSIVES = [
  * The request schema catches both halves of a pair in one body; this catches a
  * patch that sets one while the stored record already has the other.
  */
-async function assertInsightExclusives(
+export async function assertInsightExclusives(
   model: Model<unknown>,
   id: string,
   input: Record<string, unknown>
@@ -416,6 +422,8 @@ export async function deleteContent(
   }
 
   await model.deleteOne({ _id: id });
+  // Its unpublished changes go with it (ADR-075).
+  await deleteDraft(collection, id);
 
   invalidateEntity(config(collection).cacheEntity, existing.slug);
   await record({

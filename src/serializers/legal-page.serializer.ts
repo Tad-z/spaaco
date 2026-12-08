@@ -1,4 +1,5 @@
 import type { LegalPage, LegalPageAdmin, LegalPageKey } from '../types/api.js';
+import { toDraftState } from './draft-state.serializer.js';
 import type { ILegalPage } from '../interfaces/legal-page.interface.js';
 import type { ContentStatus } from '../constants/enums.js';
 import { CONTENT_STATUSES, LEGAL_PAGE_KEYS } from '../constants/enums.js';
@@ -54,6 +55,7 @@ export function toAdminLegalPage(doc: StoredSingleton): LegalPageAdmin {
     id: String(doc._id),
     key,
     revision,
+    draftState: toDraftState(doc),
     status,
     title,
     body,

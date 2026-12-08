@@ -38,13 +38,25 @@ const MATRIX: Record<string, readonly UserRole[]> = {
   '/api/v1/admin/content/:collection/reorder': ['editor', 'hr'],
   '/api/v1/admin/content/:collection/:id/publish': ['editor', 'hr'],
   '/api/v1/admin/content/:collection/:id/unpublish': ['editor', 'hr'],
+  // Drafts and schedules follow the item they belong to (ADR-075).
+  '/api/v1/admin/content/:collection/:id/draft': ['editor', 'hr'],
+  '/api/v1/admin/content/:collection/:id/schedule': ['editor', 'hr'],
 
   // Pages and settings are the site's own structure: editor and above, and no
   // HR, whose grant is the jobs collection rather than the pages it appears on.
   '/api/v1/admin/pages/:key': ['editor'],
+  '/api/v1/admin/pages/:key/publish': ['editor'],
+  '/api/v1/admin/pages/:key/draft': ['editor'],
+  '/api/v1/admin/pages/:key/schedule': ['editor'],
   '/api/v1/admin/settings': ['editor'],
+  '/api/v1/admin/settings/publish': ['editor'],
+  '/api/v1/admin/settings/draft': ['editor'],
+  '/api/v1/admin/settings/schedule': ['editor'],
   // Legal pages are site content like any page (ADR-057).
   '/api/v1/admin/legal/:key': ['editor'],
+  '/api/v1/admin/legal/:key/publish': ['editor'],
+  '/api/v1/admin/legal/:key/draft': ['editor'],
+  '/api/v1/admin/legal/:key/schedule': ['editor'],
   '/api/v1/admin/media': ['editor'],
   '/api/v1/admin/media/:id': ['editor'],
   '/api/v1/admin/media/:id/file': ['editor'],

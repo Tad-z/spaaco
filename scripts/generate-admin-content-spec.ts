@@ -40,6 +40,7 @@ const READ_ONLY = [
   'createdAt',
   'updatedAt',
   'legacy',
+  'draftState',
   '_expanded',
 ] as const;
 
@@ -478,7 +479,8 @@ function pathsFor(collection: CollectionSpec): Json {
         description:
           'Requires `If-Match` carrying the revision read. A stale revision returns ' +
           '409 with the current one, so two editors cannot silently overwrite each ' +
-          'other (ADR-015).',
+          'other (ADR-015). Once the item is live, this saves a draft and the site is ' +
+          'unchanged until `publish` (ADR-075).',
         security,
         parameters: [paramRef('IfMatch')],
         requestBody: { required: true, ...jsonBody(ref(`${name}Update`)) },
@@ -506,12 +508,49 @@ function pathsFor(collection: CollectionSpec): Json {
       post: {
         tags: [tag],
         operationId: `publish${name}`,
-        summary: `Publish a ${label}`,
-        description: 'Stamps `publishedAt` on first publish only, so republishing keeps the date.',
+        summary: `Publish a ${label}, now or at a time`,
+        description:
+          'Puts a draft item live, or applies the saved changes to a live one, and ' +
+          'revalidates the frontend (ADR-075). With `at` in the future it is scheduled ' +
+          'instead and goes live within a minute of that time. Stamps `publishedAt` on ' +
+          'first publish only, so republishing keeps the date. A live item with no ' +
+          'saved changes has nothing to publish: 409.',
+        security,
+        parameters: [paramRef('ObjectId')],
+        requestBody: { required: false, ...jsonBody(ref('PublishRequest')) },
+        responses: {
+          '200': itemResponse(`The published ${label}.`),
+          ...errors('400', '401', '403', '404', '409'),
+        },
+      },
+    },
+
+    [`/api/v1/admin/content/${slug}/{id}/draft`]: {
+      delete: {
+        tags: [tag],
+        operationId: `discard${name}Draft`,
+        summary: `Discard a ${label}'s unpublished changes`,
+        description:
+          'Drops the saved changes, and any schedule with them. The live version is unchanged.',
         security,
         parameters: [paramRef('ObjectId')],
         responses: {
-          '200': itemResponse(`The published ${label}.`),
+          '200': itemResponse(`The ${label}, as live.`),
+          ...errors('400', '401', '403', '404'),
+        },
+      },
+    },
+
+    [`/api/v1/admin/content/${slug}/{id}/schedule`]: {
+      delete: {
+        tags: [tag],
+        operationId: `cancel${name}Schedule`,
+        summary: `Cancel a ${label}'s scheduled publish`,
+        description: 'Keeps the saved changes; they simply no longer go live by themselves.',
+        security,
+        parameters: [paramRef('ObjectId')],
+        responses: {
+          '200': itemResponse(`The ${label}.`),
           ...errors('400', '401', '403', '404'),
         },
       },
@@ -549,6 +588,7 @@ function fixtureFor(collection: CollectionSpec): Json {
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-06-01T00:00:00.000Z',
     ...collection.sample,
+    draftState: { hasDraft: false, savedAt: null, savedBy: null, scheduledFor: null },
     _expanded: collection.expanded ?? {},
   };
 }
