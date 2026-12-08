@@ -153,3 +153,54 @@ The second design drop (29 Sep 2026) changes the page schemas and the media kind
 
 - [x] **8.1 Insight gallery and video media (ADR-072, ADR-073).** The media library takes MP4 video (Cloudinary `video` resources, first-frame poster), insights gain an ordered `gallery` of images and videos, and an admin can set an insight's `publishedAt`, audited.
   - **Accept:** an MP4 uploads with alt text and a poster, and a QuickTime file is a 415; a gallery returns its photos and videos in order on the public detail, and a PDF in it is a 400; an admin-set date survives publishing and is audited, an editor may send it back unchanged but changing it is a 403.
+
+## Admin dashboard (ADR-074)
+
+The frontend team is building the admin dashboard from two clickable designs: part 1 (pages and content) https://claude.ai/artifact/PhobYTfVUs2zUVWxd86sgW and part 2 (inbox, shared blocks, users, settings) https://claude.ai/artifact/9Wrb5qzrcGBtcv5bhKmFEk. Phases A0–A7 make the API do everything they show. Integrations and the designs' "Extra features" (Microsoft 365 and Teams, SPAACO AI, newsletter sending, analytics, practice-management, SMS/WhatsApp, SSO, event RSVPs, content calendar, accessibility check, AI summaries) are deferred. Each phase's spec is written and handed to the frontend before it is built. Tasks for A1 onward are detailed when the phase before them closes.
+
+### Phase A0: Foundations
+
+- [ ] **A0.1 Drafts, publish and schedule.** One mechanism for everything editable (pages, settings and shared blocks, content items, legal pages): an admin write saves a draft; the live version changes only on publish; publish takes "now" or a time (WAT); "discard draft" drops it. Public reads and the revalidation webhook see only published state; the admin read returns the draft with `hasDraft`, `publishedAt`, `scheduledFor`.
+  - **Accept:** saving a draft leaves the public response unchanged; publishing changes it and revalidates; a scheduled publish goes live within a minute of its time; discarding restores the admin view to the live version; a stale revision is still a 409.
+- [ ] **A0.2 Version history.** Every publish stores a snapshot with who, when and a change note. List, fetch two for compare, restore (as a draft, or restore and publish).
+  - **Accept:** three publishes give three versions newest first; restore brings back the old content as a draft and leaves history intact; versions are kept per entity and never shown publicly.
+- [ ] **A0.3 Trash.** Deleting a content item, a page section or a media file moves it to Trash for 30 days, then a job removes it for good. Restore as draft or live. References are checked on restore.
+  - **Accept:** a deleted item disappears from public and admin lists but is listed in Trash with days left; restore brings it back; the purge job removes items older than 30 days and their stored files.
+- [ ] **A0.4 Section layout.** Each page has an ordered list of its sections with a hidden flag; sections can be moved, hidden, duplicated (where the page allows it) and deleted to Trash. Public page responses carry `layout`, in order, without hidden sections.
+  - **Accept:** reordering changes `layout` order publicly after publish; a hidden section is absent publicly but editable; the existing section data is unchanged by layout edits.
+- [ ] **A0.5 Roles and permissions.** Permission-based access with the design's six roles (Super admin, Comms editor, Reviewer, Author, Intake, HR) and custom roles; a user may be linked to a People profile (an Author edits only their own profile and Insights). Existing users migrate: admin → Super admin, editor → Comms editor, hr → HR, business_dev → Intake. The roles test matrix is regenerated from the permission table.
+  - **Accept:** each role can do exactly what the design's permission table ticks; a custom role with chosen permissions works; the migration is idempotent.
+- [ ] **A0.6 Account security.** Invite by email (link to set a password), password reset (30-minute link; at least 12 characters; not one of the last five; signs out other devices), two-step verification with an authenticator app (required for every admin account), 10 one-use backup codes, "trust this device for 30 days", "keep me signed in for 30 days", change role with a note, deactivate (sign out everywhere, reassign drafts, keep published work credited), reset another user's password, and a per-user activity list.
+  - **Accept:** every flow in the designs' Sign in and Users & roles sections works end to end against the API; tokens and codes are single-use and expire; every security event is audit-logged.
+- [ ] **A0.7 Notifications.** In-admin bell and email, per user preferences (new bookings for my office, posts waiting for my review, mentions in comments, failed uploads), and routing by office for bookings and messages from Site settings.
+  - **Accept:** each event reaches the users configured for it, by the channels chosen; the bell lists unread items and marks them read.
+- [ ] **A0.8 Admin search, link picker and redirects.** One admin search across people, page sections, posts, practice areas and (later) bookings. A link-target search for the link picker (pages, page sections, practice areas, people, recent posts) that flags live-but-empty pages. Redirects: CRUD, 301/302, hit counts for the last 30 days, a public resolve endpoint for the frontend, and redirects created automatically when something is renamed, archived or unpublished.
+  - **Accept:** renaming a slug creates a 301 from the old path; the resolve endpoint returns the target and counts the hit; admin search finds a person by any part of their name.
+
+### Phase A1: Pages and shared blocks
+
+Home (per-slide text and buttons, carousel settings, event feature with show/hide dates, picked badges, tabs and people, latest-or-pinned publications), About (section names drive the About menu), Practice Areas (8-section template, key contacts synced with profiles, rename with redirect, duplicate, archive), Our People (groups, order, leaver flow, show on Home, guest authors), Careers (auto-close at 23:59 WAT, no-openings message), Our Offices, system pages (404, unsubscribe, search, newsletter panel, Discuss a Mandate labels), custom pages from the section library and templates, and the shared blocks (top bar, menu with dropdowns, announcement bar, site search, newsletter signup, FAQs shown on chosen pages, closing banner, footer and offices).
+
+### Phase A2: Legal pages
+
+Numbered sections, sub-clauses, bullets, tables and glossary with automatic renumbering and cross-references; approval (send, approve, send back); versions with approver, compare and PDF download; new legal pages from the template; footer links; hidden from search engines.
+
+### Phase A3: Insights editorial
+
+Nine post types; categories as an editable list; review workflow with inline comments, resubmit with changes highlighted, approve and schedule; bulk re-tag and unpublish; unpublish options; featured carousel; listing settings; share and search settings; duplicate warning.
+
+### Phase A4: Media library
+
+Folders, tags, bulk upload with an unsupported-files list, SVG (sanitised) and the design's size limits, Trash, nightly unused-files and broken-links reports, and fixing a broken link with a library file plus a redirect.
+
+### Phase A5: Responsible Business
+
+Stories as their own pages with ten sections (header, write-up with pull quotes, gallery, videos by upload or social link, links, partners, impact figures with page totals, people involved, downloads, sharing), causes, partners, pro bono highlights, featured story, and moving the pro bono insights across.
+
+### Phase A6: Inbox and site settings
+
+Messages (reply from the admin, forward to an office, statuses), subscribers (filters, export, removal with a fingerprint, logged requests), and Site settings (general, search defaults, notifications by office, contact email directory, privacy tool to find, export or erase one person's data, retention, backup and export).
+
+### Phase A7: Bookings
+
+Discuss a Mandate as real scheduling: bookable lawyers from Our People, weekly hours, time off, public holidays, meeting rules, a public free-slots API, the pipeline (new, confirmed, met, engaged, declined, cancelled, on hold), reschedule, reassign, a manual conflict flag, notes, editable emails with placeholders and reminders, and calendar views. Calendar sync, Teams links and the practice-management conflict search wait for the integrations phase.
