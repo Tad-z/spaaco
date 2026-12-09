@@ -61,6 +61,7 @@ const MATRIX: Record<string, readonly UserRole[]> = {
   '/api/v1/admin/legal/:key/publish': ['editor'],
   '/api/v1/admin/legal/:key/draft': ['editor'],
   '/api/v1/admin/legal/:key/schedule': ['editor'],
+  '/api/v1/admin/pages/:key/sections/:section': ['editor'],
   '/api/v1/admin/pages/:key/versions': ['editor'],
   '/api/v1/admin/pages/:key/versions/:number': ['editor'],
   '/api/v1/admin/pages/:key/versions/:number/restore': ['editor'],
@@ -119,6 +120,7 @@ const CONCRETE: Record<string, string> = {
   ':key': 'home',
   ':id': '665f1a2b3c4d5e6f70819293',
   ':number': '1',
+  ':section': 'hero',
 };
 
 const concretePath = (path: string): string =>

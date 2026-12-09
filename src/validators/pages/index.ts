@@ -1,4 +1,4 @@
-import type { ZodTypeAny } from 'zod';
+import type { z, ZodTypeAny } from 'zod';
 import type { PageKey } from '../../types/api.js';
 import { homePageSchema } from './home.validator.js';
 import { aboutPageSchema } from './about.validator.js';
@@ -10,6 +10,7 @@ import { faqPageSchema } from './faq.validator.js';
 import { officesPageSchema } from './offices.validator.js';
 import { recognitionPageSchema } from './recognition.validator.js';
 import { responsibleBusinessPageSchema } from './responsible-business.validator.js';
+import { layoutSchema } from './layout.validator.js';
 
 /**
  * Page key → the schema its stored document must satisfy.
@@ -32,7 +33,12 @@ export const PAGE_SCHEMAS: Record<PageKey, ZodTypeAny> = {
   'responsible-business': responsibleBusinessPageSchema,
 };
 
-export const schemaForPage = (key: PageKey): ZodTypeAny => PAGE_SCHEMAS[key];
+/**
+ * The schema a page document is written against: its sections, plus an
+ * optional `layout` (ADR-078). Extending keeps each schema's `strict()`.
+ */
+export const schemaForPage = (key: PageKey): ZodTypeAny =>
+  (PAGE_SCHEMAS[key] as z.AnyZodObject).extend({ layout: layoutSchema(key).optional() });
 
 export { homePageSchema } from './home.validator.js';
 export { aboutPageSchema } from './about.validator.js';

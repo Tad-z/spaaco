@@ -1,6 +1,7 @@
 {
   "data": {
     "key": "careers",
+    "layout": ["hero", "jobsSection"],
     "hero": {
       "title": "Practice Law, Not Just A Role.",
       "subtitle": "At SPA Ajibade, associates work directly with partners on matters that matter, not behind layers of a rotating team.",

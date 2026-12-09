@@ -1,6 +1,7 @@
 {
   "data": {
     "key": "offices",
+    "layout": ["hero"],
     "hero": {
       "title": "Wherever You Find Us.",
       "subtitle": "Three offices, one standard of counsel, direct access to the team handling your matter, no matter which door you walk through.",

@@ -22,7 +22,8 @@ import {
 import { toAdminLegalPage } from '../../serializers/legal-page.serializer.js';
 import { readBody, readParams } from '../../middlewares/validate.middleware.js';
 import { legalKeyParams } from '../../validators/legal-page.validator.js';
-import { pageKeyParams } from '../../validators/page.validator.js';
+import { pageKeyParams, pageSectionParams } from '../../validators/page.validator.js';
+import { deletePageSection } from '../../services/page-section.service.js';
 import { patchBody, replaceBody } from '../../validators/singleton.validator.js';
 
 /**
@@ -194,4 +195,11 @@ export async function cancelAdminLegalPageScheduleHandler(
   res.json({
     data: toAdminLegalPage(await cancelSingletonSchedule(legalPageConfig(key), actor(req))),
   });
+}
+
+/** "Delete section": hidden in the draft, its content kept in Trash (ADR-078). */
+export async function deletePageSectionHandler(req: Request, res: Response): Promise<void> {
+  const { key, section } = readParams(req, pageSectionParams);
+
+  await sendPage(res, await deletePageSection(key, section, actor(req)));
 }

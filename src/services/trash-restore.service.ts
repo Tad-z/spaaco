@@ -10,6 +10,7 @@ import { record } from './audit.service.js';
 import { invalidateEntity } from './cache.service.js';
 import { writeContentLive } from './content.service.js';
 import { getTrashItem, removeTrashItem } from './trash.service.js';
+import { restorePageSection } from './page-section.service.js';
 import type { TrashDoc } from './trash.service.js';
 
 /**
@@ -139,6 +140,7 @@ export async function restoreTrashItem(
 
   if (item.entity === 'media') await restoreMedia(item);
   else if (isCollection(item.entity)) await restoreContent(item.entity, item, as, context);
+  else if (item.entity === 'pageSection') await restorePageSection(item, as, context);
   else throw new ConflictError(`Items of kind "${item.entity}" cannot be restored`);
 
   await removeTrashItem(item._id);

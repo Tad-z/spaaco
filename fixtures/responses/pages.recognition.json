@@ -1,6 +1,7 @@
 {
   "data": {
     "key": "recognition",
+    "layout": ["directoryPage"],
     "directoryPage": {
       "awardsEyebrow": "Awards by the years",
       "primaryCta": {

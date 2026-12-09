@@ -1,6 +1,7 @@
 {
   "data": {
     "key": "faq",
+    "layout": ["hero"],
     "hero": {
       "title": "Frequently Asked Questions",
       "subtitle": "Straight answers to what people most often ask before reaching out, about the firm, how matters work, and what to expect.",

@@ -1,6 +1,7 @@
 {
   "data": {
     "key": "people",
+    "layout": ["hero", "directorySection"],
     "hero": {
       "title": "Get To Know Our Attorneys",
       "subtitle": "Meet the attorneys behind our firm's trusted reputation for strong counsel, thoughtful representation, strategic advocacy, and unwavering commitment to every client we serve.",

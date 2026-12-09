@@ -34,6 +34,7 @@ import {
   toSeo,
   toStat,
 } from './page.serializer.js';
+import { visibleSections } from '../helpers/page-layout.helper.js';
 
 /**
  * One composer per page key.
@@ -45,6 +46,9 @@ import {
  * client error: the per-key Zod schema should have made it impossible, so the
  * response is a generic 500 and the detail goes to the log.
  */
+
+/** A page as its composer builds it; `toPage` adds the layout. */
+type Composed<T> = T extends unknown ? Omit<T, 'layout'> : never;
 
 class MissingSectionError extends Error {
   constructor(key: string, section: string) {
@@ -65,7 +69,7 @@ function composeHome({
   leadership,
   insights,
   awards,
-}: IPageSources): HomePage {
+}: IPageSources): Composed<HomePage> {
   const hero = required(toHero(page.hero), 'home', 'hero');
   const aboutFirm = required(page.aboutFirm, 'home', 'aboutFirm');
   const whyChooseUs = required(page.whyChooseUs, 'home', 'whyChooseUs');
@@ -116,7 +120,7 @@ function composeHome({
   };
 }
 
-function composeAbout({ page, counts, directories }: IPageSources): AboutPage {
+function composeAbout({ page, counts, directories }: IPageSources): Composed<AboutPage> {
   const hero = required(toHero(page.hero), 'about', 'hero');
   const story = required(page.story, 'about', 'story');
   const stats = required(page.stats, 'about', 'stats');
@@ -171,7 +175,7 @@ function composeAbout({ page, counts, directories }: IPageSources): AboutPage {
   };
 }
 
-function composePracticeAreas({ page, practiceAreas }: IPageSources): PracticeAreasPage {
+function composePracticeAreas({ page, practiceAreas }: IPageSources): Composed<PracticeAreasPage> {
   const csrBanner = required(page.csrBanner, 'practice-areas', 'csrBanner');
 
   return {
@@ -189,7 +193,7 @@ function composePracticeAreas({ page, practiceAreas }: IPageSources): PracticeAr
   };
 }
 
-function composePeople({ page, filterAreas }: IPageSources): PeoplePage {
+function composePeople({ page, filterAreas }: IPageSources): Composed<PeoplePage> {
   return {
     key: 'people',
     hero: required(toHero(page.hero), 'people', 'hero'),
@@ -202,7 +206,7 @@ function composePeople({ page, filterAreas }: IPageSources): PeoplePage {
   };
 }
 
-function composeInsights({ page, insights, filterAreas }: IPageSources): InsightsPage {
+function composeInsights({ page, insights, filterAreas }: IPageSources): Composed<InsightsPage> {
   return {
     key: 'insights',
     // Null by design: the page opens with the featured carousel.
@@ -215,7 +219,7 @@ function composeInsights({ page, insights, filterAreas }: IPageSources): Insight
   };
 }
 
-function composeCareers({ page, jobs }: IPageSources): CareersPage {
+function composeCareers({ page, jobs }: IPageSources): Composed<CareersPage> {
   const jobsSection = required(page.jobsSection, 'careers', 'jobsSection');
   const emptyState = jobsSection.emptyState;
 
@@ -237,7 +241,7 @@ function composeCareers({ page, jobs }: IPageSources): CareersPage {
   };
 }
 
-function composeFaq({ page }: IPageSources): FaqPage {
+function composeFaq({ page }: IPageSources): Composed<FaqPage> {
   // The FAQ items themselves come from /site, not from here.
   return {
     key: 'faq',
@@ -246,7 +250,7 @@ function composeFaq({ page }: IPageSources): FaqPage {
   };
 }
 
-function composeOffices({ page, offices }: IPageSources): OfficesPage {
+function composeOffices({ page, offices }: IPageSources): Composed<OfficesPage> {
   return {
     key: 'offices',
     hero: required(toHero(page.hero), 'offices', 'hero'),
@@ -255,7 +259,7 @@ function composeOffices({ page, offices }: IPageSources): OfficesPage {
   };
 }
 
-function composeRecognition({ page }: IPageSources): RecognitionPage {
+function composeRecognition({ page }: IPageSources): Composed<RecognitionPage> {
   const labels = required(page.directoryPage, 'recognition', 'directoryPage');
 
   return {
@@ -269,7 +273,7 @@ function composeRecognition({ page }: IPageSources): RecognitionPage {
   };
 }
 
-function composeResponsibleBusiness({ page }: IPageSources): ResponsibleBusinessPage {
+function composeResponsibleBusiness({ page }: IPageSources): Composed<ResponsibleBusinessPage> {
   const backLink = required(toLink(page.backLink), 'responsible-business', 'backLink');
 
   return {
@@ -281,7 +285,7 @@ function composeResponsibleBusiness({ page }: IPageSources): ResponsibleBusiness
   };
 }
 
-const COMPOSERS: Record<PageKey, (sources: IPageSources) => Page> = {
+const COMPOSERS: Record<PageKey, (sources: IPageSources) => Composed<Page>> = {
   home: composeHome,
   about: composeAbout,
   'practice-areas': composePracticeAreas,
@@ -294,4 +298,12 @@ const COMPOSERS: Record<PageKey, (sources: IPageSources) => Page> = {
   'responsible-business': composeResponsibleBusiness,
 };
 
-export const toPage = (key: PageKey, sources: IPageSources): Page => COMPOSERS[key](sources);
+/**
+ * The composed page plus its `layout`: the sections shown, in order (ADR-078).
+ * Hidden sections' data stays in the payload, since its shape cannot change
+ * under the live site (ADR-074); the frontend renders from `layout`.
+ */
+export const toPage = (key: PageKey, sources: IPageSources): Page => ({
+  ...COMPOSERS[key](sources),
+  layout: visibleSections(key, sources.page.layout),
+});

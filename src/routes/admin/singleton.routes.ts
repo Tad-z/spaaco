@@ -3,6 +3,7 @@ import {
   cancelAdminLegalPageScheduleHandler,
   cancelAdminPageScheduleHandler,
   cancelAdminSettingsScheduleHandler,
+  deletePageSectionHandler,
   discardAdminLegalPageDraftHandler,
   discardAdminPageDraftHandler,
   discardAdminSettingsDraftHandler,
@@ -23,7 +24,7 @@ import { requireRole } from '../../middlewares/require-role.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { ifMatch } from '../../middlewares/if-match.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
-import { pageKeyParams } from '../../validators/page.validator.js';
+import { pageKeyParams, pageSectionParams } from '../../validators/page.validator.js';
 import { legalKeyParams } from '../../validators/legal-page.validator.js';
 import { patchBody, replaceBody } from '../../validators/singleton.validator.js';
 import { publishBody } from '../../validators/publish.validator.js';
@@ -146,4 +147,12 @@ adminSingletonRoutes.delete(
   ...guards,
   validate({ params: legalKeyParams }),
   cancelAdminLegalPageScheduleHandler
+);
+
+// "Delete section" (ADR-078).
+adminSingletonRoutes.delete(
+  '/pages/:key/sections/:section',
+  ...guards,
+  validate({ params: pageSectionParams }),
+  deletePageSectionHandler
 );

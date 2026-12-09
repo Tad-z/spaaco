@@ -176,6 +176,15 @@ const categoryCoversSchema = new Schema(
   subSchema
 );
 
+// The order and visibility of the page's sections (ADR-078).
+const layoutItemSchema = new Schema(
+  {
+    section: { type: String, required: true, maxlength: 60 },
+    hidden: { type: Boolean, required: true, default: false },
+  },
+  subSchema
+);
+
 const pageSchema = new Schema<IPage>(
   {
     key: { type: String, required: true, unique: true, enum: PAGE_KEYS.values },
@@ -217,6 +226,9 @@ const pageSchema = new Schema<IPage>(
     title: { type: String, default: null, trim: true, maxlength: 200 },
     images: [{ type: Schema.Types.ObjectId, ref: 'Media' }],
     backLink: { type: linkSchema, default: null },
+
+    // Absent on a page saved before layouts: read as the default (ADR-078).
+    layout: { type: [layoutItemSchema], default: undefined },
 
     revision: { type: Number, default: 0 },
   },

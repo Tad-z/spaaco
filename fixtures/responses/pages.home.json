@@ -1,6 +1,16 @@
 {
   "data": {
     "key": "home",
+    "layout": [
+      "hero",
+      "aboutFirm",
+      "videoShowcase",
+      "recognitionSection",
+      "practiceSection",
+      "leadershipSection",
+      "whyChooseUs",
+      "insightsSection"
+    ],
     "hero": {
       "title": "Counsel To The Institutions Building Nigeria's Economy.",
       "subtitle": "For over five decades, we have advised governments, financial institutions and multinational corporations on capital markets transactions, complex disputes and the regulatory frameworks that shape commerce in Nigeria.",

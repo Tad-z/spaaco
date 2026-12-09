@@ -1,6 +1,7 @@
 {
   "data": {
     "key": "responsible-business",
+    "layout": ["title", "images", "backLink"],
     "title": "RESPONSIBLE BUSINESS",
     "images": [
       {

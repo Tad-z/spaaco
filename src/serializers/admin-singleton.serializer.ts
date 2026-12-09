@@ -3,6 +3,8 @@ import { toDraftState } from './draft-state.serializer.js';
 import type { Expanded, PageAdmin, SettingsAdmin } from '../types/api.js';
 import { MEDIA_REFS } from '../constants/media-refs.js';
 import { toPlainJson } from '../helpers/plain.helper.js';
+import { resolveLayout } from '../helpers/page-layout.helper.js';
+import { PAGE_KEYS } from '../constants/enums.js';
 
 /**
  * Pages and settings in their editable shape.
@@ -74,6 +76,9 @@ export function collectPageExpandTargets(doc: StoredSingleton): ExpandTargets {
   return { mediaIds: [...mediaIds], personIds: [...personIds] };
 }
 
+const isPageKey = (value: unknown): value is (typeof PAGE_KEYS.values)[number] =>
+  PAGE_KEYS.values.some((key) => key === value);
+
 export function toAdminPage(doc: StoredSingleton, expanded: Expanded): PageAdmin {
   const { _id, ...rest } = doc;
 
@@ -81,6 +86,8 @@ export function toAdminPage(doc: StoredSingleton, expanded: Expanded): PageAdmin
     ...(plain(rest) as Record<string, unknown>),
     id: String(_id),
     draftState: toDraftState(doc),
+    // Always present, defaulted for a page saved before layouts (ADR-078).
+    layout: isPageKey(doc.key) ? resolveLayout(doc.key, doc.layout) : [],
     _expanded: expanded,
   };
 

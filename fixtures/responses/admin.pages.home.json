@@ -131,6 +131,40 @@
         "url": "https://placehold.co/1440x662?text=Home%20hero%203",
         "alt": "Home hero, slide 3 (placeholder)"
       }
-    }
+    },
+    "layout": [
+      {
+        "section": "hero",
+        "hidden": false
+      },
+      {
+        "section": "aboutFirm",
+        "hidden": false
+      },
+      {
+        "section": "videoShowcase",
+        "hidden": false
+      },
+      {
+        "section": "recognitionSection",
+        "hidden": false
+      },
+      {
+        "section": "practiceSection",
+        "hidden": false
+      },
+      {
+        "section": "leadershipSection",
+        "hidden": false
+      },
+      {
+        "section": "whyChooseUs",
+        "hidden": false
+      },
+      {
+        "section": "insightsSection",
+        "hidden": false
+      }
+    ]
   }
 }

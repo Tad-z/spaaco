@@ -6076,6 +6076,36 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/admin/pages/{key}/sections/{section}:
+    parameters:
+      - $ref: '#/components/parameters/PageKey'
+      - $ref: '#/components/parameters/PageSection'
+    delete:
+      tags: [Admin singletons]
+      operationId: deletePageSection
+      summary: Delete a section of a page
+      description: |
+        "Delete section" in the dashboard (ADR-078). Every page has a fixed set of
+        sections, so the section is hidden in the page's draft and a copy of its
+        content goes to Trash for 30 days. Restoring it from Trash shows it again with
+        that content. Publish the page to take it off the site.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/admin/pages/{key}/publish:
     parameters:
       - $ref: '#/components/parameters/PageKey'
@@ -7653,6 +7683,15 @@ components:
       required: false
       description: Filter by hiring stage. Omit for every stage.
       schema: { $ref: '#/components/schemas/ApplicationStatus' }
+    PageSection:
+      name: section
+      in: path
+      required: true
+      description: One of the page key's sections, as its `layout` names them.
+      schema:
+        type: string
+        pattern: '^[a-zA-Z]+$'
+        maxLength: 60
     VersionNumber:
       name: number
       in: path
@@ -9495,6 +9534,7 @@ components:
       additionalProperties: false
       required:
         - key
+        - layout
         - hero
         - aboutFirm
         - videoShowcase
@@ -9508,6 +9548,8 @@ components:
         - latestInsights
         - seo
       properties:
+        layout:
+          $ref: '#/components/schemas/PageLayout'
         key:
           type: string
           enum: [home]
@@ -9664,8 +9706,10 @@ components:
     AboutPage:
       type: object
       additionalProperties: false
-      required: [key, hero, story, stats, missionSection, principles, awardsList, seo]
+      required: [key, layout, hero, story, stats, missionSection, principles, awardsList, seo]
       properties:
+        layout:
+          $ref: '#/components/schemas/PageLayout'
         key:
           type: string
           enum: [about]
@@ -9705,8 +9749,10 @@ components:
     PracticeAreasPage:
       type: object
       additionalProperties: false
-      required: [key, hero, gridSection, practiceAreas, csrBanner, seo]
+      required: [key, layout, hero, gridSection, practiceAreas, csrBanner, seo]
       properties:
+        layout:
+          $ref: '#/components/schemas/PageLayout'
         key:
           type: string
           enum: [practice-areas]
@@ -9726,9 +9772,11 @@ components:
     PeoplePage:
       type: object
       additionalProperties: false
-      required: [key, hero, directorySection, roleFilters, practiceAreaFilters, seo]
+      required: [key, layout, hero, directorySection, roleFilters, practiceAreaFilters, seo]
       description: The attorney grid itself is fetched from `GET /people`.
       properties:
+        layout:
+          $ref: '#/components/schemas/PageLayout'
         key:
           type: string
           enum: [people]
@@ -9756,9 +9804,12 @@ components:
     InsightsPage:
       type: object
       additionalProperties: false
-      required: [key, hero, featured, categoryFilters, practiceAreaFilters, listingSection, seo]
+      required:
+        [key, layout, hero, featured, categoryFilters, practiceAreaFilters, listingSection, seo]
       description: The listing grid itself is fetched from `GET /insights`.
       properties:
+        layout:
+          $ref: '#/components/schemas/PageLayout'
         key:
           type: string
           enum: [insights]
@@ -9824,8 +9875,10 @@ components:
     CareersPage:
       type: object
       additionalProperties: false
-      required: [key, hero, jobsSection, jobs, seo]
+      required: [key, layout, hero, jobsSection, jobs, seo]
       properties:
+        layout:
+          $ref: '#/components/schemas/PageLayout'
         key:
           type: string
           enum: [careers]
@@ -9843,9 +9896,11 @@ components:
     FaqPage:
       type: object
       additionalProperties: false
-      required: [key, hero, seo]
+      required: [key, layout, hero, seo]
       description: The FAQ items come from `GET /site`, not from here.
       properties:
+        layout:
+          $ref: '#/components/schemas/PageLayout'
         key:
           type: string
           enum: [faq]
@@ -9857,8 +9912,10 @@ components:
     OfficesPage:
       type: object
       additionalProperties: false
-      required: [key, hero, offices, seo]
+      required: [key, layout, hero, offices, seo]
       properties:
+        layout:
+          $ref: '#/components/schemas/PageLayout'
         key:
           type: string
           enum: [offices]
@@ -9887,12 +9944,14 @@ components:
     RecognitionPage:
       type: object
       additionalProperties: false
-      required: [key, directoryPage, seo]
+      required: [key, layout, directoryPage, seo]
       description: |
         The labels shared by every `GET /recognitions/{slug}` page. The frontend renders those
         pages from that endpoint, which already embeds these; this document exists so the firm
         can edit them.
       properties:
+        layout:
+          $ref: '#/components/schemas/PageLayout'
         key:
           type: string
           enum: [recognition]
@@ -9904,11 +9963,13 @@ components:
     ResponsibleBusinessPage:
       type: object
       additionalProperties: false
-      required: [key, title, images, backLink, seo]
+      required: [key, layout, title, images, backLink, seo]
       description: |
         The CSR page. Its grid is `GET /insights?category=pro_bono`, 9 per page. The nav
         highlights Practice Areas while it is open.
       properties:
+        layout:
+          $ref: '#/components/schemas/PageLayout'
         key:
           type: string
           enum: [responsible-business]
@@ -11682,6 +11743,28 @@ components:
           format: date-time
           description: When the draft goes live by itself, or null when it is not scheduled.
 
+    PageLayout:
+      type: array
+      description: |
+        The sections the page shows, in order (ADR-078). Render from this: a hidden
+        section is left out here, though its content is still in the payload.
+      items:
+        type: string
+      examples:
+        - [hero, aboutFirm, videoShowcase, practiceSection]
+
+    PageLayoutItem:
+      type: object
+      additionalProperties: false
+      required: [section, hidden]
+      properties:
+        section:
+          type: string
+          description: A section of this page key, such as `hero` or `whyChooseUs`.
+        hidden:
+          type: boolean
+          description: Hidden sections stay editable but are not shown on the site.
+
     PublishRequest:
       type: object
       additionalProperties: false
@@ -11956,9 +12039,18 @@ components:
         arrays), and only the sections that page key uses are present.
         `_expanded` previews the referenced media and people.
       additionalProperties: true
-      required: [id, key, revision, seo, _expanded, draftState]
+      required: [id, key, revision, seo, layout, _expanded, draftState]
       properties:
         draftState: { $ref: '#/components/schemas/DraftState' }
+        layout:
+          type: array
+          description: |
+            The page's sections in the order they show, each shown or hidden
+            (ADR-078). Always every section of the key, once; a page never given
+            one reads as its sections in their usual order, all shown. Part of
+            the editable shape, so it is saved as a draft and goes live on publish.
+          items:
+            $ref: '#/components/schemas/PageLayoutItem'
         id: { $ref: '#/components/schemas/ObjectId' }
         key: { $ref: '#/components/schemas/PageKey' }
         revision: { type: integer }
@@ -11981,13 +12073,16 @@ components:
         A whole page document, validated against the schema for its key. The
         sections differ per key, which is why this is not enumerated here; a
         wrong or missing section returns 400 with the exact path. It is saved as a
-        draft: the site changes only on `publish` (ADR-075).
+        draft: the site changes only on `publish` (ADR-075). `layout` is optional:
+        left out, the page keeps the layout it has (ADR-078).
       additionalProperties: true
 
     PagePatch:
       type: object
       minProperties: 1
-      description: Any subset of the page's sections. Each key replaces that section entirely, in the draft (ADR-075).
+      description: |
+        Any subset of the page's sections. Each key replaces that section entirely,
+        in the draft (ADR-075). Send `layout` to move or hide sections (ADR-078).
       additionalProperties: true
 
     LegalPageAdmin:

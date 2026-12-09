@@ -2930,6 +2930,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/pages/{key}/sections/{section}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Which page to compose. */
+                key: components["parameters"]["PageKey"];
+                /** @description One of the page key's sections, as its `layout` names them. */
+                section: components["parameters"]["PageSection"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a section of a page
+         * @description "Delete section" in the dashboard (ADR-078). Every page has a fixed set of
+         *     sections, so the section is hidden in the page's draft and a copy of its
+         *     content goes to Trash for 30 days. Restoring it from Trash shows it again with
+         *     that content. Publish the page to take it off the site.
+         */
+        delete: operations["deletePageSection"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/pages/{key}/publish": {
         parameters: {
             query?: never;
@@ -4513,6 +4541,7 @@ export interface components {
             image: components["schemas"]["NullableImage"];
         };
         HomePage: {
+            layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -4586,6 +4615,7 @@ export interface components {
             items: components["schemas"]["RecognitionDirectoryLink"][];
         };
         AboutPage: {
+            layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -4608,6 +4638,7 @@ export interface components {
             cta: components["schemas"]["NullableLink"];
         };
         PracticeAreasPage: {
+            layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -4621,6 +4652,7 @@ export interface components {
         };
         /** @description The attorney grid itself is fetched from `GET /people`. */
         PeoplePage: {
+            layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -4642,6 +4674,7 @@ export interface components {
         };
         /** @description The listing grid itself is fetched from `GET /insights`. */
         InsightsPage: {
+            layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -4675,6 +4708,7 @@ export interface components {
             emptyState: components["schemas"]["CareersEmptyState"] | null;
         };
         CareersPage: {
+            layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -4687,6 +4721,7 @@ export interface components {
         };
         /** @description The FAQ items come from `GET /site`, not from here. */
         FaqPage: {
+            layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -4696,6 +4731,7 @@ export interface components {
             seo: components["schemas"]["Seo"];
         };
         OfficesPage: {
+            layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -4717,6 +4753,7 @@ export interface components {
          *     can edit them.
          */
         RecognitionPage: {
+            layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -4730,6 +4767,7 @@ export interface components {
          *     highlights Practice Areas while it is open.
          */
         ResponsibleBusinessPage: {
+            layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -5686,6 +5724,23 @@ export interface components {
              */
             scheduledFor: string | null;
         };
+        /**
+         * @description The sections the page shows, in order (ADR-078). Render from this: a hidden
+         *     section is left out here, though its content is still in the payload.
+         * @example [
+         *       "hero",
+         *       "aboutFirm",
+         *       "videoShowcase",
+         *       "practiceSection"
+         *     ]
+         */
+        PageLayout: string[];
+        PageLayoutItem: {
+            /** @description A section of this page key, such as `hero` or `whyChooseUs`. */
+            section: string;
+            /** @description Hidden sections stay editable but are not shown on the site. */
+            hidden: boolean;
+        };
         /** @description Omit `at`, or send null or a time already past, to publish now. */
         PublishRequest: {
             /** Format: date-time */
@@ -5837,6 +5892,13 @@ export interface components {
          */
         PageAdmin: {
             draftState: components["schemas"]["DraftState"];
+            /**
+             * @description The page's sections in the order they show, each shown or hidden
+             *     (ADR-078). Always every section of the key, once; a page never given
+             *     one reads as its sections in their usual order, all shown. Part of
+             *     the editable shape, so it is saved as a draft and goes live on publish.
+             */
+            layout: components["schemas"]["PageLayoutItem"][];
             id: components["schemas"]["ObjectId"];
             key: components["schemas"]["PageKey"];
             revision: number;
@@ -5853,12 +5915,16 @@ export interface components {
          * @description A whole page document, validated against the schema for its key. The
          *     sections differ per key, which is why this is not enumerated here; a
          *     wrong or missing section returns 400 with the exact path. It is saved as a
-         *     draft: the site changes only on `publish` (ADR-075).
+         *     draft: the site changes only on `publish` (ADR-075). `layout` is optional:
+         *     left out, the page keeps the layout it has (ADR-078).
          */
         PageWrite: {
             [key: string]: unknown;
         };
-        /** @description Any subset of the page's sections. Each key replaces that section entirely, in the draft (ADR-075). */
+        /**
+         * @description Any subset of the page's sections. Each key replaces that section entirely,
+         *     in the draft (ADR-075). Send `layout` to move or hide sections (ADR-078).
+         */
         PagePatch: {
             [key: string]: unknown;
         };
@@ -6451,6 +6517,8 @@ export interface components {
         SubmissionStatusFilter: components["schemas"]["SubmissionStatus"];
         /** @description Filter by hiring stage. Omit for every stage. */
         ApplicationStatusFilter: components["schemas"]["ApplicationStatus"];
+        /** @description One of the page key's sections, as its `layout` names them. */
+        PageSection: string;
         /** @description A version's number, counting each record's publishes from 1. */
         VersionNumber: number;
         /**
@@ -11646,6 +11714,29 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deletePageSection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Which page to compose. */
+                key: components["parameters"]["PageKey"];
+                /** @description One of the page key's sections, as its `layout` names them. */
+                section: components["parameters"]["PageSection"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AdminPage"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
         };
     };

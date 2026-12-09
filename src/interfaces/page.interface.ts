@@ -20,6 +20,12 @@ import type { InsightCategory, PageKey } from '../types/api.js';
  * given key may carry.
  */
 
+/** One entry of a page's layout (ADR-078). */
+export interface IPageLayoutItem {
+  section: string;
+  hidden: boolean;
+}
+
 export interface IHomeAboutFirm {
   title: string;
   paragraphs: string[];
@@ -165,6 +171,9 @@ export interface IPage {
   title?: string | null;
   images?: Types.ObjectId[];
   backLink?: ILink | null;
+
+  /** The sections' order and visibility; absent means the default (ADR-078). */
+  layout?: IPageLayoutItem[];
 
   /** Optimistic-locking counter (ADR-015). */
   revision: number;
