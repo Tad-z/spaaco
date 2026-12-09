@@ -15,11 +15,12 @@
  * slot that already holds an image is left alone unless `--force` is given, so
  * a second run does not litter the library with duplicates.
  *
- *   ADMIN_PASSWORD=… API_URL=https://spaaco.onrender.com \
+ *   ADMIN_PASSWORD=… ADMIN_TOTP_CODE=123456 API_URL=https://spaaco.onrender.com \
  *     npm run upload-images -- --confirm
  */
 import { readFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
+import { adminLogin } from './admin-login.js';
 
 const API_URL = (process.env.API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 const USERNAME = process.env.ADMIN_USERNAME ?? 'admin';
@@ -107,23 +108,7 @@ async function login(): Promise<void> {
   if (PASSWORD === undefined || PASSWORD === '') {
     throw new Error('Set ADMIN_PASSWORD to the password for the admin account.');
   }
-
-  const response = await fetch(`${BASE}/admin/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: USERNAME, password: PASSWORD }),
-  });
-
-  if (!response.ok) {
-    throw new Error(
-      `Login failed with ${String(response.status)}. There are five attempts per fifteen minutes.`
-    );
-  }
-
-  const body = (await response.json()) as { data?: { accessToken?: string } };
-  if (body.data?.accessToken === undefined) throw new Error('Login response had no access token.');
-
-  token = body.data.accessToken;
+  token = await adminLogin(BASE, USERNAME, PASSWORD);
 }
 
 /** Uploaded files, so a picture used in two places is stored once. */

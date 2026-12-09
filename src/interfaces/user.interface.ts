@@ -20,7 +20,19 @@ export interface IUser {
    * they do from the dashboard — it is not a credential and not required.
    */
   email?: string | null;
-  passwordHash: string;
+  /** Null while an invitation is pending. */
+  passwordHash: string | null;
+  passwordHistory?: string[];
+  invitePending?: boolean;
+  twoFactorEnabled?: boolean;
+  /** Encrypted TOTP secret (ADR-080). */
+  totpSecret?: string | null;
+  totpPendingSecret?: string | null;
+  /** The last time step accepted, so a code cannot be replayed. */
+  totpLastStep?: number;
+  backupCodes?: { hash: string; usedAt?: Date | null }[];
+  devicesRevokedAt?: Date | null;
+  deactivatedAt?: Date | null;
   /** Built-in or custom role keys (ADR-079). */
   roles: string[];
   /** The People profile this account belongs to, if any. */

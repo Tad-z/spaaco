@@ -2,33 +2,75 @@ import { z } from 'zod';
 import { objectIdRef, pagination } from './common.validator.js';
 import { roleKey } from './role.validator.js';
 
+/** At least 12 characters (ADR-080); the history rule is the service's. */
 const password = z.string().min(12, 'must be at least 12 characters').max(200);
 
-/** The role name, which is the login identifier (ADR-043). */
+const email = z.string().trim().toLowerCase().email().max(254);
+
+/** The ADR-043 accounts sign in by username; invited accounts by email. */
 const username = z
   .string()
   .trim()
   .toLowerCase()
   .min(2)
   .max(40)
-  .regex(/^[a-z][a-z0-9_-]*$/, 'must be a username, not an email address');
+  .regex(/^[a-z][a-z0-9._-]*$/, 'must be a username, not an email address');
 
-export const loginBody = z.object({
-  username,
-  password: z.string().min(1).max(200),
-});
+const exactlyOne =
+  (a: string, b: string) =>
+  (value: Record<string, unknown>): boolean =>
+    (value[a] !== undefined) !== (value[b] !== undefined);
+
+export const loginBody = z
+  .object({
+    email: email.optional(),
+    username: username.optional(),
+    password: z.string().min(1).max(200),
+    keepSignedIn: z.boolean().optional(),
+  })
+  .strict()
+  .refine(exactlyOne('email', 'username'), {
+    message: 'send exactly one of email and username',
+    path: ['email'],
+  });
+
+export const loginVerifyBody = z
+  .object({
+    challengeToken: z.string().min(1).max(200),
+    code: z
+      .string()
+      .regex(/^\d{6}$/, 'must be 6 digits')
+      .optional(),
+    backupCode: z.string().trim().min(8).max(20).optional(),
+    trustDevice: z.boolean().optional(),
+  })
+  .strict()
+  .refine(exactlyOne('code', 'backupCode'), {
+    message: 'send exactly one of code and backupCode',
+    path: ['code'],
+  });
+
+export const tokenPasswordBody = z.object({ token: z.string().min(1).max(200), password }).strict();
+
+export const forgotPasswordBody = z.object({ email }).strict();
+
+export const linkCheckBody = z.object({ token: z.string().min(1).max(200) }).strict();
+
+export const passwordConfirmBody = z.object({ password: z.string().min(1).max(200) }).strict();
+
+export const twoFactorEnableBody = z
+  .object({ code: z.string().regex(/^\d{6}$/, 'must be 6 digits') })
+  .strict();
 
 /**
- * What the holder of an account may change about themselves.
- *
- * Not their roles and not their activation: those belong to an administrator,
- * and an account that could grant itself a role would make the whole matrix
- * decorative.
+ * What the holder of an account may change about themselves. Not their roles
+ * and not their activation: an account that could grant itself a role would
+ * make the permission table decorative.
  */
 export const profileUpdateBody = z
   .object({
     name: z.string().trim().min(2).max(120).optional(),
-    email: z.string().trim().toLowerCase().email().max(254).nullable().optional(),
+    email: email.nullable().optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, {
@@ -40,25 +82,31 @@ export const passwordChangeBody = z.object({
   newPassword: password,
 });
 
-export const createUserBody = z.object({
-  username,
-  name: z.string().trim().min(2).max(120),
-  email: z.string().trim().toLowerCase().email().max(254).nullable().optional(),
-  password,
-  roles: z.array(roleKey).min(1),
-  person: objectIdRef.optional(),
-});
+export const inviteUserBody = z
+  .object({
+    email,
+    name: z.string().trim().min(2).max(120),
+    username: username.optional(),
+    roles: z.array(roleKey).min(1),
+    person: objectIdRef.optional(),
+  })
+  .strict();
 
 /** At least one field: an empty PATCH is a mistake, not a no-op. */
 export const updateUserBody = z
   .object({
     name: z.string().trim().min(2).max(120),
-    roles: z.array(roleKey).min(1),
-    isActive: z.boolean(),
     person: objectIdRef,
   })
   .partial()
+  .strict()
   .refine((value) => Object.keys(value).length > 0, { message: 'at least one field is required' });
+
+export const roleChangeBody = z
+  .object({ role: roleKey, note: z.string().trim().max(500).nullable().optional() })
+  .strict();
+
+export const deactivateBody = z.object({ reassignTo: objectIdRef.optional() }).strict();
 
 export const listAuditQuery = pagination.extend({
   action: z.string().trim().max(80).optional(),
@@ -69,5 +117,5 @@ export const listAuditQuery = pagination.extend({
 });
 
 export type LoginBody = z.infer<typeof loginBody>;
-export type CreateUserBody = z.infer<typeof createUserBody>;
+export type InviteUserBody = z.infer<typeof inviteUserBody>;
 export type UpdateUserBody = z.infer<typeof updateUserBody>;

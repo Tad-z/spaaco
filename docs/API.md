@@ -181,9 +181,16 @@ Rule of thumb: whatever an admin GET returns, minus the fields the server owns, 
 
 **Newsletter (ADR-067):** `GET /newsletter/subscribers` (`?q=&page=&pageSize=`, audited), `GET /newsletter/subscribers/export` (CSV: `email,subscribedAt`; audited, and refused if the audit write fails), `DELETE /newsletter/subscribers/:id` (204). There is no admin create: an address must come with its owner's consent.
 
-**Users, roles & audit (`users_roles_settings`):** `GET|POST /users`, `PATCH /users/:id` (name, roles, `isActive`, `person`), `POST /users/:id/revoke-sessions`, `GET /audit-logs`, `GET|POST /roles`, `PATCH|DELETE /roles/:key` (custom roles only; a held role cannot be deleted). Every `AdminUser` carries its resolved `permissions` and its linked `person` (ADR-079).
+**Users, roles & audit (`users_roles_settings`):** `GET /users`, `POST /users` (invite: `{ email, name, roles, person? }`), `GET /users/:id` (plus `unpublishedItems`), `PATCH /users/:id` (`name`, `person`), `POST /users/:id/invite` (resend), `POST /users/:id/role` (`{ role, note }`, audited with the note), `POST /users/:id/password-reset` (emails a reset link), `POST /users/:id/deactivate` (`{ reassignTo? }`: ends every session and trusted device, moves their unpublished items to `reassignTo`, keeps published work credited), `POST /users/:id/reactivate`, `GET /users/:id/activity` (their audit entries), `POST /users/:id/revoke-sessions`, `GET /audit-logs`, `GET|POST /roles`, `PATCH|DELETE /roles/:key` (custom roles only; a held role cannot be deleted). Every `AdminUser` carries its resolved `permissions`, linked `person`, `status` (`invited | active | deactivated`) and `twoFactorEnabled` (ADR-079, ADR-080).
 
-**Signing in.** The four ADR-043 accounts are still created at first boot from the environment, now holding the built-in roles their jobs became (ADR-079):
+**Signing in (ADR-080).** Two steps, and two-step verification is required for every account:
+
+1. `POST /admin/auth/login` takes `{ email | username, password, keepSignedIn? }` and answers `{ step, challengeToken, expiresIn, setup }`. `step` is `two_factor`, or `two_factor_setup` for an account that has not enrolled, in which case `setup` carries the secret and its `otpauth://` URL for the QR code. On a device trusted in the last 30 days it answers a session directly.
+2. `POST /admin/auth/login/verify` takes `{ challengeToken, code | backupCode, trustDevice? }` and answers `{ accessToken, expiresIn, user, backupCodes }` — `backupCodes` (ten, shown once) only after first-time setup. It sets the refresh cookie, and with `trustDevice` the `spa_device` cookie.
+
+Every challenge, code, backup code and emailed link works once; the challenge lasts 10 minutes and five wrong codes burn it. `keepSignedIn` gives a 30-day session; otherwise 12 hours with a browser-session cookie. Invitations (`POST /auth/invitations/accept`, 7 days) and resets (`POST /auth/password/forgot` → always 202, `POST /auth/password/reset`, 30 minutes) take `{ token, password }`; `POST /auth/links/check` says who a link is for without using it. A new password is at least 12 characters, not one of the last five, and signs out every session and trusted device. "My account": `POST /auth/password`, `POST /auth/two-factor/setup` (`{ password }`) then `/enable` (`{ code }`) to move to a new authenticator, `POST /auth/two-factor/backup-codes` (`{ password }`). Operator scripts sign in with `ADMIN_TOTP_CODE` or `ADMIN_TOTP_SECRET` (`scripts/admin-login.ts`).
+
+The four ADR-043 accounts are still created at first boot from the environment, now holding the built-in roles their jobs became, and sign in by username (ADR-079):
 
 | Username       | Role           |
 | -------------- | -------------- |
@@ -192,7 +199,7 @@ Rule of thumb: whatever an admin GET returns, minus the fields the server owns, 
 | `hr`           | `hr`           |
 | `business_dev` | `intake`       |
 
-`POST /admin/auth/login` takes `{ username, password }` and returns a 15-minute access token in the body plus a rotating refresh token as an httpOnly cookie. `PATCH /admin/auth/me` lets the holder set their own display name and notification address — and that address is where their role's form notifications go: enquiries and messages to `intake`, job applications to `hr`.
+`PATCH /admin/auth/me` lets the holder set their own display name and email — the address their role's form notifications go to (enquiries and messages to `intake`, job applications to `hr`) and, for invited accounts, the sign-in identifier, so it must be unique.
 
 ### Permission table
 

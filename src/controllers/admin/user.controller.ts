@@ -1,16 +1,37 @@
 import type { Request, Response } from 'express';
+import type { Types } from 'mongoose';
+import { UnauthenticatedError } from '../../core/errors.js';
+import { listUsers, revokeUserSessions, updateUser } from '../../services/user.service.js';
 import {
-  createUser,
-  listUsers,
-  revokeUserSessions,
-  updateUser,
-} from '../../services/user.service.js';
+  changeRole,
+  deactivateUser,
+  getUserDetail,
+  listUserActivity,
+  reactivateUser,
+} from '../../services/user-lifecycle.service.js';
+import { inviteUser, resendInvite, sendResetFor } from '../../services/account.service.js';
 import { listAuditLogs, record } from '../../services/audit.service.js';
-import { toAdminUser, toAuditLogEntry } from '../../serializers/user.serializer.js';
+import {
+  toAdminUser,
+  toAdminUserDetail,
+  toAuditLogEntry,
+  toDeactivateResult,
+} from '../../serializers/user.serializer.js';
 import { toMeta } from '../../helpers/pagination.helper.js';
 import { readBody, readParams, readQuery } from '../../middlewares/validate.middleware.js';
 import { idParams, pagination } from '../../validators/common.validator.js';
-import { createUserBody, listAuditQuery, updateUserBody } from '../../validators/auth.validator.js';
+import {
+  deactivateBody,
+  inviteUserBody,
+  listAuditQuery,
+  roleChangeBody,
+  updateUserBody,
+} from '../../validators/auth.validator.js';
+
+const actor = (req: Request): Types.ObjectId => {
+  if (!req.user) throw new UnauthenticatedError();
+  return req.user.id;
+};
 
 export async function listUsersHandler(req: Request, res: Response): Promise<void> {
   const query = readQuery(req, pagination);
@@ -19,10 +40,14 @@ export async function listUsersHandler(req: Request, res: Response): Promise<voi
   res.json({ data: items.map(toAdminUser), meta: toMeta(query.page, query.pageSize, total) });
 }
 
-export async function createUserHandler(req: Request, res: Response): Promise<void> {
-  const user = await createUser(readBody(req, createUserBody));
-
+export async function inviteUserHandler(req: Request, res: Response): Promise<void> {
+  const user = await inviteUser(readBody(req, inviteUserBody), actor(req));
   res.status(201).json({ data: toAdminUser(user) });
+}
+
+export async function getUserHandler(req: Request, res: Response): Promise<void> {
+  const { id } = readParams(req, idParams);
+  res.json({ data: toAdminUserDetail(await getUserDetail(id)) });
 }
 
 export async function updateUserHandler(req: Request, res: Response): Promise<void> {
@@ -30,6 +55,43 @@ export async function updateUserHandler(req: Request, res: Response): Promise<vo
   const user = await updateUser(id, readBody(req, updateUserBody));
 
   res.json({ data: toAdminUser(user) });
+}
+
+export async function resendInviteHandler(req: Request, res: Response): Promise<void> {
+  const { id } = readParams(req, idParams);
+  await resendInvite(id, actor(req));
+  res.status(204).end();
+}
+
+export async function changeRoleHandler(req: Request, res: Response): Promise<void> {
+  const { id } = readParams(req, idParams);
+  const body = readBody(req, roleChangeBody);
+  res.json({ data: toAdminUser(await changeRole(id, body.role, body.note, actor(req))) });
+}
+
+export async function sendPasswordResetHandler(req: Request, res: Response): Promise<void> {
+  const { id } = readParams(req, idParams);
+  await sendResetFor(id, actor(req));
+  res.status(204).end();
+}
+
+export async function deactivateUserHandler(req: Request, res: Response): Promise<void> {
+  const { id } = readParams(req, idParams);
+  const body = readBody(req, deactivateBody);
+  res.json({ data: toDeactivateResult(await deactivateUser(id, body.reassignTo, actor(req))) });
+}
+
+export async function reactivateUserHandler(req: Request, res: Response): Promise<void> {
+  const { id } = readParams(req, idParams);
+  res.json({ data: toAdminUser(await reactivateUser(id, actor(req))) });
+}
+
+export async function listUserActivityHandler(req: Request, res: Response): Promise<void> {
+  const { id } = readParams(req, idParams);
+  const query = readQuery(req, pagination);
+  const { items, total } = await listUserActivity(id, query);
+
+  res.json({ data: items.map(toAuditLogEntry), meta: toMeta(query.page, query.pageSize, total) });
 }
 
 export async function listAuditLogsHandler(req: Request, res: Response): Promise<void> {

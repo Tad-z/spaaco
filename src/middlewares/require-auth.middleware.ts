@@ -53,7 +53,10 @@ export function requireAuth(): RequestHandler {
     // minutes ago must not keep working for an account disabled since.
     getUserById(new Types.ObjectId(claims.sub))
       .then((user) => {
-        if (!user?.isActive) {
+        // Two-step verification is required for every admin account
+        // (ADR-080). Sessions are only issued after the second step, so this
+        // is a backstop against a token minted any other way.
+        if (!user?.isActive || user.twoFactorEnabled !== true) {
           next(new UnauthenticatedError());
           return;
         }

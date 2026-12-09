@@ -41,6 +41,12 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/users': ['users_roles_settings'],
   '/api/v1/admin/users/:id': ['users_roles_settings'],
   '/api/v1/admin/users/:id/revoke-sessions': ['users_roles_settings'],
+  '/api/v1/admin/users/:id/invite': ['users_roles_settings'],
+  '/api/v1/admin/users/:id/role': ['users_roles_settings'],
+  '/api/v1/admin/users/:id/password-reset': ['users_roles_settings'],
+  '/api/v1/admin/users/:id/deactivate': ['users_roles_settings'],
+  '/api/v1/admin/users/:id/reactivate': ['users_roles_settings'],
+  '/api/v1/admin/users/:id/activity': ['users_roles_settings'],
   '/api/v1/admin/audit-logs': ['users_roles_settings'],
   '/api/v1/admin/roles': ['users_roles_settings'],
   '/api/v1/admin/roles/:key': ['users_roles_settings'],
@@ -164,9 +170,9 @@ const BODIES: Record<string, Record<string, unknown>> = {
   'post /api/v1/admin/users': {
     name: 'Role Check',
     email: 'role-check@spaajibade.test',
-    password: 'a-long-enough-passphrase',
     roles: ['comms_editor'],
   },
+  'post /api/v1/admin/users/:id/role': { role: 'author' },
   'patch /api/v1/admin/users/:id': { name: 'Renamed' },
   'post /api/v1/admin/roles': { name: 'Role check', permissions: ['edit_pages'] },
   'patch /api/v1/admin/roles/:key': { name: 'Renamed' },
@@ -246,7 +252,16 @@ describe('the route inventory', () => {
     const needsSession = adminRoutes.filter(
       (route) =>
         isAuthRoute(route.path) &&
-        !['/auth/login', '/auth/refresh', '/auth/logout'].some((open) => route.path.endsWith(open))
+        ![
+          '/auth/login',
+          '/auth/login/verify',
+          '/auth/refresh',
+          '/auth/logout',
+          '/auth/invitations/accept',
+          '/auth/password/forgot',
+          '/auth/password/reset',
+          '/auth/links/check',
+        ].some((open) => route.path.endsWith(open))
     );
 
     expect(needsSession.length).toBeGreaterThan(0);

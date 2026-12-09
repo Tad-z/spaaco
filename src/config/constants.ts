@@ -108,6 +108,19 @@ export const AUTH = {
   signedUrlTtlSeconds: 5 * 60,
   refreshCookieName: 'spa_refresh',
   refreshCookiePath: '/api/v1/admin/auth',
+  /** Account security (ADR-080). */
+  deviceCookieName: 'spa_device',
+  inviteTtlDays: 7,
+  resetTtlMinutes: 30,
+  challengeTtlSeconds: 10 * 60,
+  maxChallengeAttempts: 5,
+  trustedDeviceDays: 30,
+  keepSignedInDays: 30,
+  sessionHours: 12,
+  /** The current password plus this many before it are refused on a change. */
+  passwordHistory: 4,
+  backupCodeCount: 10,
+  totpIssuer: 'SPA Ajibade Admin',
 } as const;
 
 export const CACHE = {

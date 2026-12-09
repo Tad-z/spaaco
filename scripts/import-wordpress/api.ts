@@ -10,6 +10,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import { adminLogin } from '../admin-login.js';
 
 export interface Item {
   readonly id: string;
@@ -56,23 +57,7 @@ export class AdminApi {
   }
 
   async login(): Promise<void> {
-    const response = await fetch(`${this.base}/admin/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: this.username, password: this.password }),
-    });
-    if (!response.ok) {
-      throw new ApiError(
-        response.status,
-        await response.text(),
-        'Login (five attempts per fifteen minutes)'
-      );
-    }
-
-    const body = (await response.json()) as { data?: { accessToken?: string } };
-    if (body.data?.accessToken === undefined) throw new Error('Login response had no access token');
-
-    this.token = body.data.accessToken;
+    this.token = await adminLogin(this.base, this.username, this.password);
     this.tokenAt = Date.now();
   }
 

@@ -4,10 +4,10 @@ import request from 'supertest';
 import { buildTestApp } from '../../support/build-app.js';
 import { setupTestDb } from '../../support/setup-db.js';
 import { expectToMatchContract } from '../../support/contract.js';
-import { createTestUser, TEST_PASSWORD } from '../../support/auth.js';
+import { createTestUser, signIn, TEST_PASSWORD } from '../../support/auth.js';
 import { AuditLog, RefreshToken, User } from '../../../src/models/index.js';
 import { AUTH } from '../../../src/config/constants.js';
-import { hashPassword } from '../../../src/services/auth.service.js';
+import { hashPassword } from '../../../src/services/password.service.js';
 
 /**
  * Admin authentication.
@@ -40,13 +40,23 @@ describe('POST /api/v1/admin/auth/login', () => {
     await createTestUser({ username: 'editor', roles: ['comms_editor'] });
   });
 
-  it('signs in and returns an access token with the user', async () => {
+  it('answers a right password with the second step, not a session', async () => {
     const res = await request(app)
       .post('/api/v1/admin/auth/login')
       .send({ username: 'editor', password: TEST_PASSWORD });
 
     expect(res.status).toBe(200);
     expectToMatchContract(res, 'post', '/api/v1/admin/auth/login');
+    expect(res.body.data.step).toBe('two_factor');
+    expect(res.body.data.accessToken).toBeUndefined();
+    expect(cookieFrom(res)).toBe('');
+  });
+
+  it('signs in after the code and returns an access token with the user', async () => {
+    const res = await signIn(app, { username: 'editor' });
+
+    expect(res.status).toBe(200);
+    expectToMatchContract(res, 'post', '/api/v1/admin/auth/login/verify');
     expect(res.body.data.accessToken).toBeTruthy();
     expect(res.body.data.user.username).toBe('editor');
   });
@@ -63,9 +73,7 @@ describe('POST /api/v1/admin/auth/login', () => {
   });
 
   it('sets the refresh token as an httpOnly cookie, not in the body', async () => {
-    const res = await request(app)
-      .post('/api/v1/admin/auth/login')
-      .send({ username: 'editor', password: TEST_PASSWORD });
+    const res = await signIn(app, { username: 'editor' });
 
     const cookie = cookieFrom(res);
     expect(cookie).toContain('HttpOnly');
@@ -120,6 +128,7 @@ describe('POST /api/v1/admin/auth/login', () => {
       passwordHash: await hashPassword(TEST_PASSWORD),
       roles: ['comms_editor'],
       isActive: true,
+      twoFactorEnabled: true,
       lockedUntil: new Date(Date.now() + 60_000),
     });
 
@@ -211,16 +220,13 @@ describe('POST /api/v1/admin/auth/login', () => {
 });
 
 describe('refresh rotation', () => {
-  const signIn = async (): Promise<string> => {
+  const signInRot = async (): Promise<string> => {
     await createTestUser({ username: 'rot' });
-    const res = await request(app)
-      .post('/api/v1/admin/auth/login')
-      .send({ username: 'rot', password: TEST_PASSWORD });
-    return cookieFrom(res);
+    return cookieFrom(await signIn(app, { username: 'rot' }));
   };
 
   it('issues a new token and revokes the old one', async () => {
-    const first = await signIn();
+    const first = await signInRot();
 
     const refreshed = await request(app).post('/api/v1/admin/auth/refresh').set('Cookie', first);
 
@@ -233,7 +239,7 @@ describe('refresh rotation', () => {
   });
 
   it('revokes the whole chain when a token is replayed', async () => {
-    const first = await signIn();
+    const first = await signInRot();
     const second = await request(app).post('/api/v1/admin/auth/refresh').set('Cookie', first);
     const third = await request(app)
       .post('/api/v1/admin/auth/refresh')
@@ -257,7 +263,7 @@ describe('refresh rotation', () => {
   });
 
   it('stops working after logout', async () => {
-    const cookie = await signIn();
+    const cookie = await signInRot();
 
     const out = await request(app).post('/api/v1/admin/auth/logout').set('Cookie', cookie);
     expect(out.status).toBe(204);
@@ -268,7 +274,7 @@ describe('refresh rotation', () => {
   });
 
   it('stores refresh tokens hashed, so a database dump yields no sessions', async () => {
-    const cookie = await signIn();
+    const cookie = await signInRot();
     const raw = cookie.split('=')[1]?.split(';')[0] ?? '';
 
     const stored = await RefreshToken.findOne().lean();
@@ -315,9 +321,7 @@ describe('GET /api/v1/admin/auth/me', () => {
 describe('POST /api/v1/admin/auth/password', () => {
   it('changes the password and revokes every existing session', async () => {
     await createTestUser({ username: 'pw' });
-    const login = await request(app)
-      .post('/api/v1/admin/auth/login')
-      .send({ username: 'pw', password: TEST_PASSWORD });
+    const login = await signIn(app, { username: 'pw' });
 
     const res = await request(app)
       .post('/api/v1/admin/auth/password')
@@ -333,9 +337,7 @@ describe('POST /api/v1/admin/auth/password', () => {
       .set('Cookie', cookieFrom(login));
     expect(after.status).toBe(401);
 
-    const relogin = await request(app)
-      .post('/api/v1/admin/auth/login')
-      .send({ username: 'pw', password: 'a-brand-new-long-passphrase' });
+    const relogin = await signIn(app, { username: 'pw', password: 'a-brand-new-long-passphrase' });
     expect(relogin.status).toBe(200);
   });
 

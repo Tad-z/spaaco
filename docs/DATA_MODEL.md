@@ -241,7 +241,9 @@ Images and documents the firm edits (heroes, practice area photos, portraits, in
 
 ## System collections
 
-- **`users`:** `username` (unique, the login identifier), `name`, `email?` (a notification address the holder sets, not a credential), `passwordHash`, `roles` [role keys: `super_admin|comms_editor|reviewer|author|intake|hr` or a custom role's key], `person?` (ref Person, the profile the account belongs to; indexed), `isActive`, `lastLoginAt`, `credentialsChangedAt`, `failedLoginCount`, `lockedUntil`. One account per role (ADR-043).
+- **`users`:** `username` (unique, the login identifier), `name`, `email?` (a notification address the holder sets, not a credential), `passwordHash`, `roles` [role keys: `super_admin|comms_editor|reviewer|author|intake|hr` or a custom role's key], `person?` (ref Person, the profile the account belongs to; indexed), `isActive`, `lastLoginAt`, `credentialsChangedAt`, `failedLoginCount`, `lockedUntil`; since ADR-080 `passwordHash` is null while `invitePending`, plus `passwordHistory` (last four hashes, hidden), `twoFactorEnabled`, `totpSecret` / `totpPendingSecret` (AES-GCM, hidden), `totpLastStep` (replay guard), `backupCodes` [{ `hash` (HMAC), `usedAt` }] (hidden), `devicesRevokedAt`, `deactivatedAt`. The ADR-043 role accounts still exist; invited accounts sign in by email.
+- **`accountTokens`:** single-use tokens (ADR-080): `user`, `purpose` (`invite | password_reset | login_challenge`), `tokenHash` (SHA-256, unique), `expiresAt` (TTL index), `usedAt`, `attempts`, `keepSignedIn`.
+- **`refreshTokens`** gain `persistent` ("keep me signed in").
 - **`roles`:** custom roles only (ADR-079): `key` (unique, generated from the name, never changed), `name`, `permissions` [Permission]. The six built-in roles are constants in `src/constants/permissions.ts`.
 - **`refreshTokens`:** `user`, `tokenHash`, `expiresAt` (TTL), `revokedAt`, `replacedBy`.
 - **`auditLogs`:** `actor` → User, `action` (e.g. `application.cv.view`, `insight.publish`), `entity`, `entityId`, `meta`, `ip`, `at`. Keep for at least 1 year.

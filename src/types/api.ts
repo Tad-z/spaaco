@@ -180,7 +180,6 @@ export type LoginRequest = Schemas['LoginRequest'];
 export type LoginResult = Schemas['LoginResult'];
 export type ProfileUpdateRequest = Schemas['ProfileUpdateRequest'];
 export type PasswordChangeRequest = Schemas['PasswordChangeRequest'];
-export type CreateUserRequest = Schemas['CreateUserRequest'];
 export type UpdateUserRequest = Schemas['UpdateUserRequest'];
 export type AuditActor = Schemas['AuditActor'];
 export type AuditLogEntry = Schemas['AuditLogEntry'];
@@ -189,6 +188,15 @@ export type AuditLogEntry = Schemas['AuditLogEntry'];
 export type Role = Schemas['Role'];
 export type RoleCreateRequest = Schemas['RoleCreateRequest'];
 export type RoleUpdateRequest = Schemas['RoleUpdateRequest'];
+
+// --- account security (ADR-080) ---
+export type AdminUserDetail = Schemas['AdminUserDetail'];
+export type LoginChallenge = Schemas['LoginChallenge'];
+export type LoginVerifyResult = Schemas['LoginVerifyResult'];
+export type TwoFactorSetup = Schemas['TwoFactorSetup'];
+export type AccountLink = Schemas['AccountLink'];
+export type BackupCodes = Schemas['BackupCodes'];
+export type DeactivateResult = Schemas['DeactivateResult'];
 
 // --- admin content, singletons and media (Phase 5) ---
 export type Expanded = Schemas['Expanded'];

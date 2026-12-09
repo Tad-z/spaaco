@@ -1,7 +1,7 @@
 import { config } from '../config/env.js';
 import { logger } from '../core/logger.js';
 import { User } from '../models/index.js';
-import { hashPassword } from './auth.service.js';
+import { hashPassword } from './password.service.js';
 import type { BuiltInRole } from '../constants/permissions.js';
 
 /**

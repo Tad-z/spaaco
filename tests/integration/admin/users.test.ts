@@ -1,11 +1,13 @@
 import mongoose from 'mongoose';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { buildTestApp } from '../../support/build-app.js';
 import { setupTestDb } from '../../support/setup-db.js';
 import { expectToMatchContract } from '../../support/contract.js';
-import { createTestUser, TEST_PASSWORD } from '../../support/auth.js';
-import { AuditLog, Person, RefreshToken, User } from '../../../src/models/index.js';
+import { createTestUser } from '../../support/auth.js';
+import { AuditLog, Person, User } from '../../../src/models/index.js';
+import { setMailer } from '../../../src/services/notify.service.js';
+import type { SentMail } from '../../../src/interfaces/integrations/mailer.interface.js';
 import { makePersonDoc } from '../../support/factories.js';
 import { record } from '../../../src/services/audit.service.js';
 
@@ -20,6 +22,19 @@ const app = buildTestApp();
 
 const asAdmin = async (): Promise<string> =>
   (await createTestUser({ roles: ['super_admin'] })).token;
+
+const sent: SentMail[] = [];
+
+beforeEach(() => {
+  sent.length = 0;
+  setMailer({
+    name: 'spy',
+    send: (mail: SentMail): Promise<void> => {
+      sent.push(mail);
+      return Promise.resolve();
+    },
+  });
+});
 
 beforeAll(async () => {
   await Promise.all(mongoose.modelNames().map((name) => mongoose.model(name).syncIndexes()));
@@ -63,153 +78,52 @@ describe('GET /api/v1/admin/users', () => {
   });
 });
 
-describe('POST /api/v1/admin/users', () => {
-  it('creates an account with a username and an optional notification address', async () => {
+describe('POST /api/v1/admin/users (invite)', () => {
+  it('creates an invited account and emails a link, never a password', async () => {
     const token = await asAdmin();
 
     const res = await request(app)
       .post('/api/v1/admin/users')
       .set('Authorization', `Bearer ${token}`)
-      .send({
-        username: 'ada',
-        name: 'Ada Nwosu',
-        email: 'Ada@Spaajibade.Test',
-        password: 'a-long-enough-passphrase',
-        roles: ['comms_editor'],
-      });
+      .send({ email: 'New.Associate@Spaajibade.Test', name: 'New Associate', roles: ['author'] });
 
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     expectToMatchContract(res, 'post', '/api/v1/admin/users');
-
-    expect(res.body.data.username).toBe('ada');
-    // Normalised, so a duplicate cannot slip in under different casing.
-    expect(res.body.data.email).toBe('ada@spaajibade.test');
+    expect(res.body.data).toMatchObject({
+      username: 'new.associate',
+      email: 'new.associate@spaajibade.test',
+      status: 'invited',
+      twoFactorEnabled: false,
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.text).toMatch(/set-password\?token=/);
+    expect(await AuditLog.countDocuments({ action: 'user.invite' })).toBe(1);
   });
 
-  it('creates an account with no email, which the holder sets later', async () => {
+  it('rejects an email already on an account with 409', async () => {
     const token = await asAdmin();
+    await createTestUser({ email: 'taken@spaajibade.test' });
 
     const res = await request(app)
       .post('/api/v1/admin/users')
       .set('Authorization', `Bearer ${token}`)
-      .send({
-        username: 'newcomer',
-        name: 'A Newcomer',
-        password: 'a-long-enough-passphrase',
-        roles: ['hr'],
-      });
-
-    expect(res.status, JSON.stringify(res.body)).toBe(201);
-    expect(res.body.data.email).toBeNull();
-  });
-
-  it('stores the password hashed, never in the clear', async () => {
-    const token = await asAdmin();
-
-    await request(app)
-      .post('/api/v1/admin/users')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        username: 'hashed',
-        name: 'Ada Nwosu',
-        password: 'a-long-enough-passphrase',
-        roles: ['comms_editor'],
-      });
-
-    const stored = await User.findOne({ username: 'hashed' }).select('+passwordHash').lean();
-
-    expect(stored?.passwordHash).not.toContain('a-long-enough-passphrase');
-    expect(stored?.passwordHash).toMatch(/^\$argon2id\$/);
-  });
-
-  it('rejects a duplicate username with 409', async () => {
-    const token = await asAdmin();
-    await createTestUser({ username: 'taken' });
-
-    const res = await request(app)
-      .post('/api/v1/admin/users')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        username: 'taken',
-        name: 'Someone Else',
-        password: 'a-long-enough-passphrase',
-        roles: ['comms_editor'],
-      });
+      .send({ email: 'taken@spaajibade.test', name: 'Someone Else', roles: ['author'] });
 
     expect(res.status).toBe(409);
     expectToMatchContract(res, 'post', '/api/v1/admin/users');
   });
 
-  it('rejects a password shorter than the minimum', async () => {
-    const token = await asAdmin();
-
+  it('rejects an invitation with no roles', async () => {
     const res = await request(app)
       .post('/api/v1/admin/users')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        name: 'Ada',
-        email: 'short@spaajibade.test',
-        password: 'short',
-        roles: ['comms_editor'],
-      });
-
-    expect(res.status).toBe(400);
-  });
-
-  it('rejects a user with no roles', async () => {
-    const token = await asAdmin();
-
-    const res = await request(app)
-      .post('/api/v1/admin/users')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        name: 'Ada',
-        email: 'noroles@spaajibade.test',
-        password: 'a-long-enough-passphrase',
-        roles: [],
-      });
+      .set('Authorization', `Bearer ${await asAdmin()}`)
+      .send({ email: 'noroles@spaajibade.test', name: 'Ada', roles: [] });
 
     expect(res.status).toBe(400);
   });
 });
 
 describe('PATCH /api/v1/admin/users/{id}', () => {
-  it('updates roles', async () => {
-    const token = await asAdmin();
-    const { user } = await createTestUser({
-      roles: ['comms_editor'],
-      email: 'patch@spaajibade.test',
-    });
-
-    const res = await request(app)
-      .patch(`/api/v1/admin/users/${user._id.toString()}`)
-      .set('Authorization', `Bearer ${token}`)
-      .send({ roles: ['comms_editor', 'hr'] });
-
-    expect(res.status).toBe(200);
-    expectToMatchContract(res, 'patch', '/api/v1/admin/users/{id}');
-    expect(res.body.data.roles).toEqual(['comms_editor', 'hr']);
-  });
-
-  it('revokes every session when an account is deactivated', async () => {
-    const token = await asAdmin();
-    await createTestUser({ username: 'deact' });
-
-    const login = await request(app)
-      .post('/api/v1/admin/auth/login')
-      .send({ username: 'deact', password: TEST_PASSWORD });
-    expect(login.status).toBe(200);
-
-    const target = await User.findOne({ email: 'deact@spaajibade.test' }).lean();
-    await request(app)
-      .patch(`/api/v1/admin/users/${target?._id.toString() ?? ''}`)
-      .set('Authorization', `Bearer ${token}`)
-      .send({ isActive: false });
-
-    const live = await RefreshToken.countDocuments({ user: target?._id, revokedAt: null });
-    expect(live).toBe(0);
-  });
-
   it('links an account to a People profile, once (ADR-079)', async () => {
     const token = await asAdmin();
     const person = await Person.create(makePersonDoc());
@@ -231,38 +145,23 @@ describe('PATCH /api/v1/admin/users/{id}', () => {
     expect(again.status).toBe(409);
   });
 
-  it('refuses a role that does not exist', async () => {
-    const token = await asAdmin();
-    const { user } = await createTestUser({ roles: ['author'] });
-
-    const res = await request(app)
-      .patch(`/api/v1/admin/users/${user._id.toString()}`)
-      .set('Authorization', `Bearer ${token}`)
-      .send({ roles: ['no_such_role'] });
-
-    expect(res.status).toBe(400);
-  });
-
   it('returns 404 for an unknown user', async () => {
-    const token = await asAdmin();
-
     const res = await request(app)
       .patch(`/api/v1/admin/users/${new mongoose.Types.ObjectId().toString()}`)
-      .set('Authorization', `Bearer ${token}`)
+      .set('Authorization', `Bearer ${await asAdmin()}`)
       .send({ name: 'Nobody' });
 
     expect(res.status).toBe(404);
     expectToMatchContract(res, 'patch', '/api/v1/admin/users/{id}');
   });
 
-  it('rejects an empty patch, which is a mistake rather than a no-op', async () => {
-    const token = await asAdmin();
-    const { user } = await createTestUser({ email: 'empty@spaajibade.test' });
+  it('refuses roles here, which change only with a note', async () => {
+    const { user } = await createTestUser({ roles: ['author'] });
 
     const res = await request(app)
       .patch(`/api/v1/admin/users/${user._id.toString()}`)
-      .set('Authorization', `Bearer ${token}`)
-      .send({});
+      .set('Authorization', `Bearer ${await asAdmin()}`)
+      .send({ roles: ['super_admin'] });
 
     expect(res.status).toBe(400);
   });

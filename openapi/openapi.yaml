@@ -65,7 +65,7 @@ tags:
       The footer's "Subscribe for legal insights" block. An address is added as soon as it is
       submitted and removed when its owner asks; no emails are sent (ADR-067).
   - name: Admin auth
-    description: Sign-in, token rotation and two-factor enrolment for the admin dashboard.
+    description: Sign-in with two-step verification, invitations, password resets and your own account (ADR-080).
   - name: Admin users
     description: Managing admin accounts, roles and the audit log. Requires `users_roles_settings` (ADR-079).
   - name: Admin content
@@ -1028,26 +1028,94 @@ paths:
     post:
       tags: [Admin auth]
       operationId: adminLogin
-      summary: Sign in
+      summary: Sign in, step one (password)
       description: |
-        Returns a short-lived access token in the body and sets a rotating
-        refresh token as an httpOnly cookie.
+        Checks the password (by `email` or by `username`) and answers with the
+        second step (ADR-080): `two_factor` asks for a code from the
+        authenticator, `two_factor_setup` (an account that has not enrolled
+        yet) carries the new secret and its `otpauth://` URL for a QR code.
+        Either way, send the `challengeToken` to `POST /auth/login/verify`
+        within ten minutes. No session exists until then.
 
-        Accounts with 2FA enabled must send `totp`; without it the response is a
-        401 whose `details` carry `TOTP_REQUIRED`, which is the signal to prompt
-        for a code rather than to treat the password as wrong.
+        On a device trusted within the last 30 days (the `spa_device` cookie
+        from an earlier verify) the second step is skipped and the response is
+        a session, the same shape `/auth/refresh` returns.
+
+        `keepSignedIn` makes the session last 30 days; without it the refresh
+        cookie lasts 12 hours and ends with the browser session.
 
         Rate limited to 5 attempts per 15 minutes per IP and email, and the
-        account locks after 10 consecutive failures.
+        account locks after 10 consecutive failures. A deactivated account is
+        a 403 once the password is right.
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/LoginRequest'
+            schema: { $ref: '#/components/schemas/LoginRequest' }
             example:
-              username: editor
+              email: ada@spaajibade.com
               password: a-correct-horse-battery-staple
+              keepSignedIn: true
+      responses:
+        '200':
+          description: The second step, or a session on a trusted device.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    oneOf:
+                      - $ref: '#/components/schemas/LoginChallenge'
+                      - $ref: '#/components/schemas/LoginResult'
+              example:
+                data:
+                  step: two_factor
+                  challengeToken: Q2hhbGxlbmdlLXRva2VuLWV4YW1wbGUtMzItYnl0ZXM
+                  expiresIn: 600
+                  setup: null
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/auth/login/verify:
+    post:
+      tags: [Admin auth]
+      operationId: adminLoginVerify
+      summary: Sign in, step two (code)
+      description: |
+        Completes a sign-in with a 6-digit authenticator `code` or one of the
+        ten `backupCode`s (each works once). For a `two_factor_setup`
+        challenge the code must come from the new secret: it turns two-step
+        verification on and the response carries the ten backup codes, shown
+        once and stored only hashed.
+
+        A code is accepted once: the same code cannot be replayed, even inside
+        its 30-second window. Five wrong codes burn the challenge, and the
+        user starts again from the password.
+
+        `trustDevice` sets the `spa_device` cookie, signed and httpOnly, so
+        this browser skips the code for 30 days. A password change, a reset,
+        re-enrolment or a deactivation ends every trusted device. Sets the
+        refresh cookie like `/auth/refresh`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginVerifyRequest' }
+            example:
+              challengeToken: Q2hhbGxlbmdlLXRva2VuLWV4YW1wbGUtMzItYnl0ZXM
+              code: '492039'
+              trustDevice: true
       responses:
         '200':
           description: Signed in.
@@ -1058,17 +1126,16 @@ paths:
                 additionalProperties: false
                 required: [data]
                 properties:
-                  data:
-                    $ref: '#/components/schemas/LoginResult'
+                  data: { $ref: '#/components/schemas/LoginVerifyResult' }
               example:
                 data:
                   accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
                   expiresIn: 900
                   user:
                     id: 665f1a2b3c4d5e6f70819293
-                    username: editor
+                    username: ada
                     name: Ada Nwosu
-                    email: editor@spaajibade.com
+                    email: ada@spaajibade.com
                     roles: [comms_editor]
                     permissions:
                       [
@@ -1082,12 +1149,136 @@ paths:
                         media_library,
                       ]
                     person: null
+                    status: active
+                    twoFactorEnabled: true
                     isActive: true
-                    lastLoginAt: '2026-09-23T09:12:00.000Z'
+                    lastLoginAt: '2026-12-08T08:02:00.000Z'
+                  backupCodes: null
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/auth/invitations/accept:
+    post:
+      tags: [Admin auth]
+      operationId: acceptInvitation
+      summary: Choose a password from an invitation link
+      description: |
+        Redeems the token from the invitation email (single use, 7 days) and
+        sets the account's first password, at least 12 characters. The user
+        then signs in and sets up two-step verification. An expired, used or
+        unknown token is a 400 naming `token`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TokenPasswordRequest' }
+            example:
+              token: aW52aXRlLXRva2VuLWV4YW1wbGUtMzItYnl0ZXMtbG9uZw
+              password: a-short-sentence-works-well
+      responses:
+        '204':
+          description: Password set; the account is active.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/auth/password/forgot:
+    post:
+      tags: [Admin auth]
+      operationId: forgotPassword
+      summary: Email a password reset link
+      description: |
+        Sends a 30-minute, single-use reset link to the account with this
+        email, if there is one and it is active. Always 202, so the form
+        cannot be used to learn who has an account. Rate limited like sign-in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ForgotPasswordRequest' }
+            example:
+              email: comms@spaajibade.com
+      responses:
+        '202':
+          description: Sent, if the address belongs to an active account.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/auth/password/reset:
+    post:
+      tags: [Admin auth]
+      operationId: resetPassword
+      summary: Choose a new password from a reset link
+      description: |
+        Redeems a reset token (single use, 30 minutes). The password must be
+        at least 12 characters and not one of the last five; a reuse is a 400
+        naming `password`. Every session and trusted device is ended.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TokenPasswordRequest' }
+            example:
+              token: cmVzZXQtdG9rZW4tZXhhbXBsZS0zMi1ieXRlcy1sb25n
+              password: a-new-sentence-for-december
+      responses:
+        '204':
+          description: Password changed; signed out everywhere.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/auth/links/check:
+    post:
+      tags: [Admin auth]
+      operationId: checkAccountLink
+      summary: Who an invitation or reset link is for
+      description: |
+        For the "Choose a new password, for comms@..." screen. Does not use the
+        token up. An expired, used or unknown token is a 400 naming `token`,
+        so the page can say the link no longer works before anyone types.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LinkCheckRequest' }
+            example:
+              token: cmVzZXQtdG9rZW4tZXhhbXBsZS0zMi1ieXRlcy1sb25n
+      responses:
+        '200':
+          description: The link is valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AccountLink' }
+              example:
+                data:
+                  purpose: password_reset
+                  email: comms@spaajibade.com
+                  name: Ada Nwosu
+                  expiresAt: '2026-12-09T10:30:00.000Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/RateLimited'
         '500':
@@ -1139,6 +1330,8 @@ paths:
                         media_library,
                       ]
                     person: null
+                    status: active
+                    twoFactorEnabled: true
                     isActive: true
                     lastLoginAt: '2026-09-23T09:12:00.000Z'
         '401':
@@ -1201,6 +1394,8 @@ paths:
                       media_library,
                     ]
                   person: null
+                  status: active
+                  twoFactorEnabled: true
                   isActive: true
                   lastLoginAt: '2026-09-23T09:12:00.000Z'
         '401':
@@ -1247,6 +1442,8 @@ paths:
                   roles: [intake]
                   permissions: [edit_own_profile, bookings_messages]
                   person: null
+                  status: active
+                  twoFactorEnabled: true
                   isActive: true
                   lastLoginAt: '2026-09-23T09:12:00.000Z'
         '400':
@@ -1278,6 +1475,149 @@ paths:
       responses:
         '204':
           description: Password changed and all sessions revoked.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/auth/two-factor/setup:
+    post:
+      tags: [Admin auth]
+      operationId: setupTwoFactor
+      summary: Start moving two-step verification to a new authenticator
+      description: |
+        For "My account": needs the current password. Returns a new secret
+        and its `otpauth://` URL; nothing changes until
+        `POST /auth/two-factor/enable` confirms a code from it.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordConfirmRequest' }
+            example:
+              password: a-correct-horse-battery-staple
+      responses:
+        '200':
+          description: A pending secret.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TwoFactorSetup' }
+              example:
+                data:
+                  secret: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+                  otpauthUrl: otpauth://totp/SPA%20Ajibade%20Admin%3Aada%40spaajibade.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=SPA+Ajibade+Admin&algorithm=SHA1&digits=6&period=30
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/auth/two-factor/enable:
+    post:
+      tags: [Admin auth]
+      operationId: enableTwoFactor
+      summary: Confirm the new authenticator
+      description: |
+        Checks a code from the pending secret, switches to it, replaces the
+        backup codes (returned once) and ends every trusted device. 409 when
+        no setup is pending.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TwoFactorEnableRequest' }
+            example:
+              code: '492039'
+      responses:
+        '200':
+          description: The new backup codes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/BackupCodes' }
+              example:
+                data:
+                  backupCodes:
+                    [
+                      7KQ2-9XWD,
+                      M4TR-2PLA,
+                      Q8NV-55HC,
+                      ZB3E-K7RM,
+                      6WJD-Y1PQ,
+                      HX9C-3TNE,
+                      A2B3-C4D5,
+                      E6F7-G2H3,
+                      J4K5-L6M7,
+                      N2P3-Q4R5,
+                    ]
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/auth/two-factor/backup-codes:
+    post:
+      tags: [Admin auth]
+      operationId: regenerateBackupCodes
+      summary: Replace your backup codes
+      description: |
+        Needs the current password. The old codes stop working; the ten new
+        ones are returned once and stored only hashed.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordConfirmRequest' }
+            example:
+              password: a-correct-horse-battery-staple
+      responses:
+        '200':
+          description: The new backup codes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/BackupCodes' }
+              example:
+                data:
+                  backupCodes:
+                    [
+                      7KQ2-9XWD,
+                      M4TR-2PLA,
+                      Q8NV-55HC,
+                      ZB3E-K7RM,
+                      6WJD-Y1PQ,
+                      HX9C-3TNE,
+                      A2B3-C4D5,
+                      E6F7-G2H3,
+                      J4K5-L6M7,
+                      N2P3-Q4R5,
+                    ]
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -1331,6 +1671,8 @@ paths:
                         media_library,
                       ]
                     person: null
+                    status: active
+                    twoFactorEnabled: true
                     isActive: true
                     lastLoginAt: '2026-09-23T09:12:00.000Z'
                 meta: { page: 1, pageSize: 9, total: 1, totalPages: 1 }
@@ -1345,26 +1687,27 @@ paths:
     post:
       tags: [Admin users]
       operationId: createAdminUser
-      summary: Create an admin user
-      description: Requires `users_roles_settings`.
+      summary: Invite a user
+      description: |
+        Requires `users_roles_settings`. Creates the account as `invited`
+        and emails a link to choose a password (single use, 7 days). The
+        username is taken from the email unless given. An email already on an
+        account is a 409. Audited as `user.invite`.
       security:
         - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/CreateUserRequest'
+            schema: { $ref: '#/components/schemas/InviteUserRequest' }
             example:
-              username: editor
-              name: Ada Nwosu
-              email: editor@spaajibade.com
-              password: a-correct-horse-battery-staple
-              roles: [comms_editor]
-              person: null
+              email: new.associate@spaajibade.com
+              name: New Associate
+              roles: [author]
+              person: 665f1a2b3c4d5e6f70819299
       responses:
         '201':
-          description: The created user.
+          description: The invited user.
           content:
             application/json:
               schema:
@@ -1376,23 +1719,15 @@ paths:
                     $ref: '#/components/schemas/AdminUser'
               example:
                 data:
-                  id: 665f1a2b3c4d5e6f70819293
-                  username: editor
-                  name: Ada Nwosu
-                  email: editor@spaajibade.com
-                  roles: [comms_editor]
-                  permissions:
-                    [
-                      edit_pages,
-                      publish_pages,
-                      write_insights,
-                      approve_insights,
-                      edit_own_profile,
-                      edit_any_profile,
-                      careers,
-                      media_library,
-                    ]
-                  person: null
+                  id: 665f1a2b3c4d5e6f70819294
+                  username: new.associate
+                  name: New Associate
+                  email: new.associate@spaajibade.com
+                  roles: [author]
+                  permissions: [write_insights, edit_own_profile, media_library]
+                  person: 665f1a2b3c4d5e6f70819299
+                  status: invited
+                  twoFactorEnabled: false
                   isActive: true
                   lastLoginAt: null
         '400':
@@ -1407,30 +1742,20 @@ paths:
           $ref: '#/components/responses/InternalError'
 
   /api/v1/admin/users/{id}:
-    patch:
+    get:
       tags: [Admin users]
-      operationId: updateAdminUser
-      summary: Update an admin user
+      operationId: getAdminUser
+      summary: One user
       description: |
-        Requires `users_roles_settings`. Used to change roles or deactivate an account.
-        Deactivating revokes every refresh token the user holds.
+        Requires `users_roles_settings`. `unpublishedItems` counts the content
+        items they created that are not live, which deactivation can move.
       security:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/ObjectId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UpdateUserRequest'
-            example:
-              roles: [comms_editor]
-              person: null
-              isActive: false
       responses:
         '200':
-          description: The updated user.
+          description: The user.
           content:
             application/json:
               schema:
@@ -1438,14 +1763,13 @@ paths:
                 additionalProperties: false
                 required: [data]
                 properties:
-                  data:
-                    $ref: '#/components/schemas/AdminUser'
+                  data: { $ref: '#/components/schemas/AdminUserDetail' }
               example:
                 data:
                   id: 665f1a2b3c4d5e6f70819293
-                  username: editor
+                  username: ada
                   name: Ada Nwosu
-                  email: editor@spaajibade.com
+                  email: ada@spaajibade.com
                   roles: [comms_editor]
                   permissions:
                     [
@@ -1459,8 +1783,74 @@ paths:
                       media_library,
                     ]
                   person: null
-                  isActive: false
-                  lastLoginAt: '2026-09-23T09:12:00.000Z'
+                  status: active
+                  twoFactorEnabled: true
+                  isActive: true
+                  lastLoginAt: '2026-12-08T08:02:00.000Z'
+                  unpublishedItems: 3
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags: [Admin users]
+      operationId: updateAdminUser
+      summary: Rename a user or change their profile link
+      description: |
+        Requires `users_roles_settings`. Roles change through
+        `POST /users/{id}/role`, with a note; activation through
+        `/deactivate` and `/reactivate` (ADR-080).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateUserRequest' }
+            example:
+              person: 665f1a2b3c4d5e6f70819299
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AdminUser' }
+              example:
+                data:
+                  id: 665f1a2b3c4d5e6f70819293
+                  username: ada
+                  name: Ada Nwosu
+                  email: ada@spaajibade.com
+                  roles: [comms_editor]
+                  permissions:
+                    [
+                      edit_pages,
+                      publish_pages,
+                      write_insights,
+                      approve_insights,
+                      edit_own_profile,
+                      edit_any_profile,
+                      careers,
+                      media_library,
+                    ]
+                  person: null
+                  status: active
+                  twoFactorEnabled: true
+                  isActive: true
+                  lastLoginAt: '2026-12-08T08:02:00.000Z'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -1471,6 +1861,309 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/users/{id}/invite:
+    post:
+      tags: [Admin users]
+      operationId: resendInvitation
+      summary: Send the invitation again
+      description: |
+        A new 7-day link; earlier ones stop working. Only for an account still
+        `invited` (409 otherwise). Audited as `user.invite`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/users/{id}/role:
+    post:
+      tags: [Admin users]
+      operationId: changeUserRole
+      summary: Change a user role, with a note
+      description: |
+        Replaces the user's roles with `role`. The note is saved in the audit
+        entry (`user.role.change`, with the old and new roles), which the
+        activity list shows. Removing the last active `super_admin` is a 409.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoleChangeRequest' }
+            example:
+              role: super_admin
+              note: Covering for the IT lead in December.
+      responses:
+        '200':
+          description: The user with the new role.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AdminUser' }
+              example:
+                data:
+                  id: 665f1a2b3c4d5e6f70819293
+                  username: ada
+                  name: Ada Nwosu
+                  email: ada@spaajibade.com
+                  roles: [comms_editor]
+                  permissions:
+                    [
+                      edit_pages,
+                      publish_pages,
+                      write_insights,
+                      approve_insights,
+                      edit_own_profile,
+                      edit_any_profile,
+                      careers,
+                      media_library,
+                    ]
+                  person: null
+                  status: active
+                  twoFactorEnabled: true
+                  isActive: true
+                  lastLoginAt: '2026-12-08T08:02:00.000Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/users/{id}/password-reset:
+    post:
+      tags: [Admin users]
+      operationId: sendUserPasswordReset
+      summary: Email the user a password reset link
+      description: |
+        The same 30-minute link as "Forgot password", sent to the user's
+        email. 409 when they have no email or are not active. Audited as
+        `user.password_reset.send`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/users/{id}/deactivate:
+    post:
+      tags: [Admin users]
+      operationId: deactivateUser
+      summary: Deactivate a user
+      description: |
+        They can no longer sign in, every session and trusted device ends at
+        once, and they can be reactivated later. With `reassignTo`, the
+        content items they created that are not live are moved to that
+        active user; published work stays credited to them. Deactivating the
+        last active `super_admin`, or yourself, is a 409. Audited as
+        `user.deactivate`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeactivateRequest' }
+            example:
+              reassignTo: 665f1a2b3c4d5e6f70819293
+      responses:
+        '200':
+          description: The deactivated user and how many items moved.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/DeactivateResult' }
+              example:
+                data:
+                  user:
+                    id: 665f1a2b3c4d5e6f70819293
+                    username: ada
+                    name: Ada Nwosu
+                    email: ada@spaajibade.com
+                    roles: [comms_editor]
+                    permissions:
+                      [
+                        edit_pages,
+                        publish_pages,
+                        write_insights,
+                        approve_insights,
+                        edit_own_profile,
+                        edit_any_profile,
+                        careers,
+                        media_library,
+                      ]
+                    person: null
+                    status: deactivated
+                    twoFactorEnabled: true
+                    isActive: false
+                    lastLoginAt: '2026-12-08T08:02:00.000Z'
+                  reassigned: 3
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/users/{id}/reactivate:
+    post:
+      tags: [Admin users]
+      operationId: reactivateUser
+      summary: Reactivate a user
+      description: |
+        They can sign in again with their existing password and authenticator.
+        Audited as `user.reactivate`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The reactivated user.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AdminUser' }
+              example:
+                data:
+                  id: 665f1a2b3c4d5e6f70819293
+                  username: ada
+                  name: Ada Nwosu
+                  email: ada@spaajibade.com
+                  roles: [comms_editor]
+                  permissions:
+                    [
+                      edit_pages,
+                      publish_pages,
+                      write_insights,
+                      approve_insights,
+                      edit_own_profile,
+                      edit_any_profile,
+                      careers,
+                      media_library,
+                    ]
+                  person: null
+                  status: active
+                  twoFactorEnabled: true
+                  isActive: true
+                  lastLoginAt: '2026-12-08T08:02:00.000Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/users/{id}/activity:
+    get:
+      tags: [Admin users]
+      operationId: listUserActivity
+      summary: A user's recent activity
+      description: |
+        The audit log entries this user performed, newest first: publishing,
+        uploads, deletes, sign-ins and every security event.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of audit entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/AuditLogEntry' }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+              example:
+                data:
+                  - id: 665f1a2b3c4d5e6f70819293
+                    actor: { id: 665f1a2b3c4d5e6f70819294, username: ada, name: Ada Nwosu }
+                    action: pages.publish
+                    entity: Page
+                    entityId: null
+                    meta: { key: home }
+                    at: '2026-12-08T09:40:00.000Z'
+                meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -10970,7 +11663,20 @@ components:
     AdminUser:
       type: object
       additionalProperties: false
-      required: [id, username, name, email, roles, permissions, person, isActive, lastLoginAt]
+      required:
+        [
+          id,
+          username,
+          name,
+          email,
+          roles,
+          permissions,
+          person,
+          status,
+          twoFactorEnabled,
+          isActive,
+          lastLoginAt,
+        ]
       description: |
         An admin account, one per role (ADR-043). Password hashes are never
         returned.
@@ -11011,27 +11717,291 @@ components:
             The People profile this account belongs to, or null. It is the
             profile `edit_own_profile` covers, and the author whose insights
             count as this user's own.
+        status:
+          type: string
+          enum: [invited, active, deactivated]
+          description: |
+            `invited` until the invitation is accepted; `deactivated` when
+            `isActive` is false.
+        twoFactorEnabled:
+          type: boolean
         isActive:
           type: boolean
         lastLoginAt:
           type: [string, 'null']
           format: date-time
 
+    AdminUserDetail:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          username,
+          name,
+          email,
+          roles,
+          permissions,
+          person,
+          status,
+          twoFactorEnabled,
+          isActive,
+          lastLoginAt,
+          unpublishedItems,
+        ]
+      description: An `AdminUser` plus what the user page needs.
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        username: { type: string }
+        name: { type: string }
+        email: { type: [string, 'null'] }
+        roles:
+          type: array
+          items: { $ref: '#/components/schemas/UserRole' }
+        permissions:
+          type: array
+          items: { $ref: '#/components/schemas/Permission' }
+        person:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+        status: { type: string, enum: [invited, active, deactivated] }
+        twoFactorEnabled: { type: boolean }
+        isActive: { type: boolean }
+        lastLoginAt: { type: [string, 'null'], format: date-time }
+        unpublishedItems:
+          type: integer
+          minimum: 0
+          description: Content items they created that are not live.
+
     LoginRequest:
       type: object
       additionalProperties: false
-      required: [username, password]
+      required: [password]
+      description: Exactly one of `email` and `username` (ADR-080).
       properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: The firm email, which invited accounts sign in with.
         username:
           type: string
           minLength: 2
           maxLength: 40
+          description: The username, which the ADR-043 role accounts sign in with.
+        password:
+          type: string
+          maxLength: 200
+        keepSignedIn:
+          type: boolean
+          default: false
+          description: A 30-day session instead of a 12-hour one.
+
+    LoginChallenge:
+      type: object
+      additionalProperties: false
+      required: [step, challengeToken, expiresIn, setup]
+      properties:
+        step:
+          type: string
+          enum: [two_factor, two_factor_setup]
+        challengeToken:
+          type: string
+          description: Single use, for `POST /auth/login/verify`.
+        expiresIn:
+          type: integer
+          description: Seconds the challenge stays valid.
+        setup:
+          oneOf:
+            - $ref: '#/components/schemas/TwoFactorSetup'
+            - type: 'null'
+          description: The new secret, for `two_factor_setup` only.
+
+    TwoFactorSetup:
+      type: object
+      additionalProperties: false
+      required: [secret, otpauthUrl]
+      properties:
+        secret:
+          type: string
+          description: Base32, for "Can't scan it? Enter this key instead".
+        otpauthUrl:
+          type: string
+          description: Encode this as the QR code.
+
+    LoginVerifyRequest:
+      type: object
+      additionalProperties: false
+      required: [challengeToken]
+      description: Exactly one of `code` and `backupCode`.
+      properties:
+        challengeToken:
+          type: string
+          maxLength: 200
+        code:
+          type: string
+          pattern: '^[0-9]{6}$'
+        backupCode:
+          type: string
+          maxLength: 20
+        trustDevice:
+          type: boolean
+          default: false
+
+    LoginVerifyResult:
+      type: object
+      additionalProperties: false
+      required: [accessToken, expiresIn, user, backupCodes]
+      properties:
+        accessToken:
+          type: string
+        expiresIn:
+          type: integer
+        user:
+          $ref: '#/components/schemas/AdminUser'
+        backupCodes:
+          type: [array, 'null']
+          items: { type: string }
           description: |
-            The role name: `admin`, `editor`, `hr` or `business_dev`.
+            The ten backup codes, after first-time setup only; null otherwise.
+            Shown once.
+
+    TokenPasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [token, password]
+      properties:
+        token:
+          type: string
+          maxLength: 200
         password:
           type: string
           minLength: 12
           maxLength: 200
+
+    ForgotPasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+
+    LinkCheckRequest:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token:
+          type: string
+          maxLength: 200
+
+    AccountLink:
+      type: object
+      additionalProperties: false
+      required: [purpose, email, name, expiresAt]
+      properties:
+        purpose:
+          type: string
+          enum: [invite, password_reset]
+        email:
+          type: [string, 'null']
+        name:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+
+    PasswordConfirmRequest:
+      type: object
+      additionalProperties: false
+      required: [password]
+      properties:
+        password:
+          type: string
+          maxLength: 200
+
+    TwoFactorEnableRequest:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          pattern: '^[0-9]{6}$'
+
+    BackupCodes:
+      type: object
+      additionalProperties: false
+      required: [backupCodes]
+      properties:
+        backupCodes:
+          type: array
+          minItems: 10
+          maxItems: 10
+          items: { type: string }
+
+    InviteUserRequest:
+      type: object
+      additionalProperties: false
+      required: [email, name, roles]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        username:
+          type: string
+          minLength: 2
+          maxLength: 40
+          pattern: '^[a-z][a-z0-9._-]*$'
+          description: Optional; taken from the email when absent.
+        roles:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/UserRole' }
+        person:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+
+    RoleChangeRequest:
+      type: object
+      additionalProperties: false
+      required: [role]
+      properties:
+        role: { $ref: '#/components/schemas/UserRole' }
+        note:
+          type: [string, 'null']
+          maxLength: 500
+          description: Why; saved in the activity log.
+
+    DeactivateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        reassignTo:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: An active user to move their unpublished work to.
+
+    DeactivateResult:
+      type: object
+      additionalProperties: false
+      required: [user, reassigned]
+      properties:
+        user: { $ref: '#/components/schemas/AdminUser' }
+        reassigned:
+          type: integer
+          minimum: 0
 
     ProfileUpdateRequest:
       type: object
@@ -11082,61 +12052,18 @@ components:
           minLength: 12
           maxLength: 200
 
-    CreateUserRequest:
-      type: object
-      additionalProperties: false
-      required: [username, name, password, roles]
-      description: |
-        The four role accounts are created at first boot from the environment
-        (ADR-043); this exists for the rarer case of an extra account.
-      properties:
-        username:
-          type: string
-          minLength: 2
-          maxLength: 40
-          pattern: '^[a-z][a-z0-9_-]*$'
-          description: The login identifier. Lowercase, no spaces.
-        name:
-          type: string
-          minLength: 2
-          maxLength: 120
-        email:
-          type: [string, 'null']
-          format: email
-          maxLength: 254
-          description: Optional. Where this account's notifications go.
-        password:
-          type: string
-          minLength: 12
-          maxLength: 200
-        roles:
-          type: array
-          minItems: 1
-          items:
-            $ref: '#/components/schemas/UserRole'
-        person:
-          oneOf:
-            - $ref: '#/components/schemas/ObjectId'
-            - type: 'null'
-          description: Link the account to a People profile (ADR-079).
-
     UpdateUserRequest:
       type: object
       additionalProperties: false
       minProperties: 1
-      description: At least one field. Email and password are changed by the user themselves.
+      description: |
+        At least one field. Roles change through `/role`, activation through
+        `/deactivate` and `/reactivate` (ADR-080).
       properties:
         name:
           type: string
           minLength: 2
           maxLength: 120
-        roles:
-          type: array
-          minItems: 1
-          items:
-            $ref: '#/components/schemas/UserRole'
-        isActive:
-          type: boolean
         person:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'

@@ -9,6 +9,8 @@ const refreshTokenSchema = new Schema<IRefreshToken>(
     expiresAt: { type: Date, required: true },
     revokedAt: { type: Date, default: null },
     replacedBy: { type: Schema.Types.ObjectId, ref: 'RefreshToken', default: null },
+    // "Keep me signed in" (ADR-080), carried through every rotation.
+    persistent: { type: Boolean, default: false },
   },
   { timestamps: true, strict: 'throw' }
 );

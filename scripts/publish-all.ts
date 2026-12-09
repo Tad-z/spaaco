@@ -16,10 +16,11 @@
  * It is reversible — `POST .../unpublish` puts an item back — which is why
  * this has no emptiness guard of the kind the loader needs.
  *
- *   ADMIN_PASSWORD=… API_URL=https://spaaco.onrender.com \
+ *   ADMIN_PASSWORD=… ADMIN_TOTP_CODE=123456 API_URL=https://spaaco.onrender.com \
  *     npm run publish-all -- --confirm
  */
 import { ADMIN_COLLECTIONS } from '../src/constants/content-collections.js';
+import { adminLogin } from './admin-login.js';
 
 const API_URL = (process.env.API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 const USERNAME = process.env.ADMIN_USERNAME ?? 'admin';
@@ -48,28 +49,7 @@ async function login(): Promise<string> {
   if (PASSWORD === undefined || PASSWORD === '') {
     throw new Error('Set ADMIN_PASSWORD to the password for the admin account.');
   }
-
-  const response = await fetch(`${BASE}/admin/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: USERNAME, password: PASSWORD }),
-  });
-
-  if (!response.ok) {
-    // The login limiter allows five attempts per fifteen minutes, so say so
-    // rather than letting somebody retry their way into a lockout.
-    throw new Error(
-      `Login failed with ${String(response.status)}. Check ADMIN_PASSWORD; ` +
-        'there are five attempts per fifteen minutes.'
-    );
-  }
-
-  const body: unknown = await response.json();
-  const token = (body as { data?: { accessToken?: unknown } }).data?.accessToken;
-
-  if (typeof token !== 'string') throw new Error('Login response had no access token.');
-
-  return token;
+  return adminLogin(BASE, USERNAME, PASSWORD);
 }
 
 async function drafts(collection: string, token: string): Promise<readonly ListItem[]> {

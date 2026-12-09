@@ -1,8 +1,12 @@
 import jwt from 'jsonwebtoken';
 import { Types } from 'mongoose';
-import { TEST_ACCESS_SECRET } from './test-env.js';
+import request from 'supertest';
+import type { Express } from 'express';
+import { TEST_ACCESS_SECRET, TEST_ENV } from './test-env.js';
 import { User } from '../../src/models/index.js';
-import { hashPassword } from '../../src/services/auth.service.js';
+import { hashPassword } from '../../src/services/password.service.js';
+import { encryptSecret } from '../../src/helpers/crypto.helper.js';
+import { totpCode, totpStep } from '../../src/helpers/totp.helper.js';
 import type { IUser } from '../../src/interfaces/user.interface.js';
 
 /**
@@ -46,9 +50,10 @@ export const expiredToken = (): string =>
 /**
  * Creates a real admin user and returns a real token for it.
  *
- * Two-factor is enabled by default, because `requireAuth` refuses any admin
- * route without it — a helper that left it off would make every test look like
- * a 403 bug.
+ * Two-step verification is enrolled by default, with `TEST_TOTP_SECRET`,
+ * because `requireAuth` refuses any account without it (ADR-080). The
+ * production rule is not weakened: the helper simply creates the state a real
+ * enrolment would leave, and `signIn` below answers the real second step.
  */
 export interface TestUserOptions {
   readonly roles?: string[];
@@ -60,9 +65,16 @@ export interface TestUserOptions {
   readonly password?: string;
   /** The People profile the account is linked to (ADR-079). */
   readonly person?: Types.ObjectId | null;
+  /** False for an account that has not set up two-step verification yet. */
+  readonly twoFactor?: boolean;
 }
 
 export const TEST_PASSWORD = 'a-correct-horse-battery-staple';
+
+/** The authenticator secret every enrolled test user shares (base32). */
+export const TEST_TOTP_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+
+const ENCRYPTION_KEY = TEST_ENV.ENCRYPTION_KEY ?? '';
 
 export async function createTestUser(
   options: TestUserOptions = {}
@@ -75,6 +87,9 @@ export async function createTestUser(
     roles: options.roles ?? ['super_admin'],
     isActive: options.isActive ?? true,
     person: options.person ?? null,
+    twoFactorEnabled: options.twoFactor ?? true,
+    totpSecret:
+      options.twoFactor === false ? null : encryptSecret(TEST_TOTP_SECRET, ENCRYPTION_KEY),
   });
 
   const user = created.toObject<IUser>();
@@ -92,4 +107,54 @@ export async function createTestUser(
 export async function previewToken(): Promise<string> {
   const { token } = await createTestUser({ roles: ['comms_editor'] });
   return token;
+}
+
+/**
+ * A code the server will accept for this user now: one step either side of
+ * the clock is valid, and a step at or before the last one used is refused as
+ * a replay, so this picks the earliest unused step in the window. That allows
+ * three sign-ins per user per 30 seconds, which is plenty for a test.
+ */
+export async function nextCode(userId: Types.ObjectId, secret = TEST_TOTP_SECRET): Promise<string> {
+  const stored = await User.findById(userId).select('+totpLastStep').lean();
+  const last = stored?.totpLastStep ?? 0;
+  const now = totpStep(Date.now());
+
+  for (const step of [now - 1, now, now + 1]) {
+    if (step > last) return totpCode(secret, step);
+  }
+  throw new Error('no unused TOTP step left in the window; wait 30 seconds');
+}
+
+export interface SignInOptions {
+  readonly username?: string;
+  readonly email?: string;
+  readonly password?: string;
+  readonly keepSignedIn?: boolean;
+  readonly trustDevice?: boolean;
+}
+
+/** Both steps of a real sign-in, returning the final response (with cookies). */
+export async function signIn(app: Express, options: SignInOptions): Promise<request.Response> {
+  const first = await request(app)
+    .post('/api/v1/admin/auth/login')
+    .send({
+      ...(options.email !== undefined ? { email: options.email } : { username: options.username }),
+      password: options.password ?? TEST_PASSWORD,
+      ...(options.keepSignedIn !== undefined ? { keepSignedIn: options.keepSignedIn } : {}),
+    });
+  if (first.status !== 200 || typeof first.body.data?.challengeToken !== 'string') return first;
+
+  const query =
+    options.email !== undefined ? { email: options.email } : { username: options.username };
+  const user = await User.findOne(query).lean();
+  if (!user) return first;
+
+  return request(app)
+    .post('/api/v1/admin/auth/login/verify')
+    .send({
+      challengeToken: first.body.data.challengeToken,
+      code: await nextCode(user._id),
+      ...(options.trustDevice !== undefined ? { trustDevice: options.trustDevice } : {}),
+    });
 }

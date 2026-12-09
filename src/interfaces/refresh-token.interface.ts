@@ -14,6 +14,7 @@ export interface IRefreshToken {
   expiresAt: Date;
   revokedAt?: Date | null;
   replacedBy?: Types.ObjectId | null;
+  persistent?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

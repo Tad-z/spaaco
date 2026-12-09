@@ -19,7 +19,31 @@ const userSchema = new Schema<IUser>(
     // sets, not the credential, and two roles may legitimately share an inbox.
     email: { type: String, default: null, trim: true, lowercase: true, maxlength: 254 },
     // select: false, so a stray query cannot pull the hash into a payload.
-    passwordHash: { type: String, required: true, select: false },
+    // Null while an invitation is pending (ADR-080).
+    passwordHash: { type: String, default: null, select: false },
+    // The last five hashes, newest first, so a reset cannot reuse one.
+    passwordHistory: { type: [String], default: [], select: false },
+    invitePending: { type: Boolean, default: false },
+    // Two-step verification (ADR-080). Secrets are AES-GCM encrypted with
+    // ENCRYPTION_KEY; backup codes are keyed hashes, each usable once.
+    twoFactorEnabled: { type: Boolean, default: false },
+    totpSecret: { type: String, default: null, select: false },
+    totpPendingSecret: { type: String, default: null, select: false },
+    totpLastStep: { type: Number, default: 0, select: false },
+    backupCodes: {
+      type: [
+        {
+          _id: false,
+          hash: { type: String, required: true },
+          usedAt: { type: Date, default: null },
+        },
+      ],
+      default: [],
+      select: false,
+    },
+    // A trusted-device cookie issued before this is refused.
+    devicesRevokedAt: { type: Date, default: null },
+    deactivatedAt: { type: Date, default: null },
     roles: {
       // Built-in or custom role keys (ADR-079); the service checks a custom
       // key exists, since a schema cannot see the roles collection.
@@ -46,7 +70,16 @@ const userSchema = new Schema<IUser>(
 userSchema.set('toJSON', {
   versionKey: false,
   transform: (_doc, ret) => {
-    const { _id, __v, passwordHash, ...rest } = ret;
+    const {
+      _id,
+      __v,
+      passwordHash,
+      passwordHistory,
+      totpSecret,
+      totpPendingSecret,
+      backupCodes,
+      ...rest
+    } = ret;
     return { ...rest, id: _id.toHexString() };
   },
 });

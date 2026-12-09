@@ -7,7 +7,7 @@ import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
 import { ensureRoleAccounts } from '../../../src/services/bootstrap.service.js';
 import { User } from '../../../src/models/index.js';
-import { verifyPassword } from '../../../src/services/auth.service.js';
+import { verifyPassword } from '../../../src/services/password.service.js';
 
 /**
  * The four role accounts, and the profile each holder can edit.
@@ -82,7 +82,7 @@ describe('creating the role accounts', () => {
     expect(await User.findOne({ username: 'hr' }).lean()).toBeNull();
   });
 
-  it('creates an account that can actually sign in', async () => {
+  it('creates an account that signs in by setting up two-step verification', async () => {
     await ensureRoleAccounts(PASSWORDS);
 
     const res = await request(app)
@@ -90,7 +90,8 @@ describe('creating the role accounts', () => {
       .send({ username: 'editor', password: PASSWORDS.EDITOR_PASSWORD });
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(res.body.data.user.roles).toEqual(['comms_editor']);
+    expect(res.body.data.step).toBe('two_factor_setup');
+    expect(res.body.data.setup.otpauthUrl).toMatch(/^otpauth:\/\/totp\//);
   });
 });
 
@@ -172,6 +173,6 @@ describe('editing your own profile', () => {
 
 /** Local helper, so the test does not import the whole auth surface. */
 async function hashOf(plain: string): Promise<string> {
-  const { hashPassword } = await import('../../../src/services/auth.service.js');
+  const { hashPassword } = await import('../../../src/services/password.service.js');
   return hashPassword(plain);
 }

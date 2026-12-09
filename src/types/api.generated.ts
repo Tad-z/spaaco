@@ -520,18 +520,148 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sign in
-         * @description Returns a short-lived access token in the body and sets a rotating
-         *     refresh token as an httpOnly cookie.
+         * Sign in, step one (password)
+         * @description Checks the password (by `email` or by `username`) and answers with the
+         *     second step (ADR-080): `two_factor` asks for a code from the
+         *     authenticator, `two_factor_setup` (an account that has not enrolled
+         *     yet) carries the new secret and its `otpauth://` URL for a QR code.
+         *     Either way, send the `challengeToken` to `POST /auth/login/verify`
+         *     within ten minutes. No session exists until then.
          *
-         *     Accounts with 2FA enabled must send `totp`; without it the response is a
-         *     401 whose `details` carry `TOTP_REQUIRED`, which is the signal to prompt
-         *     for a code rather than to treat the password as wrong.
+         *     On a device trusted within the last 30 days (the `spa_device` cookie
+         *     from an earlier verify) the second step is skipped and the response is
+         *     a session, the same shape `/auth/refresh` returns.
+         *
+         *     `keepSignedIn` makes the session last 30 days; without it the refresh
+         *     cookie lasts 12 hours and ends with the browser session.
          *
          *     Rate limited to 5 attempts per 15 minutes per IP and email, and the
-         *     account locks after 10 consecutive failures.
+         *     account locks after 10 consecutive failures. A deactivated account is
+         *     a 403 once the password is right.
          */
         post: operations["adminLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/login/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in, step two (code)
+         * @description Completes a sign-in with a 6-digit authenticator `code` or one of the
+         *     ten `backupCode`s (each works once). For a `two_factor_setup`
+         *     challenge the code must come from the new secret: it turns two-step
+         *     verification on and the response carries the ten backup codes, shown
+         *     once and stored only hashed.
+         *
+         *     A code is accepted once: the same code cannot be replayed, even inside
+         *     its 30-second window. Five wrong codes burn the challenge, and the
+         *     user starts again from the password.
+         *
+         *     `trustDevice` sets the `spa_device` cookie, signed and httpOnly, so
+         *     this browser skips the code for 30 days. A password change, a reset,
+         *     re-enrolment or a deactivation ends every trusted device. Sets the
+         *     refresh cookie like `/auth/refresh`.
+         */
+        post: operations["adminLoginVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose a password from an invitation link
+         * @description Redeems the token from the invitation email (single use, 7 days) and
+         *     sets the account's first password, at least 12 characters. The user
+         *     then signs in and sets up two-step verification. An expired, used or
+         *     unknown token is a 400 naming `token`.
+         */
+        post: operations["acceptInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/password/forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email a password reset link
+         * @description Sends a 30-minute, single-use reset link to the account with this
+         *     email, if there is one and it is active. Always 202, so the form
+         *     cannot be used to learn who has an account. Rate limited like sign-in.
+         */
+        post: operations["forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose a new password from a reset link
+         * @description Redeems a reset token (single use, 30 minutes). The password must be
+         *     at least 12 characters and not one of the last five; a reuse is a 400
+         *     naming `password`. Every session and trusted device is ended.
+         */
+        post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/links/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Who an invitation or reset link is for
+         * @description For the "Choose a new password, for comms@..." screen. Does not use the
+         *     token up. An expired, used or unknown token is a 400 naming `token`,
+         *     so the page can say the link no longer works before anyone types.
+         */
+        post: operations["checkAccountLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -633,6 +763,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/auth/two-factor/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start moving two-step verification to a new authenticator
+         * @description For "My account": needs the current password. Returns a new secret
+         *     and its `otpauth://` URL; nothing changes until
+         *     `POST /auth/two-factor/enable` confirms a code from it.
+         */
+        post: operations["setupTwoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/two-factor/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the new authenticator
+         * @description Checks a code from the pending secret, switches to it, replaces the
+         *     backup codes (returned once) and ends every trusted device. 409 when
+         *     no setup is pending.
+         */
+        post: operations["enableTwoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/two-factor/backup-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace your backup codes
+         * @description Needs the current password. The old codes stop working; the ten new
+         *     ones are returned once and stored only hashed.
+         */
+        post: operations["regenerateBackupCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -647,8 +842,11 @@ export interface paths {
         get: operations["listAdminUsers"];
         put?: never;
         /**
-         * Create an admin user
-         * @description Requires `users_roles_settings`.
+         * Invite a user
+         * @description Requires `users_roles_settings`. Creates the account as `invited`
+         *     and emails a link to choose a password (single use, 7 days). The
+         *     username is taken from the email unless given. An email already on an
+         *     account is a 409. Audited as `user.invite`.
          */
         post: operations["createAdminUser"];
         delete?: never;
@@ -664,18 +862,156 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * One user
+         * @description Requires `users_roles_settings`. `unpublishedItems` counts the content
+         *     items they created that are not live, which deactivation can move.
+         */
+        get: operations["getAdminUser"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /**
-         * Update an admin user
-         * @description Requires `users_roles_settings`. Used to change roles or deactivate an account.
-         *     Deactivating revokes every refresh token the user holds.
+         * Rename a user or change their profile link
+         * @description Requires `users_roles_settings`. Roles change through
+         *     `POST /users/{id}/role`, with a note; activation through
+         *     `/deactivate` and `/reactivate` (ADR-080).
          */
         patch: operations["updateAdminUser"];
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the invitation again
+         * @description A new 7-day link; earlier ones stop working. Only for an account still
+         *     `invited` (409 otherwise). Audited as `user.invite`.
+         */
+        post: operations["resendInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change a user role, with a note
+         * @description Replaces the user's roles with `role`. The note is saved in the audit
+         *     entry (`user.role.change`, with the old and new roles), which the
+         *     activity list shows. Removing the last active `super_admin` is a 409.
+         */
+        post: operations["changeUserRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email the user a password reset link
+         * @description The same 30-minute link as "Forgot password", sent to the user's
+         *     email. 409 when they have no email or are not active. Audited as
+         *     `user.password_reset.send`.
+         */
+        post: operations["sendUserPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deactivate a user
+         * @description They can no longer sign in, every session and trusted device ends at
+         *     once, and they can be reactivated later. With `reassignTo`, the
+         *     content items they created that are not live are moved to that
+         *     active user; published work stays credited to them. Deactivating the
+         *     last active `super_admin`, or yourself, is a 409. Audited as
+         *     `user.deactivate`.
+         */
+        post: operations["deactivateUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reactivate a user
+         * @description They can sign in again with their existing password and authenticator.
+         *     Audited as `user.reactivate`.
+         */
+        post: operations["reactivateUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A user's recent activity
+         * @description The audit log entries this user performed, newest first: publishing,
+         *     uploads, deletes, sign-ins and every security event.
+         */
+        get: operations["listUserActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/audit-logs": {
@@ -5189,14 +5525,134 @@ export interface components {
              *     count as this user's own.
              */
             person: components["schemas"]["ObjectId"] | null;
+            /**
+             * @description `invited` until the invitation is accepted; `deactivated` when
+             *     `isActive` is false.
+             * @enum {string}
+             */
+            status: "invited" | "active" | "deactivated";
+            twoFactorEnabled: boolean;
             isActive: boolean;
             /** Format: date-time */
             lastLoginAt: string | null;
         };
-        LoginRequest: {
-            /** @description The role name: `admin`, `editor`, `hr` or `business_dev`. */
+        /** @description An `AdminUser` plus what the user page needs. */
+        AdminUserDetail: {
+            id: components["schemas"]["ObjectId"];
             username: string;
+            name: string;
+            email: string | null;
+            roles: components["schemas"]["UserRole"][];
+            permissions: components["schemas"]["Permission"][];
+            person: components["schemas"]["ObjectId"] | null;
+            /** @enum {string} */
+            status: "invited" | "active" | "deactivated";
+            twoFactorEnabled: boolean;
+            isActive: boolean;
+            /** Format: date-time */
+            lastLoginAt: string | null;
+            /** @description Content items they created that are not live. */
+            unpublishedItems: number;
+        };
+        /** @description Exactly one of `email` and `username` (ADR-080). */
+        LoginRequest: {
+            /**
+             * Format: email
+             * @description The firm email, which invited accounts sign in with.
+             */
+            email?: string;
+            /** @description The username, which the ADR-043 role accounts sign in with. */
+            username?: string;
             password: string;
+            /**
+             * @description A 30-day session instead of a 12-hour one.
+             * @default false
+             */
+            keepSignedIn: boolean;
+        };
+        LoginChallenge: {
+            /** @enum {string} */
+            step: "two_factor" | "two_factor_setup";
+            /** @description Single use, for `POST /auth/login/verify`. */
+            challengeToken: string;
+            /** @description Seconds the challenge stays valid. */
+            expiresIn: number;
+            /** @description The new secret, for `two_factor_setup` only. */
+            setup: components["schemas"]["TwoFactorSetup"] | null;
+        };
+        TwoFactorSetup: {
+            /** @description Base32, for "Can't scan it? Enter this key instead". */
+            secret: string;
+            /** @description Encode this as the QR code. */
+            otpauthUrl: string;
+        };
+        /** @description Exactly one of `code` and `backupCode`. */
+        LoginVerifyRequest: {
+            challengeToken: string;
+            code?: string;
+            backupCode?: string;
+            /** @default false */
+            trustDevice: boolean;
+        };
+        LoginVerifyResult: {
+            accessToken: string;
+            expiresIn: number;
+            user: components["schemas"]["AdminUser"];
+            /**
+             * @description The ten backup codes, after first-time setup only; null otherwise.
+             *     Shown once.
+             */
+            backupCodes: string[] | null;
+        };
+        TokenPasswordRequest: {
+            token: string;
+            password: string;
+        };
+        ForgotPasswordRequest: {
+            /** Format: email */
+            email: string;
+        };
+        LinkCheckRequest: {
+            token: string;
+        };
+        AccountLink: {
+            /** @enum {string} */
+            purpose: "invite" | "password_reset";
+            email: string | null;
+            name: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        PasswordConfirmRequest: {
+            password: string;
+        };
+        TwoFactorEnableRequest: {
+            code: string;
+        };
+        BackupCodes: {
+            backupCodes: string[];
+        };
+        InviteUserRequest: {
+            /** Format: email */
+            email: string;
+            name: string;
+            /** @description Optional; taken from the email when absent. */
+            username?: string;
+            roles: components["schemas"]["UserRole"][];
+            person?: components["schemas"]["ObjectId"] | null;
+        };
+        RoleChangeRequest: {
+            role: components["schemas"]["UserRole"];
+            /** @description Why; saved in the activity log. */
+            note?: string | null;
+        };
+        DeactivateRequest: {
+            /** @description An active user to move their unpublished work to. */
+            reassignTo?: components["schemas"]["ObjectId"] | null;
+        };
+        DeactivateResult: {
+            user: components["schemas"]["AdminUser"];
+            reassigned: number;
         };
         /**
          * @description Your own display name and notification address. Nothing else about an
@@ -5227,28 +5683,11 @@ export interface components {
             newPassword: string;
         };
         /**
-         * @description The four role accounts are created at first boot from the environment
-         *     (ADR-043); this exists for the rarer case of an extra account.
+         * @description At least one field. Roles change through `/role`, activation through
+         *     `/deactivate` and `/reactivate` (ADR-080).
          */
-        CreateUserRequest: {
-            /** @description The login identifier. Lowercase, no spaces. */
-            username: string;
-            name: string;
-            /**
-             * Format: email
-             * @description Optional. Where this account's notifications go.
-             */
-            email?: string | null;
-            password: string;
-            roles: components["schemas"]["UserRole"][];
-            /** @description Link the account to a People profile (ADR-079). */
-            person?: components["schemas"]["ObjectId"] | null;
-        };
-        /** @description At least one field. Email and password are changed by the user themselves. */
         UpdateUserRequest: {
             name?: string;
-            roles?: components["schemas"]["UserRole"][];
-            isActive?: boolean;
             /** @description Link the account to a People profile (ADR-079). */
             person?: components["schemas"]["ObjectId"] | null;
         };
@@ -7813,11 +8252,60 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "username": "editor",
-                 *       "password": "a-correct-horse-battery-staple"
+                 *       "email": "ada@spaajibade.com",
+                 *       "password": "a-correct-horse-battery-staple",
+                 *       "keepSignedIn": true
                  *     }
                  */
                 "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description The second step, or a session on a trusted device. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "step": "two_factor",
+                     *         "challengeToken": "Q2hhbGxlbmdlLXRva2VuLWV4YW1wbGUtMzItYnl0ZXM",
+                     *         "expiresIn": 600,
+                     *         "setup": null
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["LoginChallenge"] | components["schemas"]["LoginResult"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminLoginVerify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "challengeToken": "Q2hhbGxlbmdlLXRva2VuLWV4YW1wbGUtMzItYnl0ZXM",
+                 *       "code": "492039",
+                 *       "trustDevice": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["LoginVerifyRequest"];
             };
         };
         responses: {
@@ -7834,9 +8322,9 @@ export interface operations {
                      *         "expiresIn": 900,
                      *         "user": {
                      *           "id": "665f1a2b3c4d5e6f70819293",
-                     *           "username": "editor",
+                     *           "username": "ada",
                      *           "name": "Ada Nwosu",
-                     *           "email": "editor@spaajibade.com",
+                     *           "email": "ada@spaajibade.com",
                      *           "roles": [
                      *             "comms_editor"
                      *           ],
@@ -7851,19 +8339,158 @@ export interface operations {
                      *             "media_library"
                      *           ],
                      *           "person": null,
+                     *           "status": "active",
+                     *           "twoFactorEnabled": true,
                      *           "isActive": true,
-                     *           "lastLoginAt": "2026-09-23T09:12:00.000Z"
-                     *         }
+                     *           "lastLoginAt": "2026-12-08T08:02:00.000Z"
+                     *         },
+                     *         "backupCodes": null
                      *       }
                      *     }
                      */
                     "application/json": {
-                        data: components["schemas"]["LoginResult"];
+                        data: components["schemas"]["LoginVerifyResult"];
                     };
                 };
             };
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    acceptInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "token": "aW52aXRlLXRva2VuLWV4YW1wbGUtMzItYnl0ZXMtbG9uZw",
+                 *       "password": "a-short-sentence-works-well"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TokenPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Password set; the account is active. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    forgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "email": "comms@spaajibade.com"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Sent, if the address belongs to an active account. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "token": "cmVzZXQtdG9rZW4tZXhhbXBsZS0zMi1ieXRlcy1sb25n",
+                 *       "password": "a-new-sentence-for-december"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TokenPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Password changed; signed out everywhere. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    checkAccountLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "token": "cmVzZXQtdG9rZW4tZXhhbXBsZS0zMi1ieXRlcy1sb25n"
+                 *     }
+                 */
+                "application/json": components["schemas"]["LinkCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description The link is valid. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "purpose": "password_reset",
+                     *         "email": "comms@spaajibade.com",
+                     *         "name": "Ada Nwosu",
+                     *         "expiresAt": "2026-12-09T10:30:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["AccountLink"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
@@ -7907,6 +8534,8 @@ export interface operations {
                      *             "media_library"
                      *           ],
                      *           "person": null,
+                     *           "status": "active",
+                     *           "twoFactorEnabled": true,
                      *           "isActive": true,
                      *           "lastLoginAt": "2026-09-23T09:12:00.000Z"
                      *         }
@@ -7979,6 +8608,8 @@ export interface operations {
                      *           "media_library"
                      *         ],
                      *         "person": null,
+                     *         "status": "active",
+                     *         "twoFactorEnabled": true,
                      *         "isActive": true,
                      *         "lastLoginAt": "2026-09-23T09:12:00.000Z"
                      *       }
@@ -8032,6 +8663,8 @@ export interface operations {
                      *           "bookings_messages"
                      *         ],
                      *         "person": null,
+                     *         "status": "active",
+                     *         "twoFactorEnabled": true,
                      *         "isActive": true,
                      *         "lastLoginAt": "2026-09-23T09:12:00.000Z"
                      *       }
@@ -8072,6 +8705,153 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    setupTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "password": "a-correct-horse-battery-staple"
+                 *     }
+                 */
+                "application/json": components["schemas"]["PasswordConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description A pending secret. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "secret": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+                     *         "otpauthUrl": "otpauth://totp/SPA%20Ajibade%20Admin%3Aada%40spaajibade.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=SPA+Ajibade+Admin&algorithm=SHA1&digits=6&period=30"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["TwoFactorSetup"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    enableTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "code": "492039"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TwoFactorEnableRequest"];
+            };
+        };
+        responses: {
+            /** @description The new backup codes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "backupCodes": [
+                     *           "7KQ2-9XWD",
+                     *           "M4TR-2PLA",
+                     *           "Q8NV-55HC",
+                     *           "ZB3E-K7RM",
+                     *           "6WJD-Y1PQ",
+                     *           "HX9C-3TNE",
+                     *           "A2B3-C4D5",
+                     *           "E6F7-G2H3",
+                     *           "J4K5-L6M7",
+                     *           "N2P3-Q4R5"
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["BackupCodes"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    regenerateBackupCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "password": "a-correct-horse-battery-staple"
+                 *     }
+                 */
+                "application/json": components["schemas"]["PasswordConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description The new backup codes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "backupCodes": [
+                     *           "7KQ2-9XWD",
+                     *           "M4TR-2PLA",
+                     *           "Q8NV-55HC",
+                     *           "ZB3E-K7RM",
+                     *           "6WJD-Y1PQ",
+                     *           "HX9C-3TNE",
+                     *           "A2B3-C4D5",
+                     *           "E6F7-G2H3",
+                     *           "J4K5-L6M7",
+                     *           "N2P3-Q4R5"
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["BackupCodes"];
+                    };
+                };
             };
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
@@ -8120,6 +8900,8 @@ export interface operations {
                      *             "media_library"
                      *           ],
                      *           "person": null,
+                     *           "status": "active",
+                     *           "twoFactorEnabled": true,
                      *           "isActive": true,
                      *           "lastLoginAt": "2026-09-23T09:12:00.000Z"
                      *         }
@@ -8155,21 +8937,19 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "username": "editor",
-                 *       "name": "Ada Nwosu",
-                 *       "email": "editor@spaajibade.com",
-                 *       "password": "a-correct-horse-battery-staple",
+                 *       "email": "new.associate@spaajibade.com",
+                 *       "name": "New Associate",
                  *       "roles": [
-                 *         "comms_editor"
+                 *         "author"
                  *       ],
-                 *       "person": null
+                 *       "person": "665f1a2b3c4d5e6f70819299"
                  *     }
                  */
-                "application/json": components["schemas"]["CreateUserRequest"];
+                "application/json": components["schemas"]["InviteUserRequest"];
             };
         };
         responses: {
-            /** @description The created user. */
+            /** @description The invited user. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -8178,24 +8958,21 @@ export interface operations {
                     /**
                      * @example {
                      *       "data": {
-                     *         "id": "665f1a2b3c4d5e6f70819293",
-                     *         "username": "editor",
-                     *         "name": "Ada Nwosu",
-                     *         "email": "editor@spaajibade.com",
+                     *         "id": "665f1a2b3c4d5e6f70819294",
+                     *         "username": "new.associate",
+                     *         "name": "New Associate",
+                     *         "email": "new.associate@spaajibade.com",
                      *         "roles": [
-                     *           "comms_editor"
+                     *           "author"
                      *         ],
                      *         "permissions": [
-                     *           "edit_pages",
-                     *           "publish_pages",
                      *           "write_insights",
-                     *           "approve_insights",
                      *           "edit_own_profile",
-                     *           "edit_any_profile",
-                     *           "careers",
                      *           "media_library"
                      *         ],
-                     *         "person": null,
+                     *         "person": "665f1a2b3c4d5e6f70819299",
+                     *         "status": "invited",
+                     *         "twoFactorEnabled": false,
                      *         "isActive": true,
                      *         "lastLoginAt": null
                      *       }
@@ -8213,6 +8990,65 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    getAdminUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "665f1a2b3c4d5e6f70819293",
+                     *         "username": "ada",
+                     *         "name": "Ada Nwosu",
+                     *         "email": "ada@spaajibade.com",
+                     *         "roles": [
+                     *           "comms_editor"
+                     *         ],
+                     *         "permissions": [
+                     *           "edit_pages",
+                     *           "publish_pages",
+                     *           "write_insights",
+                     *           "approve_insights",
+                     *           "edit_own_profile",
+                     *           "edit_any_profile",
+                     *           "careers",
+                     *           "media_library"
+                     *         ],
+                     *         "person": null,
+                     *         "status": "active",
+                     *         "twoFactorEnabled": true,
+                     *         "isActive": true,
+                     *         "lastLoginAt": "2026-12-08T08:02:00.000Z",
+                     *         "unpublishedItems": 3
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["AdminUserDetail"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     updateAdminUser: {
         parameters: {
             query?: never;
@@ -8227,11 +9063,7 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "roles": [
-                 *         "comms_editor"
-                 *       ],
-                 *       "person": null,
-                 *       "isActive": false
+                 *       "person": "665f1a2b3c4d5e6f70819299"
                  *     }
                  */
                 "application/json": components["schemas"]["UpdateUserRequest"];
@@ -8248,9 +9080,9 @@ export interface operations {
                      * @example {
                      *       "data": {
                      *         "id": "665f1a2b3c4d5e6f70819293",
-                     *         "username": "editor",
+                     *         "username": "ada",
                      *         "name": "Ada Nwosu",
-                     *         "email": "editor@spaajibade.com",
+                     *         "email": "ada@spaajibade.com",
                      *         "roles": [
                      *           "comms_editor"
                      *         ],
@@ -8265,8 +9097,10 @@ export interface operations {
                      *           "media_library"
                      *         ],
                      *         "person": null,
-                     *         "isActive": false,
-                     *         "lastLoginAt": "2026-09-23T09:12:00.000Z"
+                     *         "status": "active",
+                     *         "twoFactorEnabled": true,
+                     *         "isActive": true,
+                     *         "lastLoginAt": "2026-12-08T08:02:00.000Z"
                      *       }
                      *     }
                      */
@@ -8280,6 +9114,321 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    resendInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    changeUserRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "role": "super_admin",
+                 *       "note": "Covering for the IT lead in December."
+                 *     }
+                 */
+                "application/json": components["schemas"]["RoleChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description The user with the new role. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "665f1a2b3c4d5e6f70819293",
+                     *         "username": "ada",
+                     *         "name": "Ada Nwosu",
+                     *         "email": "ada@spaajibade.com",
+                     *         "roles": [
+                     *           "comms_editor"
+                     *         ],
+                     *         "permissions": [
+                     *           "edit_pages",
+                     *           "publish_pages",
+                     *           "write_insights",
+                     *           "approve_insights",
+                     *           "edit_own_profile",
+                     *           "edit_any_profile",
+                     *           "careers",
+                     *           "media_library"
+                     *         ],
+                     *         "person": null,
+                     *         "status": "active",
+                     *         "twoFactorEnabled": true,
+                     *         "isActive": true,
+                     *         "lastLoginAt": "2026-12-08T08:02:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["AdminUser"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    sendUserPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deactivateUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "reassignTo": "665f1a2b3c4d5e6f70819293"
+                 *     }
+                 */
+                "application/json": components["schemas"]["DeactivateRequest"];
+            };
+        };
+        responses: {
+            /** @description The deactivated user and how many items moved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "user": {
+                     *           "id": "665f1a2b3c4d5e6f70819293",
+                     *           "username": "ada",
+                     *           "name": "Ada Nwosu",
+                     *           "email": "ada@spaajibade.com",
+                     *           "roles": [
+                     *             "comms_editor"
+                     *           ],
+                     *           "permissions": [
+                     *             "edit_pages",
+                     *             "publish_pages",
+                     *             "write_insights",
+                     *             "approve_insights",
+                     *             "edit_own_profile",
+                     *             "edit_any_profile",
+                     *             "careers",
+                     *             "media_library"
+                     *           ],
+                     *           "person": null,
+                     *           "status": "deactivated",
+                     *           "twoFactorEnabled": true,
+                     *           "isActive": false,
+                     *           "lastLoginAt": "2026-12-08T08:02:00.000Z"
+                     *         },
+                     *         "reassigned": 3
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["DeactivateResult"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    reactivateUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The reactivated user. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "665f1a2b3c4d5e6f70819293",
+                     *         "username": "ada",
+                     *         "name": "Ada Nwosu",
+                     *         "email": "ada@spaajibade.com",
+                     *         "roles": [
+                     *           "comms_editor"
+                     *         ],
+                     *         "permissions": [
+                     *           "edit_pages",
+                     *           "publish_pages",
+                     *           "write_insights",
+                     *           "approve_insights",
+                     *           "edit_own_profile",
+                     *           "edit_any_profile",
+                     *           "careers",
+                     *           "media_library"
+                     *         ],
+                     *         "person": null,
+                     *         "status": "active",
+                     *         "twoFactorEnabled": true,
+                     *         "isActive": true,
+                     *         "lastLoginAt": "2026-12-08T08:02:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["AdminUser"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listUserActivity: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of audit entries. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "665f1a2b3c4d5e6f70819293",
+                     *           "actor": {
+                     *             "id": "665f1a2b3c4d5e6f70819294",
+                     *             "username": "ada",
+                     *             "name": "Ada Nwosu"
+                     *           },
+                     *           "action": "pages.publish",
+                     *           "entity": "Page",
+                     *           "entityId": null,
+                     *           "meta": {
+                     *             "key": "home"
+                     *           },
+                     *           "at": "2026-12-08T09:40:00.000Z"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "page": 1,
+                     *         "pageSize": 20,
+                     *         "total": 1,
+                     *         "totalPages": 1
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["AuditLogEntry"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };
     };
