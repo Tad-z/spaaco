@@ -81,6 +81,11 @@ tags:
   - name: Admin newsletter
     description: The newsletter mailing list. Business development and administrators.
 
+  - name: Admin notifications
+    description: |
+      The admin bell, and each user's choice of which alerts reach them by bell and by email
+      (ADR-081). Every signed-in user has their own; any role may use these.
+
 paths:
   /api/v1/health:
     get:
@@ -7514,6 +7519,170 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/admin/notifications:
+    get:
+      tags: [Admin notifications]
+      operationId: listAdminNotifications
+      summary: The signed-in user's bell
+      description: |
+        The caller's own notifications, newest first, with the number still unread in
+        `meta.unreadCount` for the badge. Titles and bodies never carry a submitter's personal
+        data: they name the reference, the kind of item and the office, and `link` opens it in
+        the dashboard. Notifications are kept for 180 days.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unread
+          in: query
+          required: false
+          description: '`true` for unread notifications only.'
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of notifications, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Notification' }
+                  meta: { $ref: '#/components/schemas/NotificationListMeta' }
+              examples:
+                notifications:
+                  value:
+                    $ref: '../fixtures/responses/admin.notifications.list.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/notifications/{id}/read:
+    post:
+      tags: [Admin notifications]
+      operationId: readAdminNotification
+      summary: Mark one notification read
+      description: |
+        Idempotent: reading one already read keeps its first `readAt`. Another user's
+        notification is a 404.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The notification, now read.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Notification' }
+              examples:
+                read:
+                  value:
+                    $ref: '../fixtures/responses/admin.notifications.read.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/notifications/read-all:
+    post:
+      tags: [Admin notifications]
+      operationId: readAllAdminNotifications
+      summary: Mark every notification read
+      description: Marks all of the caller's unread notifications read and says how many changed.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: How many notifications were marked read.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [updated]
+                    properties:
+                      updated: { type: integer, minimum: 0 }
+              example:
+                data: { updated: 3 }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/me/notification-preferences:
+    get:
+      tags: [Admin notifications]
+      operationId: getNotificationPreferences
+      summary: My "Notify me about" choices
+      description: |
+        For each kind of alert, whether it reaches the caller in the bell and by email. Everything
+        is on until the user turns it off. Who is told about what in the first place is set in
+        Site settings (`notifications`); these choices only narrow it for one person.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/NotificationPreferences'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Admin notifications]
+      operationId: replaceNotificationPreferences
+      summary: Save my "Notify me about" choices
+      description: The whole set, every kind of alert. Applies at once; there is no draft.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationPreferences'
+      responses:
+        '200':
+          $ref: '#/components/responses/NotificationPreferences'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -7828,6 +7997,21 @@ components:
             versions:
               value:
                 $ref: '../fixtures/responses/admin.versions.list.json'
+    NotificationPreferences:
+      description: The caller's notification choices.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [data]
+            properties:
+              data:
+                $ref: '#/components/schemas/NotificationPreferences'
+          examples:
+            preferences:
+              value:
+                $ref: '../fixtures/responses/admin.notification-preferences.json'
     AdminSettings:
       description: Site settings in their editable shape.
       content:
@@ -11937,6 +12121,7 @@ components:
         - footerLinks
         - legalLinks
         - newsletter
+        - notifications
         - draftState
       properties:
         draftState: { $ref: '#/components/schemas/DraftState' }
@@ -11972,6 +12157,7 @@ components:
           description: The footer's Terms of Service and Privacy Policy links.
           items: { $ref: '#/components/schemas/Link' }
         newsletter: { $ref: '#/components/schemas/SiteNewsletter' }
+        notifications: { $ref: '#/components/schemas/SettingsNotifications' }
 
     SettingsWrite:
       type: object
@@ -12023,6 +12209,11 @@ components:
           description: The footer's Terms of Service and Privacy Policy links.
           items: { $ref: '#/components/schemas/Link' }
         newsletter: { $ref: '#/components/schemas/SiteNewsletter' }
+        notifications:
+          $ref: '#/components/schemas/SettingsNotifications'
+          description: |
+            Optional: leaving it out keeps the stored routing. Like every settings edit it is a
+            draft until published (ADR-075).
 
     SettingsPatch:
       type: object
@@ -12489,3 +12680,141 @@ components:
           properties:
             x: { type: number, minimum: 0, maximum: 1 }
             y: { type: number, minimum: 0, maximum: 1 }
+
+    NotificationType:
+      type: string
+      description: |
+        What a notification is about (ADR-081). `review_requested`, `comment_mention` and
+        `ai_unanswered` are defined now and raised once the features behind them exist.
+      enum:
+        - new_booking
+        - new_message
+        - new_application
+        - review_requested
+        - comment_mention
+        - ai_unanswered
+        - upload_failed
+    Notification:
+      type: object
+      additionalProperties: false
+      required: [id, type, title, body, link, readAt, createdAt]
+      description: One item in a user's bell.
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        type: { $ref: '#/components/schemas/NotificationType' }
+        title: { type: string }
+        body:
+          type: [string, 'null']
+          description: A second line, such as the office. Never a submitter's personal data.
+        link:
+          type: [string, 'null']
+          description: Where it opens in the dashboard, as a path (`/enquiries/{id}`).
+        readAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+    NotificationListMeta:
+      type: object
+      additionalProperties: false
+      required: [page, pageSize, total, totalPages, unreadCount]
+      properties:
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1 }
+        total: { type: integer, minimum: 0 }
+        totalPages: { type: integer, minimum: 0 }
+        unreadCount:
+          type: integer
+          minimum: 0
+          description: Every unread notification the user has, whatever the filter or page.
+    NotificationChannelChoice:
+      type: object
+      additionalProperties: false
+      required: [bell, email]
+      properties:
+        bell: { type: boolean }
+        email: { type: boolean }
+    NotificationPreferences:
+      type: object
+      additionalProperties: false
+      description: One bell-and-email choice per kind of alert.
+      required:
+        - new_booking
+        - new_message
+        - new_application
+        - review_requested
+        - comment_mention
+        - ai_unanswered
+        - upload_failed
+      properties:
+        new_booking: { $ref: '#/components/schemas/NotificationChannelChoice' }
+        new_message: { $ref: '#/components/schemas/NotificationChannelChoice' }
+        new_application: { $ref: '#/components/schemas/NotificationChannelChoice' }
+        review_requested: { $ref: '#/components/schemas/NotificationChannelChoice' }
+        comment_mention: { $ref: '#/components/schemas/NotificationChannelChoice' }
+        ai_unanswered: { $ref: '#/components/schemas/NotificationChannelChoice' }
+        upload_failed: { $ref: '#/components/schemas/NotificationChannelChoice' }
+    NotificationRoute:
+      type: object
+      additionalProperties: false
+      required: [users, emails, channels]
+      description: |
+        Who is told, and how. `users` are admin accounts (they get the bell and, if they have an
+        address, email); `emails` are extra inboxes such as an office's, which get email only.
+        `sms` is accepted and stored, but nothing is sent by SMS yet.
+      properties:
+        users:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/ObjectId' }
+        emails:
+          type: array
+          maxItems: 20
+          items: { type: string, format: email, maxLength: 254 }
+        channels:
+          type: object
+          additionalProperties: false
+          required: [email, bell, sms]
+          properties:
+            email: { type: boolean }
+            bell: { type: boolean }
+            sms: { type: boolean }
+    OfficeNotificationRoute:
+      type: object
+      additionalProperties: false
+      required: [office, users, emails, channels]
+      description: Who hears about new bookings for one office.
+      properties:
+        office: { $ref: '#/components/schemas/ObjectId' }
+        users:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/ObjectId' }
+        emails:
+          type: array
+          maxItems: 20
+          items: { type: string, format: email, maxLength: 254 }
+        channels:
+          type: object
+          additionalProperties: false
+          required: [email, bell, sms]
+          properties:
+            email: { type: boolean }
+            bell: { type: boolean }
+            sms: { type: boolean }
+    SettingsNotifications:
+      type: object
+      additionalProperties: false
+      required: [bookingsByOffice, messages, reviews, unansweredAi]
+      description: |
+        Site settings → Notifications (ADR-081). A booking for an office with no entry here, and
+        a message when `messages` names nobody, go to the Intake accounts instead, so nothing is
+        missed while this is being filled in. Job applications always go to HR.
+      properties:
+        bookingsByOffice:
+          type: array
+          maxItems: 20
+          description: One entry per office; an office appears at most once.
+          items: { $ref: '#/components/schemas/OfficeNotificationRoute' }
+        messages: { $ref: '#/components/schemas/NotificationRoute' }
+        reviews:
+          $ref: '#/components/schemas/NotificationRoute'
+          description: Told as well as the chosen reviewer when a post waits for review.
+        unansweredAi: { $ref: '#/components/schemas/NotificationRoute' }

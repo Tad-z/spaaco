@@ -1,5 +1,6 @@
 import type { Types } from 'mongoose';
 import type { UserRole } from '../types/api.js';
+import type { INotificationPreferences } from './notification.interface.js';
 
 /**
  * An admin account.
@@ -34,6 +35,8 @@ export interface IUser {
   /** Reset on success; drives the lockout. */
   failedLoginCount: number;
   lockedUntil?: Date | null;
+  /** Bell and email per kind of alert; absent on accounts saved before ADR-081. */
+  notificationPreferences?: Partial<INotificationPreferences>;
   createdAt: Date;
   updatedAt: Date;
 }

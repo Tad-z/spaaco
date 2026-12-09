@@ -3830,6 +3830,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in user's bell
+         * @description The caller's own notifications, newest first, with the number still unread in
+         *     `meta.unreadCount` for the badge. Titles and bodies never carry a submitter's personal
+         *     data: they name the reference, the kind of item and the office, and `link` opens it in
+         *     the dashboard. Notifications are kept for 180 days.
+         */
+        get: operations["listAdminNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark one notification read
+         * @description Idempotent: reading one already read keeps its first `readAt`. Another user's
+         *     notification is a 404.
+         */
+        post: operations["readAdminNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark every notification read
+         * @description Marks all of the caller's unread notifications read and says how many changed.
+         */
+        post: operations["readAllAdminNotifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/me/notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My "Notify me about" choices
+         * @description For each kind of alert, whether it reaches the caller in the bell and by email. Everything
+         *     is on until the user turns it off. Who is told about what in the first place is set in
+         *     Site settings (`notifications`); these choices only narrow it for one person.
+         */
+        get: operations["getNotificationPreferences"];
+        /**
+         * Save my "Notify me about" choices
+         * @description The whole set, every kind of alert. Applies at once; there is no draft.
+         */
+        put: operations["replaceNotificationPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5854,6 +5944,7 @@ export interface components {
             /** @description The footer's Terms of Service and Privacy Policy links. */
             legalLinks: components["schemas"]["Link"][];
             newsletter: components["schemas"]["SiteNewsletter"];
+            notifications: components["schemas"]["SettingsNotifications"];
         };
         SettingsWrite: {
             firmName: string;
@@ -5877,6 +5968,11 @@ export interface components {
             /** @description The footer's Terms of Service and Privacy Policy links. */
             legalLinks: components["schemas"]["Link"][];
             newsletter: components["schemas"]["SiteNewsletter"];
+            /**
+             * @description Optional: leaving it out keeps the stored routing. Like every settings edit it is a
+             *     draft until published (ADR-075).
+             */
+            notifications?: components["schemas"]["SettingsNotifications"];
         };
         /**
          * @description Any subset of the settings sections. Each key given replaces that
@@ -6170,6 +6266,86 @@ export interface components {
                 y: number;
             };
         };
+        /**
+         * @description What a notification is about (ADR-081). `review_requested`, `comment_mention` and
+         *     `ai_unanswered` are defined now and raised once the features behind them exist.
+         * @enum {string}
+         */
+        NotificationType: "new_booking" | "new_message" | "new_application" | "review_requested" | "comment_mention" | "ai_unanswered" | "upload_failed";
+        /** @description One item in a user's bell. */
+        Notification: {
+            id: components["schemas"]["ObjectId"];
+            type: components["schemas"]["NotificationType"];
+            title: string;
+            /** @description A second line, such as the office. Never a submitter's personal data. */
+            body: string | null;
+            /** @description Where it opens in the dashboard, as a path (`/enquiries/{id}`). */
+            link: string | null;
+            /** Format: date-time */
+            readAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        NotificationListMeta: {
+            page: number;
+            pageSize: number;
+            total: number;
+            totalPages: number;
+            /** @description Every unread notification the user has, whatever the filter or page. */
+            unreadCount: number;
+        };
+        NotificationChannelChoice: {
+            bell: boolean;
+            email: boolean;
+        };
+        /** @description One bell-and-email choice per kind of alert. */
+        NotificationPreferences: {
+            new_booking: components["schemas"]["NotificationChannelChoice"];
+            new_message: components["schemas"]["NotificationChannelChoice"];
+            new_application: components["schemas"]["NotificationChannelChoice"];
+            review_requested: components["schemas"]["NotificationChannelChoice"];
+            comment_mention: components["schemas"]["NotificationChannelChoice"];
+            ai_unanswered: components["schemas"]["NotificationChannelChoice"];
+            upload_failed: components["schemas"]["NotificationChannelChoice"];
+        };
+        /**
+         * @description Who is told, and how. `users` are admin accounts (they get the bell and, if they have an
+         *     address, email); `emails` are extra inboxes such as an office's, which get email only.
+         *     `sms` is accepted and stored, but nothing is sent by SMS yet.
+         */
+        NotificationRoute: {
+            users: components["schemas"]["ObjectId"][];
+            emails: string[];
+            channels: {
+                email: boolean;
+                bell: boolean;
+                sms: boolean;
+            };
+        };
+        /** @description Who hears about new bookings for one office. */
+        OfficeNotificationRoute: {
+            office: components["schemas"]["ObjectId"];
+            users: components["schemas"]["ObjectId"][];
+            emails: string[];
+            channels: {
+                email: boolean;
+                bell: boolean;
+                sms: boolean;
+            };
+        };
+        /**
+         * @description Site settings → Notifications (ADR-081). A booking for an office with no entry here, and
+         *     a message when `messages` names nobody, go to the Intake accounts instead, so nothing is
+         *     missed while this is being filled in. Job applications always go to HR.
+         */
+        SettingsNotifications: {
+            /** @description One entry per office; an office appears at most once. */
+            bookingsByOffice: components["schemas"]["OfficeNotificationRoute"][];
+            messages: components["schemas"]["NotificationRoute"];
+            /** @description Told as well as the chosen reviewer when a post waits for review. */
+            reviews: components["schemas"]["NotificationRoute"];
+            unansweredAi: components["schemas"]["NotificationRoute"];
+        };
     };
     responses: {
         /** @description The request failed validation. */
@@ -6330,6 +6506,17 @@ export interface components {
                 "application/json": {
                     data: components["schemas"]["VersionSummary"][];
                     meta: components["schemas"]["PaginationMeta"];
+                };
+            };
+        };
+        /** @description The caller's notification choices. */
+        NotificationPreferences: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["NotificationPreferences"];
                 };
             };
         };
@@ -12918,6 +13105,139 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listAdminNotifications: {
+        parameters: {
+            query?: {
+                /** @description `true` for unread notifications only. */
+                unread?: boolean;
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of notifications, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Notification"][];
+                        meta: components["schemas"]["NotificationListMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    readAdminNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The notification, now read. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Notification"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    readAllAdminNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many notifications were marked read. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "updated": 3
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            updated: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["NotificationPreferences"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    replaceNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPreferences"];
+            };
+        };
+        responses: {
+            200: components["responses"]["NotificationPreferences"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
         };
     };

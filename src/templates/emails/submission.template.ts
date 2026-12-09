@@ -1,14 +1,10 @@
-import { config } from '../../config/env.js';
 import type { SentMail } from '../../interfaces/integrations/mailer.interface.js';
 
 /**
- * The two emails a submission produces.
- *
- * The rule that shapes both is in `.claude/rules/submissions.md`: the firm's
- * notification carries the reference, the form type and a link, and nothing
- * else. Inboxes are forwarded, synced to phones and searched by staff who were
- * never meant to see a particular matter, so the details stay behind the
- * dashboard login where access is controlled and logged.
+ * The acknowledgement a submission sends its submitter. The firm's copy is a
+ * notification now (`notification.template.ts`, ADR-081), and carries the
+ * reference, the form type and a link, and nothing else
+ * (`.claude/rules/submissions.md`).
  *
  * The acknowledgement goes to the person who wrote it, so their own first name
  * is theirs to receive — but it still quotes the reference rather than
@@ -23,41 +19,8 @@ const LABELS: Record<SubmissionKind, string> = {
   application: 'job application',
 };
 
-/** Where in the dashboard the record lives. */
-const SECTIONS: Record<SubmissionKind, string> = {
-  enquiry: 'enquiries',
-  message: 'messages',
-  application: 'applications',
-};
-
 const escapeHtml = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-/** The firm's copy: a reference and a link, never the submitter's words. */
-export function notificationEmail(kind: SubmissionKind, reference: string): Omit<SentMail, 'to'> {
-  const label = LABELS[kind];
-  const link = `${config.ADMIN_DASHBOARD_URL.replace(/\/$/, '')}/${SECTIONS[kind]}`;
-
-  const text = [
-    `A new ${label} has been received.`,
-    '',
-    `Reference: ${reference}`,
-    '',
-    `Open the dashboard to read it: ${link}`,
-    '',
-    'The details are deliberately not included in this email.',
-  ].join('\n');
-
-  return {
-    subject: `New ${label}: ${reference}`,
-    text,
-    html:
-      `<p>A new ${escapeHtml(label)} has been received.</p>` +
-      `<p><strong>Reference:</strong> ${escapeHtml(reference)}</p>` +
-      `<p><a href="${escapeHtml(link)}">Open the dashboard to read it</a></p>` +
-      `<p>The details are deliberately not included in this email.</p>`,
-  };
-}
 
 /** The submitter's copy: confirmation, their reference, and no restatement. */
 export function acknowledgementEmail(

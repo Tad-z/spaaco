@@ -135,6 +135,57 @@
     "newsletter": {
       "title": "Subscribe for legal insights",
       "note": "Your information is kept confidential"
+    },
+    "notifications": {
+      "bookingsByOffice": [
+        {
+          "office": "665f00000000000000000201",
+          "users": ["665f1a2b3c4d5e6f70819293"],
+          "emails": ["lagosoffice@spaajibade.com"],
+          "channels": {
+            "email": true,
+            "bell": true,
+            "sms": false
+          }
+        },
+        {
+          "office": "665f00000000000000000202",
+          "users": [],
+          "emails": ["abujaoffice@spaajibade.com"],
+          "channels": {
+            "email": true,
+            "bell": true,
+            "sms": false
+          }
+        }
+      ],
+      "messages": {
+        "users": ["665f1a2b3c4d5e6f70819293"],
+        "emails": ["lagosoffice@spaajibade.com"],
+        "channels": {
+          "email": true,
+          "bell": true,
+          "sms": false
+        }
+      },
+      "reviews": {
+        "users": [],
+        "emails": [],
+        "channels": {
+          "email": true,
+          "bell": true,
+          "sms": false
+        }
+      },
+      "unansweredAi": {
+        "users": [],
+        "emails": [],
+        "channels": {
+          "email": true,
+          "bell": false,
+          "sms": false
+        }
+      }
     }
   }
 }

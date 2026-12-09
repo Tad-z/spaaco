@@ -96,6 +96,12 @@ const MATRIX: Record<string, readonly UserRole[]> = {
   '/api/v1/admin/newsletter/subscribers': ['business_dev'],
   '/api/v1/admin/newsletter/subscribers/export': ['business_dev'],
   '/api/v1/admin/newsletter/subscribers/:id': ['business_dev'],
+
+  // Every user has their own bell and preferences (ADR-081).
+  '/api/v1/admin/notifications': USER_ROLES.values,
+  '/api/v1/admin/notifications/read-all': USER_ROLES.values,
+  '/api/v1/admin/notifications/:id/read': USER_ROLES.values,
+  '/api/v1/admin/me/notification-preferences': USER_ROLES.values,
 };
 
 /** Auth routes are about having a session, not a role; auth.test.ts covers them. */

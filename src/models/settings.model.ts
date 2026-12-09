@@ -2,6 +2,7 @@ import { Schema, model } from 'mongoose';
 import type { Model } from 'mongoose';
 import type { ISettings } from '../interfaces/settings.interface.js';
 import { linkSchema } from './schemas/common.schemas.js';
+import { settingsNotificationsSchema } from './schemas/notification.schemas.js';
 
 /** Exactly one document, keyed `site`. */
 const settingsSchema = new Schema<ISettings>(
@@ -44,6 +45,8 @@ const settingsSchema = new Schema<ISettings>(
       title: { type: String, required: true, trim: true, maxlength: 200 },
       note: { type: String, required: true, trim: true, maxlength: 300 },
     },
+    // Who hears about bookings, messages, reviews and AI questions (ADR-081).
+    notifications: { type: settingsNotificationsSchema, default: () => ({}) },
     revision: { type: Number, default: 0 },
   },
   { timestamps: true, strict: 'throw' }

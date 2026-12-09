@@ -24,6 +24,14 @@ export const PAGINATION = {
   defaultPage: 1,
 } as const;
 
+/** The admin bell (ADR-081). */
+export const NOTIFICATIONS = {
+  /** How long a notification is kept, read or not. */
+  ttlDays: 180,
+  /** The most people or inboxes one routing entry may name. */
+  maxRecipients: 20,
+} as const;
+
 export const SEARCH = {
   minQueryLength: 2,
   maxQueryLength: 100,

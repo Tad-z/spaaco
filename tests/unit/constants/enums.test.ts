@@ -6,6 +6,7 @@ import {
   LEGAL_PAGE_KEYS,
   LINK_KINDS,
   MEDIA_KINDS,
+  NOTIFICATION_TYPES,
   PAGE_KEYS,
   PERSON_ROLE_FILTERS,
   PERSON_ROLES,
@@ -42,6 +43,7 @@ const cases = [
   { name: 'PageKey', constant: PAGE_KEYS },
   { name: 'LegalPageKey', constant: LEGAL_PAGE_KEYS },
   { name: 'MediaKind', constant: MEDIA_KINDS },
+  { name: 'NotificationType', constant: NOTIFICATION_TYPES },
 ] as const;
 
 describe('enums match the contract', () => {

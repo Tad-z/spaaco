@@ -1,0 +1,23 @@
+{
+  "data": [
+    {
+      "id": "665f1a2b3c4d5e6f70819401",
+      "type": "new_booking",
+      "title": "New mandate enquiry ENQ-7KQ2MD",
+      "body": "Lagos office",
+      "link": "/enquiries/665f1a2b3c4d5e6f70819501",
+      "readAt": null,
+      "createdAt": "2026-12-08T09:14:00.000Z"
+    },
+    {
+      "id": "665f1a2b3c4d5e6f70819402",
+      "type": "new_message",
+      "title": "New message MSG-3TFH8W",
+      "body": null,
+      "link": "/messages/665f1a2b3c4d5e6f70819502",
+      "readAt": "2026-12-07T16:02:00.000Z",
+      "createdAt": "2026-12-07T15:40:00.000Z"
+    }
+  ],
+  "meta": { "page": 1, "pageSize": 9, "total": 2, "totalPages": 1, "unreadCount": 1 }
+}

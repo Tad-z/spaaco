@@ -152,6 +152,16 @@ export type NewsletterUnsubscribeRequest = Schemas['NewsletterUnsubscribeRequest
 export type NewsletterResult = Schemas['NewsletterResult'];
 export type NewsletterSubscriberAdmin = Schemas['NewsletterSubscriberAdmin'];
 
+// --- admin notifications (ADR-081) ---
+export type NotificationType = Schemas['NotificationType'];
+export type Notification = Schemas['Notification'];
+export type NotificationListMeta = Schemas['NotificationListMeta'];
+export type NotificationChannelChoice = Schemas['NotificationChannelChoice'];
+export type NotificationPreferences = Schemas['NotificationPreferences'];
+export type NotificationRoute = Schemas['NotificationRoute'];
+export type OfficeNotificationRoute = Schemas['OfficeNotificationRoute'];
+export type SettingsNotifications = Schemas['SettingsNotifications'];
+
 // --- admin auth and users (Phase 4) ---
 export type UserRole = Schemas['UserRole'];
 export type AdminUser = Schemas['AdminUser'];

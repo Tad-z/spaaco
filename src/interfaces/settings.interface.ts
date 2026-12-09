@@ -1,4 +1,5 @@
 import type { ILink } from './common.interface.js';
+import type { ISettingsNotifications } from './notification.interface.js';
 
 /** Social profiles. Null until the firm supplies each URL. */
 export interface ISocials {
@@ -54,6 +55,8 @@ export interface ISettings {
   footerLinks: ILink[];
   legalLinks: ILink[];
   newsletter: INewsletter;
+  /** Notification routing by office and kind (ADR-081). Absent on older documents. */
+  notifications?: ISettingsNotifications;
   revision: number;
   createdAt: Date;
   updatedAt: Date;

@@ -2,6 +2,7 @@ import { Schema, model } from 'mongoose';
 import type { Model } from 'mongoose';
 import type { IUser } from '../interfaces/user.interface.js';
 import { USER_ROLES } from '../constants/enums.js';
+import { notificationPreferencesSchema } from './schemas/notification.schemas.js';
 
 const userSchema = new Schema<IUser>(
   {
@@ -32,6 +33,8 @@ const userSchema = new Schema<IUser>(
     credentialsChangedAt: { type: Date, default: null },
     failedLoginCount: { type: Number, default: 0 },
     lockedUntil: { type: Date, default: null },
+    // "Notify me about": bell and email per kind of alert (ADR-081).
+    notificationPreferences: { type: notificationPreferencesSchema, default: () => ({}) },
   },
   { timestamps: true, strict: 'throw' }
 );

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { link, nullableLink, safeUrl } from './common.validator.js';
+import { settingsNotifications } from './notification.validator.js';
 
 /**
  * Site settings, in the shape a PUT must supply.
@@ -61,6 +62,8 @@ export const settingsWriteSchema = z
         note: z.string().trim().min(1).max(300),
       })
       .strict(),
+    // Optional so a body without it keeps the stored routing (ADR-081).
+    notifications: settingsNotifications.optional(),
   })
   .strict();
 

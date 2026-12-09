@@ -18,19 +18,15 @@ import {
   Office,
   PracticeArea,
   Settings,
-  User,
 } from '../models/index.js';
 import { privateStorage } from '../integrations/storage/private/index.js';
 import { scanFile } from './virus-scan.service.js';
 import { DOCX_MIME, PDF_MIME, sniffDocumentType } from '../helpers/document-type.helper.js';
 import { verifyCaptcha } from './captcha.service.js';
 import { sendMail } from './notify.service.js';
-import {
-  acknowledgementEmail,
-  notificationEmail,
-} from '../templates/emails/submission.template.js';
+import { notify } from './notification.service.js';
+import { acknowledgementEmail } from '../templates/emails/submission.template.js';
 import type { SubmissionKind } from '../templates/emails/submission.template.js';
-import type { UserRole } from '../types/api.js';
 import type {
   ApplicationBody,
   EnquiryBody,
@@ -96,52 +92,19 @@ export async function requireHuman(token: string, ip: string): Promise<void> {
 }
 
 /**
- * Where a form's notification goes: the inbox of the role that handles it.
+ * Thank the submitter, quoting their reference.
  *
- * Enquiries and messages are business development's work, applications are
- * HR's — the same split the role matrix enforces on reading them. The address
- * comes from that account's profile rather than an environment variable, so
- * whoever holds the role can redirect their own notifications without a deploy
- * (ADR-043).
- *
- * `undefined` when nobody has set one yet. The caller logs it and carries on:
- * the submission is already stored, and losing an enquiry because nobody
- * filled in a profile field would be a far worse failure than a missed email.
+ * The firm is told separately, through `notify` (ADR-081): the bell and email
+ * of whoever Site settings route the form to, or the role that handles it when
+ * nobody is set. Every failure inside `sendMail` is already swallowed — the
+ * submission is stored by this point and must not be undone by a mail
+ * provider having a bad afternoon.
  */
-async function recipientFor(role: UserRole): Promise<string | undefined> {
-  const account = await User.findOne({ roles: role, isActive: true })
-    .select('email')
-    .lean<{ email?: string | null } | null>();
-
-  return account?.email ?? undefined;
-}
-
-/**
- * Tell the firm, then the submitter.
- *
- * Awaited so a test can observe it, but every failure inside `sendMail` is
- * already swallowed — the submission is stored by this point and must not be
- * undone by a mail provider having a bad afternoon.
- */
-async function notify(
+async function acknowledge(
   kind: SubmissionKind,
   reference: string,
-  submitter: { email: string; fullName: string },
-  notifyRole: UserRole
+  submitter: { email: string; fullName: string }
 ): Promise<void> {
-  const notifyTo = await recipientFor(notifyRole);
-
-  if (notifyTo === undefined) {
-    // The reference only: the point of this branch is that somebody notices
-    // the gap, not that the log becomes a copy of the submission.
-    logger.warn(
-      { reference, role: notifyRole },
-      'no notification address is set for this role; nobody was told'
-    );
-  } else {
-    await sendMail({ to: notifyTo, ...notificationEmail(kind, reference) });
-  }
-
   await sendMail({
     to: submitter.email,
     ...acknowledgementEmail(kind, reference, firstNameOf(submitter.fullName), await firmName()),
@@ -227,7 +190,12 @@ export async function submitEnquiry(
 
   logger.info({ reference: created.reference, form: 'enquiry' }, 'submission received');
 
-  await notify('enquiry', created.reference, body, 'business_dev');
+  await notify('new_booking', {
+    reference: created.reference,
+    enquiryId: created._id,
+    officeId: office?._id ?? null,
+  });
+  await acknowledge('enquiry', created.reference, body);
 
   return { reference: created.reference };
 }
@@ -253,7 +221,8 @@ export async function submitMessage(
 
   logger.info({ reference: created.reference, form: 'message' }, 'submission received');
 
-  await notify('message', created.reference, body, 'business_dev');
+  await notify('new_message', { reference: created.reference, messageId: created._id });
+  await acknowledge('message', created.reference, body);
 
   return { reference: created.reference };
 }
@@ -330,7 +299,11 @@ export async function submitApplication(
 
   logger.info({ reference: created.reference, form: 'application' }, 'submission received');
 
-  await notify('application', created.reference, body, 'hr');
+  await notify('new_application', {
+    reference: created.reference,
+    applicationId: created._id,
+  });
+  await acknowledge('application', created.reference, body);
 
   return { reference: created.reference };
 }

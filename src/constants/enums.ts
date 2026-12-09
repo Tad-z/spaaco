@@ -6,6 +6,7 @@ import type {
   LegalPageKey,
   LinkKind,
   MediaKind,
+  NotificationType,
   PageKey,
   PersonRole,
   PersonRoleFilter,
@@ -227,3 +228,25 @@ export const SCAN_STATUSES = {
   values: ['pending', 'clean', 'infected'],
   labels: { pending: 'Pending', clean: 'Clean', infected: 'Infected' },
 } as const satisfies { values: readonly string[]; labels: Record<string, string> };
+
+/** What a notification is about (ADR-081). */
+export const NOTIFICATION_TYPES = {
+  values: [
+    'new_booking',
+    'new_message',
+    'new_application',
+    'review_requested',
+    'comment_mention',
+    'ai_unanswered',
+    'upload_failed',
+  ] as const satisfies readonly NotificationType[],
+  labels: {
+    new_booking: 'New bookings',
+    new_message: 'New messages',
+    new_application: 'New job applications',
+    review_requested: 'Posts waiting for review',
+    comment_mention: 'Mentions in comments',
+    ai_unanswered: 'Unanswered AI questions',
+    upload_failed: 'Failed uploads',
+  } satisfies Record<NotificationType, string>,
+} as const;

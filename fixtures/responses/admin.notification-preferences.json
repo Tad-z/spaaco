@@ -1,0 +1,11 @@
+{
+  "data": {
+    "new_booking": { "bell": true, "email": true },
+    "new_message": { "bell": true, "email": false },
+    "new_application": { "bell": true, "email": true },
+    "review_requested": { "bell": true, "email": true },
+    "comment_mention": { "bell": true, "email": false },
+    "ai_unanswered": { "bell": false, "email": false },
+    "upload_failed": { "bell": true, "email": false }
+  }
+}
