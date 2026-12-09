@@ -162,7 +162,7 @@ The frontend team is building the admin dashboard from two clickable designs: pa
 
 - [x] **A0.1 Drafts, publish and schedule (ADR-075).** One mechanism for everything editable (pages, settings and shared blocks, content items, legal pages): an admin write saves a draft; the live version changes only on publish; publish takes "now" or a time (WAT); "discard draft" drops it. Public reads and the revalidation webhook see only published state; the admin read returns the draft with `hasDraft`, `publishedAt`, `scheduledFor`.
   - **Accept:** saving a draft leaves the public response unchanged; publishing changes it and revalidates; a scheduled publish goes live within a minute of its time; discarding restores the admin view to the live version; a stale revision is still a 409.
-- [ ] **A0.2 Version history.** Every publish stores a snapshot with who, when and a change note. List, fetch two for compare, restore (as a draft, or restore and publish).
+- [x] **A0.2 Version history (ADR-076).** Every publish stores a snapshot with who, when and a change note. List, fetch two for compare, restore (as a draft, or restore and publish).
   - **Accept:** three publishes give three versions newest first; restore brings back the old content as a draft and leaves history intact; versions are kept per entity and never shown publicly.
 - [ ] **A0.3 Trash.** Deleting a content item, a page section or a media file moves it to Trash for 30 days, then a job removes it for good. Restore as draft or live. References are checked on restore.
   - **Accept:** a deleted item disappears from public and admin lists but is listed in Trash with days left; restore brings it back; the purge job removes items older than 30 days and their stored files.

@@ -338,6 +338,26 @@ export const CONTENT_UPDATE_SCHEMAS: Record<AdminCollection, ZodTypeAny> = {
   jobs: nonEmpty(jobCreate.partial().strict()),
 };
 
+/**
+ * The fields a version restore writes back (ADR-076): every write field but the
+ * slug (restoring content must not move its URL), the date (ADR-073 makes that
+ * an administrator's audited change) and an import marker.
+ */
+const restorable = (shape: Record<string, unknown>): readonly string[] =>
+  Object.keys(shape).filter((field) => !['slug', 'publishedAt', 'legacyImport'].includes(field));
+
+export const CONTENT_RESTORE_FIELDS: Record<AdminCollection, readonly string[]> = {
+  'practice-areas': restorable(practiceAreaCreate.shape),
+  people: restorable(personCreate.shape),
+  insights: restorable(insightBase.shape),
+  offices: restorable(officeCreate.shape),
+  'recognition-directories': restorable(recognitionDirectoryCreate.shape),
+  awards: restorable(awardCreate.shape),
+  industries: restorable(industryCreate.shape),
+  faqs: restorable(faqCreate.shape),
+  jobs: restorable(jobCreate.shape),
+};
+
 export const adminCollectionParams = z.object({ collection: z.enum(ADMIN_COLLECTIONS) });
 
 export const adminItemParams = adminCollectionParams.extend({ id: objectId });

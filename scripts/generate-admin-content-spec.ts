@@ -556,6 +556,70 @@ function pathsFor(collection: CollectionSpec): Json {
       },
     },
 
+    // Version history (ADR-076).
+    [`/api/v1/admin/content/${slug}/{id}/versions`]: {
+      parameters: [paramRef('ObjectId')],
+      get: {
+        tags: [tag],
+        operationId: `list${name}Versions`,
+        summary: `List the published versions of a ${label}`,
+        description:
+          'One entry per publish, newest first, without the content (ADR-076). Fetch two ' +
+          'with `GET …/versions/{number}` to compare them. History is never public.',
+        security,
+        parameters: [paramRef('Page'), paramRef('PageSize')],
+        responses: {
+          '200': responseRef('AdminVersionList'),
+          ...errors('400', '401', '403', '404'),
+        },
+      },
+    },
+
+    [`/api/v1/admin/content/${slug}/{id}/versions/{number}`]: {
+      parameters: [paramRef('ObjectId'), paramRef('VersionNumber')],
+      get: {
+        tags: [tag],
+        operationId: `get${name}Version`,
+        summary: `Get one published version of a ${label}`,
+        description:
+          'The version as it was published, in the editable shape an admin GET returns, ' +
+          'so two can be compared field by field (ADR-076).',
+        security,
+        responses: {
+          '200': {
+            description: 'The version.',
+            content: {
+              'application/json': {
+                schema: dataOf(ref(`${name}Version`)),
+                ...example(`admin.${slug}.version.json`),
+              },
+            },
+          },
+          ...errors('400', '401', '403', '404'),
+        },
+      },
+    },
+
+    [`/api/v1/admin/content/${slug}/{id}/versions/{number}/restore`]: {
+      parameters: [paramRef('ObjectId'), paramRef('VersionNumber')],
+      post: {
+        tags: [tag],
+        operationId: `restore${name}Version`,
+        summary: `Restore a published version of a ${label}`,
+        description:
+          "Saves the version's content as the draft, through the same validation as an " +
+          'edit (ADR-076). The slug and the date are kept as they are now. With ' +
+          '`publish: true` the draft is then published, which adds a new version. ' +
+          'History is never changed.',
+        security,
+        requestBody: { required: false, ...jsonBody(ref('VersionRestoreRequest')) },
+        responses: {
+          '200': itemResponse(`The ${label}, with the version restored.`),
+          ...errors('400', '401', '403', '404', '409'),
+        },
+      },
+    },
+
     [`/api/v1/admin/content/${slug}/{id}/unpublish`]: {
       post: {
         tags: [tag],
@@ -590,6 +654,31 @@ function fixtureFor(collection: CollectionSpec): Json {
     ...collection.sample,
     draftState: { hasDraft: false, savedAt: null, savedBy: null, scheduledFor: null },
     _expanded: collection.expanded ?? {},
+  };
+}
+
+/** The history half of a version fixture (ADR-076). */
+const VERSION_SAMPLE = {
+  number: 2,
+  publishedAt: '2026-11-20T14:05:00.000Z',
+  publishedBy: { id: '665f00000000000000000120', username: 'comms', name: 'Ada [Surname]' },
+  note: 'Summary reworded',
+};
+
+/** One published version of an item: who, when, the note, and the content as published. */
+function versionSchema(collection: CollectionSpec): Json {
+  return {
+    type: 'object',
+    additionalProperties: false,
+    required: ['number', 'publishedAt', 'publishedBy', 'note', 'data'],
+    description: `One publish of a ${collection.label}, with its content as published (ADR-076).`,
+    properties: {
+      number: { type: 'integer', minimum: 1 },
+      publishedAt: { type: 'string', format: 'date-time' },
+      publishedBy: { oneOf: [ref('AuditActor'), { type: 'null' }] },
+      note: { type: ['string', 'null'] },
+      data: ref(`${collection.name}Admin`),
+    },
   };
 }
 
@@ -644,9 +733,14 @@ function main(): void {
       meta: { page: 1, pageSize: 9, total: 1, totalPages: 1 },
     });
 
+    fixtures.set(`admin.${collection.slug}.version.json`, {
+      data: { ...VERSION_SAMPLE, data: item },
+    });
+
     const { create, update } = writeSchemas(adminSchema, collection);
     schemaEntries[`${collection.name}Create`] = create;
     schemaEntries[`${collection.name}Update`] = update;
+    schemaEntries[`${collection.name}Version`] = versionSchema(collection);
   }
 
   // Build the whole document in memory, then write once: a failure partway

@@ -1,0 +1,66 @@
+{
+  "data": {
+    "number": 2,
+    "publishedAt": "2026-11-20T14:05:00.000Z",
+    "publishedBy": {
+      "id": "665f00000000000000000120",
+      "username": "comms",
+      "name": "Ada [Surname]"
+    },
+    "note": "Summary reworded",
+    "data": {
+      "id": "665f1a2b3c4d5e6f70819293",
+      "slug": "example",
+      "status": "published",
+      "publishedAt": "2026-06-01T00:00:00.000Z",
+      "order": 0,
+      "revision": 3,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-06-01T00:00:00.000Z",
+      "title": "Tax",
+      "shortLabel": "Tax",
+      "summary": "When a business needs to understand or meet its tax obligations, the firm advises on compliance and represents clients in disputes with tax authorities, protecting their financial position along the way.",
+      "homeSummary": "When a business needs to understand or meet its tax obligations, the firm advises on compliance and represents clients in disputes with tax authorities, protecting their financial position along the way.",
+      "heroIntro": "When a business needs to understand or meet its tax obligations, the firm advises on compliance and represents clients in disputes with tax authorities, protecting their financial position along the way.",
+      "image": "665f00000000000000000101",
+      "heroImages": ["665f00000000000000000101"],
+      "overview": "Our Tax practice advises businesses on compliance with Nigerian tax law and represents clients in disputes with tax authorities. We work alongside our Corporate Finance and Dispute Resolution teams where tax issues intersect with transactions or litigation.",
+      "coreServices": [
+        {
+          "title": "Tax Advisory",
+          "description": "Advising businesses on compliance with Nigerian tax obligations and regulatory requirements."
+        }
+      ],
+      "approach": {
+        "text": "We treat tax as something that touches nearly every transaction, not a standalone concern. That means working closely with our other practice groups so tax exposure is addressed early, not discovered late.",
+        "points": ["Advisory across compliance, disputes, and transactions"]
+      },
+      "industries": ["665f00000000000000000103"],
+      "lead": "665f00000000000000000102",
+      "featuredOnHome": true,
+      "homeOrder": 6,
+      "showInFooter": true,
+      "seo": {
+        "title": null,
+        "description": null
+      },
+      "draftState": {
+        "hasDraft": false,
+        "savedAt": null,
+        "savedBy": null,
+        "scheduledFor": null
+      },
+      "_expanded": {
+        "665f00000000000000000101": {
+          "kind": "media",
+          "url": "https://placehold.co/1200x900?text=Example",
+          "alt": "A placeholder image, replaced when the firm uploads the real one"
+        },
+        "665f00000000000000000102": {
+          "kind": "person",
+          "displayName": "Dr. Babatunde Ajibade, SAN"
+        }
+      }
+    }
+  }
+}

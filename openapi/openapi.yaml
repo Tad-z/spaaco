@@ -1784,6 +1784,115 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/practice-areas/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: listPracticeAreaVersions
+      summary: List the published versions of a practice area
+      description: One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+      security: *a1
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/practice-areas/{id}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags:
+        - Admin content
+      operationId: getPracticeAreaVersion
+      summary: Get one published version of a practice area
+      description: The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+      security: *a1
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PracticeAreaVersion'
+              examples:
+                practice-areas:
+                  value:
+                    $ref: ../fixtures/responses/admin.practice-areas.version.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/practice-areas/{id}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags:
+        - Admin content
+      operationId: restorePracticeAreaVersion
+      summary: Restore a published version of a practice area
+      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      security: *a1
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          description: The practice area, with the version restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a2
+              examples:
+                practice-areas:
+                  value:
+                    $ref: ../fixtures/responses/admin.practice-areas.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/practice-areas/{id}/unpublish:
     post:
       tags:
@@ -2156,6 +2265,115 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/people/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: listPersonVersions
+      summary: List the published versions of a attorney
+      description: One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+      security: *a3
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/people/{id}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags:
+        - Admin content
+      operationId: getPersonVersion
+      summary: Get one published version of a attorney
+      description: The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+      security: *a3
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PersonVersion'
+              examples:
+                people:
+                  value:
+                    $ref: ../fixtures/responses/admin.people.version.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/people/{id}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags:
+        - Admin content
+      operationId: restorePersonVersion
+      summary: Restore a published version of a attorney
+      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      security: *a3
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          description: The attorney, with the version restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a4
+              examples:
+                people:
+                  value:
+                    $ref: ../fixtures/responses/admin.people.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/people/{id}/unpublish:
@@ -2532,6 +2750,115 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/insights/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: listInsightVersions
+      summary: List the published versions of a insight
+      description: One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+      security: *a5
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/insights/{id}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags:
+        - Admin content
+      operationId: getInsightVersion
+      summary: Get one published version of a insight
+      description: The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+      security: *a5
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/InsightVersion'
+              examples:
+                insights:
+                  value:
+                    $ref: ../fixtures/responses/admin.insights.version.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/insights/{id}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags:
+        - Admin content
+      operationId: restoreInsightVersion
+      summary: Restore a published version of a insight
+      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      security: *a5
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          description: The insight, with the version restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a6
+              examples:
+                insights:
+                  value:
+                    $ref: ../fixtures/responses/admin.insights.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/insights/{id}/unpublish:
     post:
       tags:
@@ -2904,6 +3231,115 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/offices/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: listOfficeVersions
+      summary: List the published versions of a office
+      description: One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+      security: *a7
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/offices/{id}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags:
+        - Admin content
+      operationId: getOfficeVersion
+      summary: Get one published version of a office
+      description: The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+      security: *a7
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OfficeVersion'
+              examples:
+                offices:
+                  value:
+                    $ref: ../fixtures/responses/admin.offices.version.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/offices/{id}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags:
+        - Admin content
+      operationId: restoreOfficeVersion
+      summary: Restore a published version of a office
+      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      security: *a7
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          description: The office, with the version restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a8
+              examples:
+                offices:
+                  value:
+                    $ref: ../fixtures/responses/admin.offices.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/offices/{id}/unpublish:
@@ -3280,6 +3716,115 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/recognition-directories/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: listRecognitionDirectoryVersions
+      summary: List the published versions of a recognition directory
+      description: One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+      security: *a9
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/recognition-directories/{id}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags:
+        - Admin content
+      operationId: getRecognitionDirectoryVersion
+      summary: Get one published version of a recognition directory
+      description: The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+      security: *a9
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RecognitionDirectoryVersion'
+              examples:
+                recognition-directories:
+                  value:
+                    $ref: ../fixtures/responses/admin.recognition-directories.version.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/recognition-directories/{id}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags:
+        - Admin content
+      operationId: restoreRecognitionDirectoryVersion
+      summary: Restore a published version of a recognition directory
+      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      security: *a9
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          description: The recognition directory, with the version restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a10
+              examples:
+                recognition-directories:
+                  value:
+                    $ref: ../fixtures/responses/admin.recognition-directories.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/recognition-directories/{id}/unpublish:
     post:
       tags:
@@ -3652,6 +4197,115 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/awards/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: listAwardVersions
+      summary: List the published versions of a award
+      description: One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+      security: *a11
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/awards/{id}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags:
+        - Admin content
+      operationId: getAwardVersion
+      summary: Get one published version of a award
+      description: The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+      security: *a11
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AwardVersion'
+              examples:
+                awards:
+                  value:
+                    $ref: ../fixtures/responses/admin.awards.version.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/awards/{id}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags:
+        - Admin content
+      operationId: restoreAwardVersion
+      summary: Restore a published version of a award
+      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      security: *a11
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          description: The award, with the version restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a12
+              examples:
+                awards:
+                  value:
+                    $ref: ../fixtures/responses/admin.awards.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/awards/{id}/unpublish:
@@ -4028,6 +4682,115 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/industries/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: listIndustryVersions
+      summary: List the published versions of a industry
+      description: One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+      security: *a13
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/industries/{id}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags:
+        - Admin content
+      operationId: getIndustryVersion
+      summary: Get one published version of a industry
+      description: The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+      security: *a13
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/IndustryVersion'
+              examples:
+                industries:
+                  value:
+                    $ref: ../fixtures/responses/admin.industries.version.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/industries/{id}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags:
+        - Admin content
+      operationId: restoreIndustryVersion
+      summary: Restore a published version of a industry
+      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      security: *a13
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          description: The industry, with the version restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a14
+              examples:
+                industries:
+                  value:
+                    $ref: ../fixtures/responses/admin.industries.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/industries/{id}/unpublish:
     post:
       tags:
@@ -4391,6 +5154,115 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/faqs/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: listFaqVersions
+      summary: List the published versions of a FAQ
+      description: One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+      security: *a15
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/faqs/{id}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags:
+        - Admin content
+      operationId: getFaqVersion
+      summary: Get one published version of a FAQ
+      description: The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+      security: *a15
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/FaqVersion'
+              examples:
+                faqs:
+                  value:
+                    $ref: ../fixtures/responses/admin.faqs.version.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/faqs/{id}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags:
+        - Admin content
+      operationId: restoreFaqVersion
+      summary: Restore a published version of a FAQ
+      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      security: *a15
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          description: The FAQ, with the version restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a16
+              examples:
+                faqs:
+                  value:
+                    $ref: ../fixtures/responses/admin.faqs.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/faqs/{id}/unpublish:
@@ -4765,6 +5637,115 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/jobs/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: listJobVersions
+      summary: List the published versions of a job
+      description: One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+      security: *a17
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/jobs/{id}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags:
+        - Admin content
+      operationId: getJobVersion
+      summary: Get one published version of a job
+      description: The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+      security: *a17
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/JobVersion'
+              examples:
+                jobs:
+                  value:
+                    $ref: ../fixtures/responses/admin.jobs.version.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/jobs/{id}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags:
+        - Admin content
+      operationId: restoreJobVersion
+      summary: Restore a published version of a job
+      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      security: *a17
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          description: The job, with the version restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a18
+              examples:
+                jobs:
+                  value:
+                    $ref: ../fixtures/responses/admin.jobs.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/jobs/{id}/unpublish:
@@ -5307,6 +6288,309 @@ paths:
           $ref: '#/components/responses/Conflict'
         '428':
           $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/pages/{key}/versions:
+    parameters:
+      - $ref: '#/components/parameters/PageKey'
+    get:
+      tags: [Admin singletons]
+      operationId: listPageVersions
+      summary: List the published versions of a page
+      description: |
+        One entry per publish, newest first, without the content (ADR-076). Fetch two
+        with `GET …/versions/{number}` to compare them. History is never public.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/pages/{key}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/PageKey'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags: [Admin singletons]
+      operationId: getPageVersion
+      summary: Get one published version of a page
+      description: |
+        The version as it was published, in the editable shape an admin GET returns,
+        so two can be compared field by field (ADR-076).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PageVersion'
+              examples:
+                version:
+                  value:
+                    $ref: '../fixtures/responses/admin.pages.version.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/pages/{key}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/PageKey'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags: [Admin singletons]
+      operationId: restorePageVersion
+      summary: Restore a published version of a page
+      description: |
+        Saves the version's content as the draft, through the same validation as an
+        edit, over whatever draft there was (ADR-076). With `publish: true` the draft
+        is then published, which adds a new version. History is never changed.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/settings/versions:
+    get:
+      tags: [Admin singletons]
+      operationId: listSettingsVersions
+      summary: List the published versions of the site settings
+      description: |
+        One entry per publish, newest first, without the content (ADR-076). Fetch two
+        with `GET …/versions/{number}` to compare them. History is never public.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/settings/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags: [Admin singletons]
+      operationId: getSettingsVersion
+      summary: Get one published version of the site settings
+      description: |
+        The version as it was published, in the editable shape an admin GET returns,
+        so two can be compared field by field (ADR-076).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SettingsVersion'
+              examples:
+                version:
+                  value:
+                    $ref: '../fixtures/responses/admin.settings.version.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/settings/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags: [Admin singletons]
+      operationId: restoreSettingsVersion
+      summary: Restore a published version of the site settings
+      description: |
+        Saves the version's content as the draft, through the same validation as an
+        edit, over whatever draft there was (ADR-076). With `publish: true` the draft
+        is then published, which adds a new version. History is never changed.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminSettings'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/legal/{key}/versions:
+    parameters:
+      - $ref: '#/components/parameters/LegalKey'
+    get:
+      tags: [Admin singletons]
+      operationId: listLegalPageVersions
+      summary: List the published versions of a legal page
+      description: |
+        One entry per publish, newest first, without the content (ADR-076). Fetch two
+        with `GET …/versions/{number}` to compare them. History is never public.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/legal/{key}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/LegalKey'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags: [Admin singletons]
+      operationId: getLegalPageVersion
+      summary: Get one published version of a legal page
+      description: |
+        The version as it was published, in the editable shape an admin GET returns,
+        so two can be compared field by field (ADR-076).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LegalPageVersion'
+              examples:
+                version:
+                  value:
+                    $ref: '../fixtures/responses/admin.legal.version.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/legal/{key}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/LegalKey'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags: [Admin singletons]
+      operationId: restoreLegalPageVersion
+      summary: Restore a published version of a legal page
+      description: |
+        Saves the version's content as the draft, through the same validation as an
+        edit, over whatever draft there was (ADR-076). With `publish: true` the draft
+        is then published, which adds a new version. History is never changed.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminLegalPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -6244,6 +7528,14 @@ components:
       required: false
       description: Filter by hiring stage. Omit for every stage.
       schema: { $ref: '#/components/schemas/ApplicationStatus' }
+    VersionNumber:
+      name: number
+      in: path
+      required: true
+      description: A version's number, counting each record's publishes from 1.
+      schema:
+        type: integer
+        minimum: 1
     IfMatch:
       name: If-Match
       in: header
@@ -6353,6 +7645,25 @@ components:
             error:
               code: VALIDATION_ERROR
               message: An If-Match header carrying the current revision is required
+    AdminVersionList:
+      description: A page of published versions, newest first.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [data, meta]
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VersionSummary'
+              meta:
+                $ref: '#/components/schemas/PaginationMeta'
+          examples:
+            versions:
+              value:
+                $ref: '../fixtures/responses/admin.versions.list.json'
     AdminSettings:
       description: Site settings in their editable shape.
       content:
@@ -9583,6 +10894,33 @@ components:
       minProperties: 1
       description: Any subset of the practice area fields. Requires `If-Match`.
       properties: *a1
+    PracticeAreaVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - publishedAt
+        - publishedBy
+        - note
+        - data
+      description: One publish of a practice area, with its content as published (ADR-076).
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note:
+          type:
+            - string
+            - 'null'
+        data:
+          $ref: '#/components/schemas/PracticeAreaAdmin'
     PersonCreate:
       type: object
       additionalProperties: false
@@ -9682,6 +11020,33 @@ components:
       minProperties: 1
       description: Any subset of the attorney fields. Requires `If-Match`.
       properties: *a2
+    PersonVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - publishedAt
+        - publishedBy
+        - note
+        - data
+      description: One publish of a attorney, with its content as published (ADR-076).
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note:
+          type:
+            - string
+            - 'null'
+        data:
+          $ref: '#/components/schemas/PersonAdmin'
     InsightCreate:
       type: object
       additionalProperties: false
@@ -9785,6 +11150,33 @@ components:
       minProperties: 1
       description: Any subset of the insight fields. Requires `If-Match`.
       properties: *a3
+    InsightVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - publishedAt
+        - publishedBy
+        - note
+        - data
+      description: One publish of a insight, with its content as published (ADR-076).
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note:
+          type:
+            - string
+            - 'null'
+        data:
+          $ref: '#/components/schemas/InsightAdmin'
     OfficeCreate:
       type: object
       additionalProperties: false
@@ -9825,6 +11217,33 @@ components:
       minProperties: 1
       description: Any subset of the office fields. Requires `If-Match`.
       properties: *a4
+    OfficeVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - publishedAt
+        - publishedBy
+        - note
+        - data
+      description: One publish of a office, with its content as published (ADR-076).
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note:
+          type:
+            - string
+            - 'null'
+        data:
+          $ref: '#/components/schemas/OfficeAdmin'
     RecognitionDirectoryCreate:
       type: object
       additionalProperties: false
@@ -9855,6 +11274,33 @@ components:
       minProperties: 1
       description: Any subset of the recognition directory fields. Requires `If-Match`.
       properties: *a5
+    RecognitionDirectoryVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - publishedAt
+        - publishedBy
+        - note
+        - data
+      description: One publish of a recognition directory, with its content as published (ADR-076).
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note:
+          type:
+            - string
+            - 'null'
+        data:
+          $ref: '#/components/schemas/RecognitionDirectoryAdmin'
     AwardCreate:
       type: object
       additionalProperties: false
@@ -9886,6 +11332,33 @@ components:
       minProperties: 1
       description: Any subset of the award fields. Requires `If-Match`.
       properties: *a6
+    AwardVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - publishedAt
+        - publishedBy
+        - note
+        - data
+      description: One publish of a award, with its content as published (ADR-076).
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note:
+          type:
+            - string
+            - 'null'
+        data:
+          $ref: '#/components/schemas/AwardAdmin'
     IndustryCreate:
       type: object
       additionalProperties: false
@@ -9903,6 +11376,33 @@ components:
       minProperties: 1
       description: Any subset of the industry fields. Requires `If-Match`.
       properties: *a7
+    IndustryVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - publishedAt
+        - publishedBy
+        - note
+        - data
+      description: One publish of a industry, with its content as published (ADR-076).
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note:
+          type:
+            - string
+            - 'null'
+        data:
+          $ref: '#/components/schemas/IndustryAdmin'
     FaqCreate:
       type: object
       additionalProperties: false
@@ -9924,6 +11424,33 @@ components:
       minProperties: 1
       description: Any subset of the FAQ fields. Requires `If-Match`.
       properties: *a8
+    FaqVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - publishedAt
+        - publishedBy
+        - note
+        - data
+      description: One publish of a FAQ, with its content as published (ADR-076).
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note:
+          type:
+            - string
+            - 'null'
+        data:
+          $ref: '#/components/schemas/FaqAdmin'
     JobCreate:
       type: object
       additionalProperties: false
@@ -9969,6 +11496,33 @@ components:
       minProperties: 1
       description: Any subset of the job fields. Requires `If-Match`.
       properties: *a9
+    JobVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - publishedAt
+        - publishedBy
+        - note
+        - data
+      description: One publish of a job, with its content as published (ADR-076).
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note:
+          type:
+            - string
+            - 'null'
+        data:
+          $ref: '#/components/schemas/JobAdmin'
     # --- END GENERATED admin content schemas ---
 
     ReorderRequest:
@@ -10011,6 +11565,83 @@ components:
         at:
           type: [string, 'null']
           format: date-time
+        note:
+          type: [string, 'null']
+          maxLength: 200
+          description: |
+            What changed, shown in the version history (ADR-076). A scheduled publish
+            keeps it until it goes live.
+
+    VersionSummary:
+      type: object
+      additionalProperties: false
+      required: [number, publishedAt, publishedBy, note]
+      description: One publish of a record (ADR-076), without its content.
+      properties:
+        number:
+          type: integer
+          minimum: 1
+          description: Counts this record's publishes from 1.
+        publishedAt: { type: string, format: date-time }
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+          description: Null for a publish nobody signed in made, or when the account is gone.
+        note:
+          type: [string, 'null']
+          description: The note sent with the publish, if any.
+
+    VersionRestoreRequest:
+      type: object
+      additionalProperties: false
+      description: Omit `publish`, or send false, to restore as a draft to check first.
+      properties:
+        publish:
+          type: boolean
+          default: false
+
+    PageVersion:
+      type: object
+      additionalProperties: false
+      required: [number, publishedAt, publishedBy, note, data]
+      properties:
+        number: { type: integer, minimum: 1 }
+        publishedAt: { type: string, format: date-time }
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note: { type: [string, 'null'] }
+        data: { $ref: '#/components/schemas/PageAdmin' }
+
+    SettingsVersion:
+      type: object
+      additionalProperties: false
+      required: [number, publishedAt, publishedBy, note, data]
+      properties:
+        number: { type: integer, minimum: 1 }
+        publishedAt: { type: string, format: date-time }
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note: { type: [string, 'null'] }
+        data: { $ref: '#/components/schemas/SettingsAdmin' }
+
+    LegalPageVersion:
+      type: object
+      additionalProperties: false
+      required: [number, publishedAt, publishedBy, note, data]
+      properties:
+        number: { type: integer, minimum: 1 }
+        publishedAt: { type: string, format: date-time }
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note: { type: [string, 'null'] }
+        data: { $ref: '#/components/schemas/LegalPageAdmin' }
 
     SettingsAdmin:
       type: object

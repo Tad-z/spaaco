@@ -25,6 +25,8 @@ export interface IDraft {
   /** When it goes live by itself; null when it is not scheduled. */
   scheduledFor?: Date | null;
   scheduledBy?: Types.ObjectId | null;
+  /** The note to record in the version history when it goes live (ADR-076). */
+  note?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

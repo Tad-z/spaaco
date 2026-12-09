@@ -15,6 +15,7 @@ import {
   scheduleDraft,
   toDraftState,
 } from './draft.service.js';
+import { recordVersion } from './version.service.js';
 import { LegalPage, Page, Settings } from '../models/index.js';
 import { schemaForPage } from '../validators/pages/index.js';
 import { settingsWriteSchema } from '../validators/settings.validator.js';
@@ -64,6 +65,12 @@ export interface SingletonConfig {
    * of its status (publishing or withdrawing it) applies at once.
    */
   readonly stages: (live: SingletonDoc, next: Record<string, unknown>) => boolean;
+  /**
+   * Whether a write applied straight to the live document put it on the site,
+   * which is a publish for the version history (ADR-076): a legal page whose
+   * status is set to published.
+   */
+  readonly publishesOnWrite?: (next: Record<string, unknown>) => boolean;
 }
 
 const always = (): boolean => true;
@@ -92,6 +99,7 @@ export const legalPageConfig = (key: string): SingletonConfig => ({
   label: 'Legal page',
   draft: { entity: 'legalPage', key },
   stages: (live, next) => live.status === 'published' && next.status === 'published',
+  publishesOnWrite: (next) => next.status === 'published',
 });
 
 export const settingsConfig = (): SingletonConfig => ({
@@ -247,8 +255,25 @@ async function write(
   if (draft && draft.revision !== expectedRevision) throw staleError(draft.revision);
   await saveLive(config, draft ? live.revision : expectedRevision, next);
   if (draft) await deleteDraft(config.draft.entity, config.draft.key);
+  if (config.publishesOnWrite?.(next) === true) await recordPublished(config, context, null);
 
   return getSingleton(config);
+}
+
+/** Snapshot the live document into the version history (ADR-076). */
+async function recordPublished(
+  config: SingletonConfig,
+  context: ActorContext,
+  note: string | null
+): Promise<void> {
+  const { draftState: _draftState, ...data } = await getSingleton(config);
+  await recordVersion({
+    entity: config.draft.entity,
+    key: config.draft.key,
+    data,
+    actorId: context.actorId ?? null,
+    note,
+  });
 }
 
 /** PUT: the body is the whole document. */
@@ -298,7 +323,8 @@ const auditKey = (config: SingletonConfig): Record<string, unknown> => ({
 export async function publishSingleton(
   config: SingletonConfig,
   at: Date | null,
-  context: ActorContext = {}
+  context: ActorContext = {},
+  note: string | null = null
 ): Promise<SingletonDoc> {
   const live = await getLive(config);
   const draft = await findDraft(config.draft.entity, config.draft.key);
@@ -307,7 +333,14 @@ export async function publishSingleton(
   }
 
   if (at !== null && at.getTime() > Date.now()) {
-    await scheduleDraft(config.draft.entity, config.draft.key, at, context.actorId, live.revision);
+    await scheduleDraft(
+      config.draft.entity,
+      config.draft.key,
+      at,
+      context.actorId,
+      live.revision,
+      note
+    );
     await record({
       actor: context.actorId ?? null,
       action: `${config.entity}.schedule`,
@@ -332,6 +365,8 @@ export async function publishSingleton(
 
   await deleteDraft(config.draft.entity, config.draft.key);
   invalidateEntity(config.entity, config.cacheKey);
+  // A scheduled publish carries the note it was scheduled with.
+  await recordPublished(config, context, note ?? draft.note ?? null);
   await record({
     actor: context.actorId ?? null,
     action: `${config.entity}.publish`,

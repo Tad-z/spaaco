@@ -20,6 +20,8 @@ const draftSchema = new Schema<IDraft>(
     savedAt: { type: Date, required: true, default: Date.now },
     scheduledFor: { type: Date, default: null },
     scheduledBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    // The change note a scheduled publish carries into the history (ADR-076).
+    note: { type: String, default: null, trim: true, maxlength: 200 },
   },
   // `minimize: false` keeps an empty `data` (a scheduled first publish with
   // no edits), which Mongoose would otherwise drop and fail `required`.

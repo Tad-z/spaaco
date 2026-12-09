@@ -1,0 +1,36 @@
+{
+  "data": [
+    {
+      "number": 3,
+      "publishedAt": "2026-12-08T09:40:00.000Z",
+      "publishedBy": {
+        "id": "665f00000000000000000120",
+        "username": "comms",
+        "name": "Ada [Surname]"
+      },
+      "note": "Hero intro changed"
+    },
+    {
+      "number": 2,
+      "publishedAt": "2026-11-20T14:05:00.000Z",
+      "publishedBy": {
+        "id": "665f00000000000000000120",
+        "username": "comms",
+        "name": "Ada [Surname]"
+      },
+      "note": "Stats updated"
+    },
+    {
+      "number": 1,
+      "publishedAt": "2026-10-12T10:00:00.000Z",
+      "publishedBy": null,
+      "note": null
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 9,
+    "total": 3,
+    "totalPages": 1
+  }
+}

@@ -25,6 +25,7 @@ import {
   toDraftState,
 } from './draft.service.js';
 import type { DraftDoc } from './draft.service.js';
+import { recordVersion } from './version.service.js';
 
 /**
  * Drafts for the nine content collections (ADR-075).
@@ -38,6 +39,12 @@ import type { DraftDoc } from './draft.service.js';
 
 const modelFor = (collection: AdminCollection): Model<unknown> =>
   mongoose.model(CONTENT_COLLECTIONS[collection].model) as unknown as Model<unknown>;
+
+/** The stored item minus who touched it, which the history records itself. */
+function contentSnapshot(doc: ContentDoc): Record<string, unknown> {
+  const { __v: _v, createdBy: _createdBy, updatedBy: _updatedBy, ...data } = doc;
+  return data;
+}
 
 const hasChanges = (draft: DraftDoc | null | undefined): draft is DraftDoc =>
   draft !== null && draft !== undefined && Object.keys(draft.data).length > 0;
@@ -156,7 +163,8 @@ export async function publishContent(
   collection: AdminCollection,
   id: string,
   at: Date | null,
-  context: ActorContext = {}
+  context: ActorContext = {},
+  note: string | null = null
 ): Promise<ContentDoc> {
   const live = await getContent(collection, id);
   const draft = await findDraft(collection, id);
@@ -167,7 +175,7 @@ export async function publishContent(
   }
 
   if (at !== null && at.getTime() > Date.now()) {
-    await scheduleDraft(collection, id, at, context.actorId, live.revision);
+    await scheduleDraft(collection, id, at, context.actorId, live.revision, note);
     await record({
       actor: context.actorId ?? null,
       action: `${collection}.schedule`,
@@ -178,7 +186,7 @@ export async function publishContent(
     return getContentForAdmin(collection, id);
   }
 
-  return applyDraftAndPublish(collection, id, context);
+  return applyDraftAndPublish(collection, id, context, note);
 }
 
 /**
@@ -189,7 +197,8 @@ export async function publishContent(
 export async function applyDraftAndPublish(
   collection: AdminCollection,
   id: string,
-  context: ActorContext = {}
+  context: ActorContext = {},
+  note: string | null = null
 ): Promise<ContentDoc> {
   const live = await getContent(collection, id);
   const draft = await findDraft(collection, id);
@@ -213,6 +222,16 @@ export async function applyDraftAndPublish(
       meta: { slug: live.slug, changes: Object.keys(draft?.data ?? {}) },
     });
   }
+
+  // Every publish, first or not, is a version (ADR-076); a scheduled one
+  // carries the note it was scheduled with.
+  await recordVersion({
+    entity: collection,
+    key: id,
+    data: contentSnapshot(await getContent(collection, id)),
+    actorId: context.actorId ?? null,
+    note: note ?? draft?.note ?? null,
+  });
 
   return getContentForAdmin(collection, id);
 }

@@ -136,12 +136,13 @@ export async function scheduleDraft(
   key: string,
   at: Date,
   actorId: Types.ObjectId | null | undefined,
-  liveRevision: number
+  liveRevision: number,
+  note: string | null = null
 ): Promise<DraftDoc> {
   const updated = await Draft.findOneAndUpdate(
     { entity, key },
     {
-      $set: { scheduledFor: at, scheduledBy: actorId ?? null },
+      $set: { scheduledFor: at, scheduledBy: actorId ?? null, note },
       $setOnInsert: {
         data: {},
         revision: liveRevision + 1,

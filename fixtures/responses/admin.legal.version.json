@@ -1,0 +1,27 @@
+{
+  "data": {
+    "number": 2,
+    "publishedAt": "2026-11-20T14:05:00.000Z",
+    "publishedBy": {
+      "id": "665f00000000000000000120",
+      "username": "comms",
+      "name": "Ada [Surname]"
+    },
+    "note": "Stats updated",
+    "data": {
+      "id": "665f00000000000000001023",
+      "key": "terms",
+      "revision": 0,
+      "draftState": {
+        "hasDraft": false,
+        "savedAt": null,
+        "savedBy": null,
+        "scheduledFor": null
+      },
+      "status": "published",
+      "title": "Terms of Service",
+      "body": "<p>[PENDING FROM FIRM]</p>",
+      "updatedAt": "2026-09-29T00:00:00.000Z"
+    }
+  }
+}

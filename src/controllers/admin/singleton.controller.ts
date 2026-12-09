@@ -12,7 +12,7 @@ import {
   settingsConfig,
 } from '../../services/singleton.service.js';
 import type { ActorContext, SingletonDoc } from '../../services/singleton.service.js';
-import { publishBody, publishTime } from '../../validators/publish.validator.js';
+import { publishBody, publishNote, publishTime } from '../../validators/publish.validator.js';
 import { buildExpanded } from '../../services/expand.service.js';
 import {
   collectPageExpandTargets,
@@ -122,9 +122,12 @@ export async function replaceAdminLegalPageHandler(req: Request, res: Response):
 
 export async function publishAdminPageHandler(req: Request, res: Response): Promise<void> {
   const { key } = readParams(req, pageKeyParams);
-  const at = publishTime(readBody(req, publishBody));
+  const body = readBody(req, publishBody);
 
-  await sendPage(res, await publishSingleton(pageConfig(key), at, actor(req)));
+  await sendPage(
+    res,
+    await publishSingleton(pageConfig(key), publishTime(body), actor(req), publishNote(body))
+  );
 }
 
 export async function discardAdminPageDraftHandler(req: Request, res: Response): Promise<void> {
@@ -140,9 +143,13 @@ export async function cancelAdminPageScheduleHandler(req: Request, res: Response
 }
 
 export async function publishAdminSettingsHandler(req: Request, res: Response): Promise<void> {
-  const at = publishTime(readBody(req, publishBody));
+  const body = readBody(req, publishBody);
 
-  res.json({ data: toAdminSettings(await publishSingleton(settingsConfig(), at, actor(req))) });
+  res.json({
+    data: toAdminSettings(
+      await publishSingleton(settingsConfig(), publishTime(body), actor(req), publishNote(body))
+    ),
+  });
 }
 
 export async function discardAdminSettingsDraftHandler(req: Request, res: Response): Promise<void> {
@@ -158,10 +165,12 @@ export async function cancelAdminSettingsScheduleHandler(
 
 export async function publishAdminLegalPageHandler(req: Request, res: Response): Promise<void> {
   const { key } = readParams(req, legalKeyParams);
-  const at = publishTime(readBody(req, publishBody));
+  const body = readBody(req, publishBody);
 
   res.json({
-    data: toAdminLegalPage(await publishSingleton(legalPageConfig(key), at, actor(req))),
+    data: toAdminLegalPage(
+      await publishSingleton(legalPageConfig(key), publishTime(body), actor(req), publishNote(body))
+    ),
   });
 }
 

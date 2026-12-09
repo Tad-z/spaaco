@@ -41,6 +41,10 @@ const MATRIX: Record<string, readonly UserRole[]> = {
   // Drafts and schedules follow the item they belong to (ADR-075).
   '/api/v1/admin/content/:collection/:id/draft': ['editor', 'hr'],
   '/api/v1/admin/content/:collection/:id/schedule': ['editor', 'hr'],
+  // Version history follows the record it belongs to (ADR-076).
+  '/api/v1/admin/content/:collection/:id/versions': ['editor', 'hr'],
+  '/api/v1/admin/content/:collection/:id/versions/:number': ['editor', 'hr'],
+  '/api/v1/admin/content/:collection/:id/versions/:number/restore': ['editor', 'hr'],
 
   // Pages and settings are the site's own structure: editor and above, and no
   // HR, whose grant is the jobs collection rather than the pages it appears on.
@@ -57,6 +61,15 @@ const MATRIX: Record<string, readonly UserRole[]> = {
   '/api/v1/admin/legal/:key/publish': ['editor'],
   '/api/v1/admin/legal/:key/draft': ['editor'],
   '/api/v1/admin/legal/:key/schedule': ['editor'],
+  '/api/v1/admin/pages/:key/versions': ['editor'],
+  '/api/v1/admin/pages/:key/versions/:number': ['editor'],
+  '/api/v1/admin/pages/:key/versions/:number/restore': ['editor'],
+  '/api/v1/admin/settings/versions': ['editor'],
+  '/api/v1/admin/settings/versions/:number': ['editor'],
+  '/api/v1/admin/settings/versions/:number/restore': ['editor'],
+  '/api/v1/admin/legal/:key/versions': ['editor'],
+  '/api/v1/admin/legal/:key/versions/:number': ['editor'],
+  '/api/v1/admin/legal/:key/versions/:number/restore': ['editor'],
   '/api/v1/admin/media': ['editor'],
   '/api/v1/admin/media/:id': ['editor'],
   '/api/v1/admin/media/:id/file': ['editor'],
@@ -99,6 +112,7 @@ const CONCRETE: Record<string, string> = {
   ':collection': 'jobs',
   ':key': 'home',
   ':id': '665f1a2b3c4d5e6f70819293',
+  ':number': '1',
 };
 
 const concretePath = (path: string): string =>

@@ -10,7 +10,7 @@ import {
   saveContent,
   unpublishContent,
 } from '../../services/content-draft.service.js';
-import { publishBody, publishTime } from '../../validators/publish.validator.js';
+import { publishBody, publishNote, publishTime } from '../../validators/publish.validator.js';
 import type { ActorContext } from '../../services/content.service.js';
 import { buildExpanded } from '../../services/expand.service.js';
 import {
@@ -103,8 +103,14 @@ export async function deleteContentHandler(req: Request, res: Response): Promise
 
 export async function publishContentHandler(req: Request, res: Response): Promise<void> {
   const { collection, id } = readParams(req, adminItemParams);
-  const at = publishTime(readBody(req, publishBody));
-  const doc = await publishContent(collection, id, at, actorContext(req));
+  const body = readBody(req, publishBody);
+  const doc = await publishContent(
+    collection,
+    id,
+    publishTime(body),
+    actorContext(req),
+    publishNote(body)
+  );
 
   res.json({ data: (await serialize(collection, [doc]))[0] });
 }
