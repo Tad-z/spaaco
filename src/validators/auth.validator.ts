@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { USER_ROLES } from '../constants/enums.js';
-import { pagination } from './common.validator.js';
+import { objectIdRef, pagination } from './common.validator.js';
+import { roleKey } from './role.validator.js';
 
 const password = z.string().min(12, 'must be at least 12 characters').max(200);
 
@@ -45,15 +45,17 @@ export const createUserBody = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().toLowerCase().email().max(254).nullable().optional(),
   password,
-  roles: z.array(z.enum(USER_ROLES.values)).min(1),
+  roles: z.array(roleKey).min(1),
+  person: objectIdRef.optional(),
 });
 
 /** At least one field: an empty PATCH is a mistake, not a no-op. */
 export const updateUserBody = z
   .object({
     name: z.string().trim().min(2).max(120),
-    roles: z.array(z.enum(USER_ROLES.values)).min(1),
+    roles: z.array(roleKey).min(1),
     isActive: z.boolean(),
+    person: objectIdRef,
   })
   .partial()
   .refine((value) => Object.keys(value).length > 0, { message: 'at least one field is required' });

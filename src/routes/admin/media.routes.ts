@@ -8,7 +8,7 @@ import {
   uploadMediaHandler,
 } from '../../controllers/admin/media.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
-import { requireRole } from '../../middlewares/require-role.middleware.js';
+import { requirePermission } from '../../middlewares/require-permission.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { imageUpload } from '../../middlewares/upload.middleware.js';
 import { ifMatch } from '../../middlewares/if-match.middleware.js';
@@ -23,14 +23,14 @@ import {
 /**
  * The media library — images and PDF documents — under `/admin/media`.
  *
- * `editor` and above, matching pages and settings: an image is site content.
+ * `media_library` (ADR-079).
  *
  * On the two multipart routes `imageUpload` runs *before* `validate`, because
  * until multer has parsed the request there is no body to validate.
  */
 export const adminMediaRoutes: Router = Router();
 
-const guards = [noStore, requireAuth(), requireRole('editor')] as const;
+const guards = [noStore, requireAuth(), requirePermission('media_library')] as const;
 
 adminMediaRoutes.get('/media', ...guards, validate({ query: listMediaQuery }), listMediaHandler);
 

@@ -39,7 +39,7 @@ beforeEach(async () => {
 
   // A form's notification goes to the account that handles that kind of
   // submission, so one has to exist with an address on it (ADR-043).
-  await createTestUser({ roles: ['business_dev'], username: 'business_dev', email: BIZDEV_INBOX });
+  await createTestUser({ roles: ['intake'], username: 'business_dev', email: BIZDEV_INBOX });
 
   sent.length = 0;
   setMailer({

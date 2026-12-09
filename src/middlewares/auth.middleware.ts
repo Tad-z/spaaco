@@ -3,9 +3,9 @@ import jwt from 'jsonwebtoken';
 import { config } from '../config/env.js';
 import { Types } from 'mongoose';
 import { logger } from '../core/logger.js';
-import { getUserById } from '../services/auth.service.js';
+import { getUserById, resolvePermissions } from '../services/auth.service.js';
 import { issuedBefore } from './require-auth.middleware.js';
-import type { UserRole } from '../types/api.js';
+import { PREVIEW_PERMISSIONS } from '../constants/permissions.js';
 
 /**
  * Token handling for public routes.
@@ -55,13 +55,10 @@ export const bearerToken = (req: Request): string | undefined =>
   BEARER.exec(req.get('authorization') ?? '')?.[1];
 
 /**
- * Roles that may see unpublished content.
- *
- * Preview is a content permission, so it follows the content half of the role
- * matrix: `business_dev` handles enquiries and has no business reading an
- * embargoed insight or an unannounced hire.
+ * Preview is a content permission (ADR-079): a user holding any of
+ * `PREVIEW_PERMISSIONS` may see drafts. Intake handles enquiries and has no
+ * business reading an embargoed insight or an unannounced hire.
  */
-const PREVIEW_ROLES = new Set<UserRole>(['admin', 'editor', 'hr']);
 
 /**
  * Optional preview on a public GET.
@@ -97,7 +94,8 @@ export function optionalPreviewAuth(req: Request, _res: Response, next: NextFunc
   }
 
   getUserById(new Types.ObjectId(claims.sub))
-    .then((user) => {
+    .then(async (user) => {
+      const permissions = user ? await resolvePermissions(user.roles) : [];
       const permitted =
         user !== null &&
         user.isActive &&
@@ -106,7 +104,7 @@ export function optionalPreviewAuth(req: Request, _res: Response, next: NextFunc
         // left every draft readable for the rest of the token's fifteen
         // minutes.
         !issuedBefore(claims.iat, user.credentialsChangedAt) &&
-        user.roles.some((role) => PREVIEW_ROLES.has(role));
+        permissions.some((permission) => PREVIEW_PERMISSIONS.includes(permission));
 
       if (permitted) {
         req.preview = true;

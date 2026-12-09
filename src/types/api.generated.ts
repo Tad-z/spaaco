@@ -603,7 +603,7 @@ export interface paths {
         /**
          * Change your own display name and notification address
          * @description The email set here is where this role's notifications go — enquiries
-         *     and messages for `business_dev`, job applications for `hr` — so the
+         *     and messages for `intake`, job applications for `hr` — so the
          *     person holding the account sets it themselves rather than an
          *     administrator setting it for them (ADR-043).
          *
@@ -642,13 +642,13 @@ export interface paths {
         };
         /**
          * List admin users
-         * @description Administrators only.
+         * @description Requires `users_roles_settings`.
          */
         get: operations["listAdminUsers"];
         put?: never;
         /**
          * Create an admin user
-         * @description Administrators only. The new user enrols their own authenticator on first sign-in.
+         * @description Requires `users_roles_settings`.
          */
         post: operations["createAdminUser"];
         delete?: never;
@@ -672,7 +672,7 @@ export interface paths {
         head?: never;
         /**
          * Update an admin user
-         * @description Administrators only. Used to change roles or deactivate an account.
+         * @description Requires `users_roles_settings`. Used to change roles or deactivate an account.
          *     Deactivating revokes every refresh token the user holds.
          */
         patch: operations["updateAdminUser"];
@@ -687,7 +687,7 @@ export interface paths {
         };
         /**
          * Read the audit log
-         * @description Administrators only. Records privileged actions: publishing, deletes,
+         * @description Requires `users_roles_settings`. Records privileged actions: publishing, deletes,
          *     media replacement, and every view of a submission or a CV.
          */
         get: operations["listAuditLogs"];
@@ -3766,6 +3766,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List roles and their permissions
+         * @description The six built-in roles first, in the design's order, then custom roles
+         *     by name. Requires `users_roles_settings`.
+         */
+        get: operations["listRoles"];
+        put?: never;
+        /**
+         * Create a custom role
+         * @description Requires `users_roles_settings`. Audited as `role.create`.
+         */
+        post: operations["createRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/roles/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: components["schemas"]["UserRole"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a custom role
+         * @description Refused with 409 while any account holds it, and for a built-in role.
+         *     Requires `users_roles_settings`; audited as `role.delete`.
+         */
+        delete: operations["deleteRole"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a custom role or change its permissions
+         * @description Takes effect on the next request of every user holding it. A built-in
+         *     role is a 409. Requires `users_roles_settings`; audited as `role.update`.
+         */
+        patch: operations["updateRole"];
+        trace?: never;
+    };
     "/api/v1/admin/newsletter/subscribers": {
         parameters: {
             query?: never;
@@ -5068,12 +5121,43 @@ export interface components {
             website?: string;
         };
         /**
-         * @description Which areas a user may work in. See the role matrix in docs/API.md:
-         *     `admin` everything, `editor` content, `hr` jobs and applications,
-         *     `business_dev` enquiries and messages.
+         * @description A role key: one of the `BuiltInRole` values, or the key of a custom
+         *     role from `GET /admin/roles` (ADR-079). What a role may do is its
+         *     `permissions`; see the permission table in docs/API.md.
+         * @example comms_editor
+         */
+        UserRole: components["schemas"]["BuiltInRole"] | string;
+        /**
+         * @description The six roles in the design, whose permissions are fixed (ADR-079).
          * @enum {string}
          */
-        UserRole: "admin" | "editor" | "hr" | "business_dev";
+        BuiltInRole: "super_admin" | "comms_editor" | "reviewer" | "author" | "intake" | "hr";
+        /**
+         * @description One row of the design's permission table (ADR-079). `write_insights`
+         *     alone covers only your own insights (yours as author, or created by
+         *     you); with `approve_insights` it covers every insight.
+         *     `edit_own_profile` covers only the person your account is linked to.
+         * @enum {string}
+         */
+        Permission: "edit_pages" | "publish_pages" | "write_insights" | "approve_insights" | "edit_own_profile" | "edit_any_profile" | "bookings_messages" | "careers" | "media_library" | "users_roles_settings";
+        Role: {
+            key: components["schemas"]["UserRole"];
+            name: string;
+            /** @description The six built-in roles cannot be edited or deleted. */
+            builtIn: boolean;
+            permissions: components["schemas"]["Permission"][];
+            /** @description Accounts holding this role, active or not. */
+            userCount: number;
+        };
+        /** @description The key is generated from the name and never changes. */
+        RoleCreateRequest: {
+            name: string;
+            permissions: components["schemas"]["Permission"][];
+        };
+        RoleUpdateRequest: {
+            name?: string;
+            permissions?: components["schemas"]["Permission"][];
+        };
         /**
          * @description An admin account, one per role (ADR-043). Password hashes are never
          *     returned.
@@ -5094,6 +5178,17 @@ export interface components {
              */
             email: string | null;
             roles: components["schemas"]["UserRole"][];
+            /**
+             * @description The union of the roles' permissions, for the dashboard to decide
+             *     what to show. The API enforces the same set.
+             */
+            permissions: components["schemas"]["Permission"][];
+            /**
+             * @description The People profile this account belongs to, or null. It is the
+             *     profile `edit_own_profile` covers, and the author whose insights
+             *     count as this user's own.
+             */
+            person: components["schemas"]["ObjectId"] | null;
             isActive: boolean;
             /** Format: date-time */
             lastLoginAt: string | null;
@@ -5146,12 +5241,16 @@ export interface components {
             email?: string | null;
             password: string;
             roles: components["schemas"]["UserRole"][];
+            /** @description Link the account to a People profile (ADR-079). */
+            person?: components["schemas"]["ObjectId"] | null;
         };
         /** @description At least one field. Email and password are changed by the user themselves. */
         UpdateUserRequest: {
             name?: string;
             roles?: components["schemas"]["UserRole"][];
             isActive?: boolean;
+            /** @description Link the account to a People profile (ADR-079). */
+            person?: components["schemas"]["ObjectId"] | null;
         };
         /**
          * @description Identified by username rather than email: the username is the stable
@@ -5204,7 +5303,7 @@ export interface components {
         /**
          * @description Where an imported record came from, so a bad import can be found and
          *     removed with one query (ADR-059). Read-only: it is set through
-         *     `legacyImport` on a write, by an admin only.
+         *     `legacyImport` on a write, by a super admin only.
          */
         LegacyImport: {
             /** @enum {string} */
@@ -5216,7 +5315,7 @@ export interface components {
         };
         /**
          * @description Marks a write as part of a one-off content import (ADR-059). Accepted
-         *     from the `admin` role only; anyone else gets 403. Never returned: a read
+         *     from the `super_admin` role only; anyone else gets 403. Never returned: a read
          *     shows the stored `legacy` instead.
          */
         LegacyImportWrite: {
@@ -7739,8 +7838,19 @@ export interface operations {
                      *           "name": "Ada Nwosu",
                      *           "email": "editor@spaajibade.com",
                      *           "roles": [
-                     *             "editor"
+                     *             "comms_editor"
                      *           ],
+                     *           "permissions": [
+                     *             "edit_pages",
+                     *             "publish_pages",
+                     *             "write_insights",
+                     *             "approve_insights",
+                     *             "edit_own_profile",
+                     *             "edit_any_profile",
+                     *             "careers",
+                     *             "media_library"
+                     *           ],
+                     *           "person": null,
                      *           "isActive": true,
                      *           "lastLoginAt": "2026-09-23T09:12:00.000Z"
                      *         }
@@ -7784,8 +7894,19 @@ export interface operations {
                      *           "name": "Ada Nwosu",
                      *           "email": "editor@spaajibade.com",
                      *           "roles": [
-                     *             "editor"
+                     *             "comms_editor"
                      *           ],
+                     *           "permissions": [
+                     *             "edit_pages",
+                     *             "publish_pages",
+                     *             "write_insights",
+                     *             "approve_insights",
+                     *             "edit_own_profile",
+                     *             "edit_any_profile",
+                     *             "careers",
+                     *             "media_library"
+                     *           ],
+                     *           "person": null,
                      *           "isActive": true,
                      *           "lastLoginAt": "2026-09-23T09:12:00.000Z"
                      *         }
@@ -7845,8 +7966,19 @@ export interface operations {
                      *         "name": "Ada Nwosu",
                      *         "email": "editor@spaajibade.com",
                      *         "roles": [
-                     *           "editor"
+                     *           "comms_editor"
                      *         ],
+                     *         "permissions": [
+                     *           "edit_pages",
+                     *           "publish_pages",
+                     *           "write_insights",
+                     *           "approve_insights",
+                     *           "edit_own_profile",
+                     *           "edit_any_profile",
+                     *           "careers",
+                     *           "media_library"
+                     *         ],
+                     *         "person": null,
                      *         "isActive": true,
                      *         "lastLoginAt": "2026-09-23T09:12:00.000Z"
                      *       }
@@ -7893,8 +8025,13 @@ export interface operations {
                      *         "name": "Chinelo Okafor",
                      *         "email": "chinelo@spaajibade.com",
                      *         "roles": [
-                     *           "business_dev"
+                     *           "intake"
                      *         ],
+                     *         "permissions": [
+                     *           "edit_own_profile",
+                     *           "bookings_messages"
+                     *         ],
+                     *         "person": null,
                      *         "isActive": true,
                      *         "lastLoginAt": "2026-09-23T09:12:00.000Z"
                      *       }
@@ -7970,8 +8107,19 @@ export interface operations {
                      *           "name": "Ada Nwosu",
                      *           "email": "editor@spaajibade.com",
                      *           "roles": [
-                     *             "editor"
+                     *             "comms_editor"
                      *           ],
+                     *           "permissions": [
+                     *             "edit_pages",
+                     *             "publish_pages",
+                     *             "write_insights",
+                     *             "approve_insights",
+                     *             "edit_own_profile",
+                     *             "edit_any_profile",
+                     *             "careers",
+                     *             "media_library"
+                     *           ],
+                     *           "person": null,
                      *           "isActive": true,
                      *           "lastLoginAt": "2026-09-23T09:12:00.000Z"
                      *         }
@@ -8012,8 +8160,9 @@ export interface operations {
                  *       "email": "editor@spaajibade.com",
                  *       "password": "a-correct-horse-battery-staple",
                  *       "roles": [
-                 *         "editor"
-                 *       ]
+                 *         "comms_editor"
+                 *       ],
+                 *       "person": null
                  *     }
                  */
                 "application/json": components["schemas"]["CreateUserRequest"];
@@ -8034,8 +8183,19 @@ export interface operations {
                      *         "name": "Ada Nwosu",
                      *         "email": "editor@spaajibade.com",
                      *         "roles": [
-                     *           "editor"
+                     *           "comms_editor"
                      *         ],
+                     *         "permissions": [
+                     *           "edit_pages",
+                     *           "publish_pages",
+                     *           "write_insights",
+                     *           "approve_insights",
+                     *           "edit_own_profile",
+                     *           "edit_any_profile",
+                     *           "careers",
+                     *           "media_library"
+                     *         ],
+                     *         "person": null,
                      *         "isActive": true,
                      *         "lastLoginAt": null
                      *       }
@@ -8068,9 +8228,9 @@ export interface operations {
                 /**
                  * @example {
                  *       "roles": [
-                 *         "editor",
-                 *         "hr"
+                 *         "comms_editor"
                  *       ],
+                 *       "person": null,
                  *       "isActive": false
                  *     }
                  */
@@ -8092,9 +8252,19 @@ export interface operations {
                      *         "name": "Ada Nwosu",
                      *         "email": "editor@spaajibade.com",
                      *         "roles": [
-                     *           "editor",
-                     *           "hr"
+                     *           "comms_editor"
                      *         ],
+                     *         "permissions": [
+                     *           "edit_pages",
+                     *           "publish_pages",
+                     *           "write_insights",
+                     *           "approve_insights",
+                     *           "edit_own_profile",
+                     *           "edit_any_profile",
+                     *           "careers",
+                     *           "media_library"
+                     *         ],
+                     *         "person": null,
                      *         "isActive": false,
                      *         "lastLoginAt": "2026-09-23T09:12:00.000Z"
                      *       }
@@ -13246,6 +13416,203 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every role. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "key": "super_admin",
+                     *           "name": "Super admin",
+                     *           "builtIn": true,
+                     *           "permissions": [
+                     *             "edit_pages",
+                     *             "publish_pages",
+                     *             "write_insights",
+                     *             "approve_insights",
+                     *             "edit_own_profile",
+                     *             "edit_any_profile",
+                     *             "bookings_messages",
+                     *             "careers",
+                     *             "media_library",
+                     *             "users_roles_settings"
+                     *           ],
+                     *           "userCount": 1
+                     *         },
+                     *         {
+                     *           "key": "events_coordinator",
+                     *           "name": "Events coordinator",
+                     *           "builtIn": false,
+                     *           "permissions": [
+                     *             "edit_pages",
+                     *             "media_library"
+                     *           ],
+                     *           "userCount": 0
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Role"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Events coordinator",
+                 *       "permissions": [
+                 *         "edit_pages",
+                 *         "media_library"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["RoleCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description The created role. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "key": "events_coordinator",
+                     *         "name": "Events coordinator",
+                     *         "builtIn": false,
+                     *         "permissions": [
+                     *           "edit_pages",
+                     *           "media_library"
+                     *         ],
+                     *         "userCount": 0
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Role"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: components["schemas"]["UserRole"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: components["schemas"]["UserRole"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "permissions": [
+                 *         "edit_pages",
+                 *         "publish_pages",
+                 *         "media_library"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["RoleUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated role. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "key": "events_coordinator",
+                     *         "name": "Events coordinator",
+                     *         "builtIn": false,
+                     *         "permissions": [
+                     *           "edit_pages",
+                     *           "publish_pages",
+                     *           "media_library"
+                     *         ],
+                     *         "userCount": 2
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Role"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
         };
     };

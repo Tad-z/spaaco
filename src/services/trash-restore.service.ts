@@ -117,7 +117,7 @@ async function restoreContent(
     // Not live: nothing public can change, so the changes are folded in.
     await writeContentLive(collection, item.originalId, document.revision, draft.data, {
       actorId: context.actorId,
-      roles: ['admin'],
+      roles: ['super_admin'],
     });
   }
 

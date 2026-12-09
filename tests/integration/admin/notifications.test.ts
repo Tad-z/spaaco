@@ -29,7 +29,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  me = await createTestUser({ roles: ['editor'], email: 'editor@spaajibade.test' });
+  me = await createTestUser({ roles: ['comms_editor'], email: 'editor@spaajibade.test' });
   sent.length = 0;
   setMailer({
     name: 'capture',
@@ -156,10 +156,10 @@ describe('routing by office', () => {
     const lagos = await Office.create({ name: 'Lagos', address: 'Onikan', hours: '8–4' });
     const abuja = await Office.create({ name: 'Abuja', address: 'Maitama', hours: '8–4' });
     const intake = await createTestUser({
-      roles: ['business_dev'],
+      roles: ['intake'],
       email: 'intake@spaajibade.test',
     });
-    const quiet = await createTestUser({ roles: ['editor'], email: 'quiet@spaajibade.test' });
+    const quiet = await createTestUser({ roles: ['comms_editor'], email: 'quiet@spaajibade.test' });
     await mongoose
       .model('User')
       .updateOne(

@@ -37,7 +37,7 @@ beforeAll(async () => {
 
 describe('POST /api/v1/admin/auth/login', () => {
   beforeEach(async () => {
-    await createTestUser({ username: 'editor', roles: ['editor'] });
+    await createTestUser({ username: 'editor', roles: ['comms_editor'] });
   });
 
   it('signs in and returns an access token with the user', async () => {
@@ -118,7 +118,7 @@ describe('POST /api/v1/admin/auth/login', () => {
       username: 'locked',
       name: 'Locked Out',
       passwordHash: await hashPassword(TEST_PASSWORD),
-      roles: ['editor'],
+      roles: ['comms_editor'],
       isActive: true,
       lockedUntil: new Date(Date.now() + 60_000),
     });
@@ -364,7 +364,7 @@ describe('POST /api/v1/admin/auth/password', () => {
 
 describe('a password change ends the sessions it was meant to end', () => {
   it('stops an access token that was issued before it', async () => {
-    const { token } = await createTestUser({ roles: ['admin'], username: 'rotate' });
+    const { token } = await createTestUser({ roles: ['super_admin'], username: 'rotate' });
 
     const before = await request(app)
       .get('/api/v1/admin/auth/me')
@@ -392,8 +392,8 @@ describe('a password change ends the sessions it was meant to end', () => {
 
 describe('an administrator ending the sessions of another account', () => {
   it('stops their access token on the very next request', async () => {
-    const admin = await createTestUser({ roles: ['admin'], username: 'boss' });
-    const victim = await createTestUser({ roles: ['editor'], username: 'victim' });
+    const admin = await createTestUser({ roles: ['super_admin'], username: 'boss' });
+    const victim = await createTestUser({ roles: ['comms_editor'], username: 'victim' });
 
     const before = await request(app)
       .get('/api/v1/admin/auth/me')
@@ -418,8 +418,8 @@ describe('an administrator ending the sessions of another account', () => {
   });
 
   it('records who did it', async () => {
-    const admin = await createTestUser({ roles: ['admin'], username: 'boss2' });
-    const victim = await createTestUser({ roles: ['editor'], username: 'victim2' });
+    const admin = await createTestUser({ roles: ['super_admin'], username: 'boss2' });
+    const victim = await createTestUser({ roles: ['comms_editor'], username: 'victim2' });
 
     await request(app)
       .post(`/api/v1/admin/users/${victim.user._id.toString()}/revoke-sessions`)

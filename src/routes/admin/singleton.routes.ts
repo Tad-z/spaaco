@@ -20,7 +20,7 @@ import {
   replaceAdminSettingsHandler,
 } from '../../controllers/admin/singleton.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
-import { requireRole } from '../../middlewares/require-role.middleware.js';
+import { requirePermission } from '../../middlewares/require-permission.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { ifMatch } from '../../middlewares/if-match.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
@@ -33,14 +33,15 @@ import { publishBody } from '../../validators/publish.validator.js';
  * Pages, settings and legal pages, under `/admin/pages/:key`, `/admin/settings`
  * and `/admin/legal/:key`.
  *
- * `editor` and above, and no `hr`: the matrix in docs/API.md grants HR the
- * jobs *collection*, not the page documents the site is built from.
+ * Reads and saves need `edit_pages`; publishing, discarding a draft and
+ * cancelling a schedule need `publish_pages` (ADR-079).
  */
 export const adminSingletonRoutes: Router = Router();
 
 // Per route, never `router.use`: these share the `/admin` mount with the other
 // admin routers, so a path-less guard would apply to all of them.
-const guards = [noStore, requireAuth(), requireRole('editor')] as const;
+const guards = [noStore, requireAuth(), requirePermission('edit_pages')] as const;
+const publishGuards = [noStore, requireAuth(), requirePermission('publish_pages')] as const;
 
 adminSingletonRoutes.get(
   '/pages/:key',
@@ -104,47 +105,51 @@ adminSingletonRoutes.put(
 // concern here: each sits under its own fixed prefix.
 adminSingletonRoutes.post(
   '/pages/:key/publish',
-  ...guards,
+  ...publishGuards,
   validate({ params: pageKeyParams, body: publishBody }),
   publishAdminPageHandler
 );
 adminSingletonRoutes.delete(
   '/pages/:key/draft',
-  ...guards,
+  ...publishGuards,
   validate({ params: pageKeyParams }),
   discardAdminPageDraftHandler
 );
 adminSingletonRoutes.delete(
   '/pages/:key/schedule',
-  ...guards,
+  ...publishGuards,
   validate({ params: pageKeyParams }),
   cancelAdminPageScheduleHandler
 );
 
 adminSingletonRoutes.post(
   '/settings/publish',
-  ...guards,
+  ...publishGuards,
   validate({ body: publishBody }),
   publishAdminSettingsHandler
 );
-adminSingletonRoutes.delete('/settings/draft', ...guards, discardAdminSettingsDraftHandler);
-adminSingletonRoutes.delete('/settings/schedule', ...guards, cancelAdminSettingsScheduleHandler);
+adminSingletonRoutes.delete('/settings/draft', ...publishGuards, discardAdminSettingsDraftHandler);
+adminSingletonRoutes.delete(
+  '/settings/schedule',
+  ...publishGuards,
+  cancelAdminSettingsScheduleHandler
+);
 
 adminSingletonRoutes.post(
   '/legal/:key/publish',
-  ...guards,
+  ...publishGuards,
   validate({ params: legalKeyParams, body: publishBody }),
   publishAdminLegalPageHandler
 );
 adminSingletonRoutes.delete(
   '/legal/:key/draft',
-  ...guards,
+  ...publishGuards,
   validate({ params: legalKeyParams }),
   discardAdminLegalPageDraftHandler
 );
 adminSingletonRoutes.delete(
   '/legal/:key/schedule',
-  ...guards,
+  ...publishGuards,
   validate({ params: legalKeyParams }),
   cancelAdminLegalPageScheduleHandler
 );

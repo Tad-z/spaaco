@@ -67,7 +67,7 @@ tags:
   - name: Admin auth
     description: Sign-in, token rotation and two-factor enrolment for the admin dashboard.
   - name: Admin users
-    description: Managing admin accounts and reading the audit log. Administrators only.
+    description: Managing admin accounts, roles and the audit log. Requires `users_roles_settings` (ADR-079).
   - name: Admin content
     description: |
       CRUD for the nine content collections. One handler serves them all, but each
@@ -1069,7 +1069,19 @@ paths:
                     username: editor
                     name: Ada Nwosu
                     email: editor@spaajibade.com
-                    roles: [editor]
+                    roles: [comms_editor]
+                    permissions:
+                      [
+                        edit_pages,
+                        publish_pages,
+                        write_insights,
+                        approve_insights,
+                        edit_own_profile,
+                        edit_any_profile,
+                        careers,
+                        media_library,
+                      ]
+                    person: null
                     isActive: true
                     lastLoginAt: '2026-09-23T09:12:00.000Z'
         '400':
@@ -1114,7 +1126,19 @@ paths:
                     username: editor
                     name: Ada Nwosu
                     email: editor@spaajibade.com
-                    roles: [editor]
+                    roles: [comms_editor]
+                    permissions:
+                      [
+                        edit_pages,
+                        publish_pages,
+                        write_insights,
+                        approve_insights,
+                        edit_own_profile,
+                        edit_any_profile,
+                        careers,
+                        media_library,
+                      ]
+                    person: null
                     isActive: true
                     lastLoginAt: '2026-09-23T09:12:00.000Z'
         '401':
@@ -1164,7 +1188,19 @@ paths:
                   username: editor
                   name: Ada Nwosu
                   email: editor@spaajibade.com
-                  roles: [editor]
+                  roles: [comms_editor]
+                  permissions:
+                    [
+                      edit_pages,
+                      publish_pages,
+                      write_insights,
+                      approve_insights,
+                      edit_own_profile,
+                      edit_any_profile,
+                      careers,
+                      media_library,
+                    ]
+                  person: null
                   isActive: true
                   lastLoginAt: '2026-09-23T09:12:00.000Z'
         '401':
@@ -1177,7 +1213,7 @@ paths:
       summary: Change your own display name and notification address
       description: |
         The email set here is where this role's notifications go — enquiries
-        and messages for `business_dev`, job applications for `hr` — so the
+        and messages for `intake`, job applications for `hr` — so the
         person holding the account sets it themselves rather than an
         administrator setting it for them (ADR-043).
 
@@ -1208,7 +1244,9 @@ paths:
                   username: business_dev
                   name: Chinelo Okafor
                   email: chinelo@spaajibade.com
-                  roles: [business_dev]
+                  roles: [intake]
+                  permissions: [edit_own_profile, bookings_messages]
+                  person: null
                   isActive: true
                   lastLoginAt: '2026-09-23T09:12:00.000Z'
         '400':
@@ -1252,7 +1290,7 @@ paths:
       tags: [Admin users]
       operationId: listAdminUsers
       summary: List admin users
-      description: Administrators only.
+      description: Requires `users_roles_settings`.
       security:
         - bearerAuth: []
       parameters:
@@ -1280,7 +1318,19 @@ paths:
                     username: editor
                     name: Ada Nwosu
                     email: editor@spaajibade.com
-                    roles: [editor]
+                    roles: [comms_editor]
+                    permissions:
+                      [
+                        edit_pages,
+                        publish_pages,
+                        write_insights,
+                        approve_insights,
+                        edit_own_profile,
+                        edit_any_profile,
+                        careers,
+                        media_library,
+                      ]
+                    person: null
                     isActive: true
                     lastLoginAt: '2026-09-23T09:12:00.000Z'
                 meta: { page: 1, pageSize: 9, total: 1, totalPages: 1 }
@@ -1296,7 +1346,7 @@ paths:
       tags: [Admin users]
       operationId: createAdminUser
       summary: Create an admin user
-      description: Administrators only. The new user enrols their own authenticator on first sign-in.
+      description: Requires `users_roles_settings`.
       security:
         - bearerAuth: []
       requestBody:
@@ -1310,7 +1360,8 @@ paths:
               name: Ada Nwosu
               email: editor@spaajibade.com
               password: a-correct-horse-battery-staple
-              roles: [editor]
+              roles: [comms_editor]
+              person: null
       responses:
         '201':
           description: The created user.
@@ -1329,7 +1380,19 @@ paths:
                   username: editor
                   name: Ada Nwosu
                   email: editor@spaajibade.com
-                  roles: [editor]
+                  roles: [comms_editor]
+                  permissions:
+                    [
+                      edit_pages,
+                      publish_pages,
+                      write_insights,
+                      approve_insights,
+                      edit_own_profile,
+                      edit_any_profile,
+                      careers,
+                      media_library,
+                    ]
+                  person: null
                   isActive: true
                   lastLoginAt: null
         '400':
@@ -1349,7 +1412,7 @@ paths:
       operationId: updateAdminUser
       summary: Update an admin user
       description: |
-        Administrators only. Used to change roles or deactivate an account.
+        Requires `users_roles_settings`. Used to change roles or deactivate an account.
         Deactivating revokes every refresh token the user holds.
       security:
         - bearerAuth: []
@@ -1362,7 +1425,8 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateUserRequest'
             example:
-              roles: [editor, hr]
+              roles: [comms_editor]
+              person: null
               isActive: false
       responses:
         '200':
@@ -1382,7 +1446,19 @@ paths:
                   username: editor
                   name: Ada Nwosu
                   email: editor@spaajibade.com
-                  roles: [editor, hr]
+                  roles: [comms_editor]
+                  permissions:
+                    [
+                      edit_pages,
+                      publish_pages,
+                      write_insights,
+                      approve_insights,
+                      edit_own_profile,
+                      edit_any_profile,
+                      careers,
+                      media_library,
+                    ]
+                  person: null
                   isActive: false
                   lastLoginAt: '2026-09-23T09:12:00.000Z'
         '400':
@@ -1404,7 +1480,7 @@ paths:
       operationId: listAuditLogs
       summary: Read the audit log
       description: |
-        Administrators only. Records privileged actions: publishing, deletes,
+        Requires `users_roles_settings`. Records privileged actions: publishing, deletes,
         media replacement, and every view of a submission or a CV.
       security:
         - bearerAuth: []
@@ -7424,6 +7500,180 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/admin/roles:
+    get:
+      tags: [Admin users]
+      operationId: listRoles
+      summary: List roles and their permissions
+      description: |
+        The six built-in roles first, in the design's order, then custom roles
+        by name. Requires `users_roles_settings`.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Every role.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Role' }
+              example:
+                data:
+                  - key: super_admin
+                    name: Super admin
+                    builtIn: true
+                    permissions:
+                      [
+                        edit_pages,
+                        publish_pages,
+                        write_insights,
+                        approve_insights,
+                        edit_own_profile,
+                        edit_any_profile,
+                        bookings_messages,
+                        careers,
+                        media_library,
+                        users_roles_settings,
+                      ]
+                    userCount: 1
+                  - key: events_coordinator
+                    name: Events coordinator
+                    builtIn: false
+                    permissions: [edit_pages, media_library]
+                    userCount: 0
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Admin users]
+      operationId: createRole
+      summary: Create a custom role
+      description: Requires `users_roles_settings`. Audited as `role.create`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoleCreateRequest' }
+            example:
+              name: Events coordinator
+              permissions: [edit_pages, media_library]
+      responses:
+        '201':
+          description: The created role.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Role' }
+              example:
+                data:
+                  key: events_coordinator
+                  name: Events coordinator
+                  builtIn: false
+                  permissions: [edit_pages, media_library]
+                  userCount: 0
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/roles/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/UserRole' }
+    patch:
+      tags: [Admin users]
+      operationId: updateRole
+      summary: Rename a custom role or change its permissions
+      description: |
+        Takes effect on the next request of every user holding it. A built-in
+        role is a 409. Requires `users_roles_settings`; audited as `role.update`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoleUpdateRequest' }
+            example:
+              permissions: [edit_pages, publish_pages, media_library]
+      responses:
+        '200':
+          description: The updated role.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Role' }
+              example:
+                data:
+                  key: events_coordinator
+                  name: Events coordinator
+                  builtIn: false
+                  permissions: [edit_pages, publish_pages, media_library]
+                  userCount: 2
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Admin users]
+      operationId: deleteRole
+      summary: Delete a custom role
+      description: |
+        Refused with 409 while any account holds it, and for a built-in role.
+        Requires `users_roles_settings`; audited as `role.delete`.
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Deleted.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/v1/admin/newsletter/subscribers:
     get:
       tags: [Admin newsletter]
@@ -10632,17 +10882,95 @@ components:
           description: Honeypot; leave empty.
 
     UserRole:
-      type: string
-      enum: [admin, editor, hr, business_dev]
+      anyOf:
+        - $ref: '#/components/schemas/BuiltInRole'
+        - type: string
+          pattern: '^[a-z][a-z0-9_]{1,39}$'
       description: |
-        Which areas a user may work in. See the role matrix in docs/API.md:
-        `admin` everything, `editor` content, `hr` jobs and applications,
-        `business_dev` enquiries and messages.
+        A role key: one of the `BuiltInRole` values, or the key of a custom
+        role from `GET /admin/roles` (ADR-079). What a role may do is its
+        `permissions`; see the permission table in docs/API.md.
+      examples: [comms_editor]
+
+    BuiltInRole:
+      type: string
+      enum: [super_admin, comms_editor, reviewer, author, intake, hr]
+      description: The six roles in the design, whose permissions are fixed (ADR-079).
+
+    Permission:
+      type: string
+      enum:
+        - edit_pages
+        - publish_pages
+        - write_insights
+        - approve_insights
+        - edit_own_profile
+        - edit_any_profile
+        - bookings_messages
+        - careers
+        - media_library
+        - users_roles_settings
+      description: |
+        One row of the design's permission table (ADR-079). `write_insights`
+        alone covers only your own insights (yours as author, or created by
+        you); with `approve_insights` it covers every insight.
+        `edit_own_profile` covers only the person your account is linked to.
+
+    Role:
+      type: object
+      additionalProperties: false
+      required: [key, name, builtIn, permissions, userCount]
+      properties:
+        key:
+          $ref: '#/components/schemas/UserRole'
+        name:
+          type: string
+        builtIn:
+          type: boolean
+          description: The six built-in roles cannot be edited or deleted.
+        permissions:
+          type: array
+          items: { $ref: '#/components/schemas/Permission' }
+        userCount:
+          type: integer
+          minimum: 0
+          description: Accounts holding this role, active or not.
+
+    RoleCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [name, permissions]
+      description: The key is generated from the name and never changes.
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 60
+        permissions:
+          type: array
+          maxItems: 10
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Permission' }
+
+    RoleUpdateRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 60
+        permissions:
+          type: array
+          maxItems: 10
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Permission' }
 
     AdminUser:
       type: object
       additionalProperties: false
-      required: [id, username, name, email, roles, isActive, lastLoginAt]
+      required: [id, username, name, email, roles, permissions, person, isActive, lastLoginAt]
       description: |
         An admin account, one per role (ADR-043). Password hashes are never
         returned.
@@ -10668,6 +10996,21 @@ components:
           minItems: 1
           items:
             $ref: '#/components/schemas/UserRole'
+        permissions:
+          type: array
+          description: |
+            The union of the roles' permissions, for the dashboard to decide
+            what to show. The API enforces the same set.
+          items:
+            $ref: '#/components/schemas/Permission'
+        person:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: |
+            The People profile this account belongs to, or null. It is the
+            profile `edit_own_profile` covers, and the author whose insights
+            count as this user's own.
         isActive:
           type: boolean
         lastLoginAt:
@@ -10771,6 +11114,11 @@ components:
           minItems: 1
           items:
             $ref: '#/components/schemas/UserRole'
+        person:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: Link the account to a People profile (ADR-079).
 
     UpdateUserRequest:
       type: object
@@ -10789,6 +11137,11 @@ components:
             $ref: '#/components/schemas/UserRole'
         isActive:
           type: boolean
+        person:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: Link the account to a People profile (ADR-079).
 
     AuditActor:
       type: object
@@ -10878,7 +11231,7 @@ components:
       description: |
         Where an imported record came from, so a bad import can be found and
         removed with one query (ADR-059). Read-only: it is set through
-        `legacyImport` on a write, by an admin only.
+        `legacyImport` on a write, by a super admin only.
       properties:
         source: { type: string, enum: [wordpress] }
         legacyId:
@@ -10892,7 +11245,7 @@ components:
       required: [source, legacyId]
       description: |
         Marks a write as part of a one-off content import (ADR-059). Accepted
-        from the `admin` role only; anyone else gets 403. Never returned: a read
+        from the `super_admin` role only; anyone else gets 403. Never returned: a read
         shows the stored `legacy` instead.
       properties:
         source: { type: string, enum: [wordpress] }

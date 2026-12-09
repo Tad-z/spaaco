@@ -1,6 +1,6 @@
 import type { Types } from 'mongoose';
-import type { UserRole } from '../types/api.js';
 import type { INotificationPreferences } from './notification.interface.js';
+import type { Permission } from '../constants/permissions.js';
 
 /**
  * An admin account.
@@ -21,7 +21,10 @@ export interface IUser {
    */
   email?: string | null;
   passwordHash: string;
-  roles: UserRole[];
+  /** Built-in or custom role keys (ADR-079). */
+  roles: string[];
+  /** The People profile this account belongs to, if any. */
+  person?: Types.ObjectId | null;
   isActive: boolean;
   lastLoginAt?: Date | null;
   /**
@@ -40,3 +43,6 @@ export interface IUser {
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** A user as the API returns it: the stored account plus its resolved permissions. */
+export type UserWithPermissions = IUser & { permissions: Permission[] };

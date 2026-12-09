@@ -32,7 +32,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['admin'] })).token;
+  token = (await createTestUser({ roles: ['super_admin'] })).token;
 });
 
 /** The editable body: what a GET returns, minus the fields the server owns. */

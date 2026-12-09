@@ -1,11 +1,41 @@
-import { User } from '../models/index.js';
-import { ConflictError, NotFoundError } from '../core/errors.js';
+import type { Types } from 'mongoose';
+import { Person, User } from '../models/index.js';
+import { ConflictError, NotFoundError, ValidationError } from '../core/errors.js';
 import { toSkip } from '../helpers/pagination.helper.js';
-import { hashPassword, revokeAllSessions } from './auth.service.js';
-import type { IUser } from '../interfaces/user.interface.js';
-import type { UserRole } from '../types/api.js';
+import { hashPassword, revokeAllSessions, withUserPermissions } from './auth.service.js';
+import { assertRolesExist, withPermissions } from './role.service.js';
+import type { IUser, UserWithPermissions } from '../interfaces/user.interface.js';
 
-/** Admin account management. Administrators only; the routes enforce that. */
+/** Admin account management. `users_roles_settings` only; the routes enforce that. */
+
+/** The role that can always get back in; the last active holder is protected. */
+const SUPER_ADMIN = 'super_admin';
+
+/**
+ * Check a person link: the profile exists and no other account holds it, since
+ * "edit own profile" must mean one account per profile (ADR-079).
+ */
+async function assertPersonLinkable(
+  person: string | null | undefined,
+  userId?: string
+): Promise<void> {
+  if (person === undefined || person === null) return;
+
+  if (!(await Person.exists({ _id: person }))) {
+    throw new ValidationError('Unknown profile', [
+      { path: 'person', message: 'no People profile with this id' },
+    ]);
+  }
+
+  const holder = await User.findOne({ person, ...(userId ? { _id: { $ne: userId } } : {}) })
+    .select('_id')
+    .lean<{ _id: Types.ObjectId } | null>();
+  if (holder) {
+    throw new ConflictError('That profile is already linked to another account', [
+      { path: 'person', message: 'already linked' },
+    ]);
+  }
+}
 
 export interface ListUsersOptions {
   readonly page: number;
@@ -14,7 +44,7 @@ export interface ListUsersOptions {
 
 export async function listUsers(
   options: ListUsersOptions
-): Promise<{ items: IUser[]; total: number }> {
+): Promise<{ items: UserWithPermissions[]; total: number }> {
   const [items, total] = await Promise.all([
     User.find()
       .sort({ createdAt: -1 })
@@ -24,7 +54,7 @@ export async function listUsers(
     User.countDocuments(),
   ]);
 
-  return { items, total };
+  return { items: await withPermissions(items), total };
 }
 
 export interface CreateUserInput {
@@ -32,11 +62,14 @@ export interface CreateUserInput {
   readonly name: string;
   readonly email?: string | null;
   readonly password: string;
-  readonly roles: UserRole[];
+  readonly roles: string[];
+  readonly person?: string | null;
 }
 
-export async function createUser(input: CreateUserInput): Promise<IUser> {
+export async function createUser(input: CreateUserInput): Promise<UserWithPermissions> {
   const username = input.username.toLowerCase();
+  await assertRolesExist(input.roles);
+  await assertPersonLinkable(input.person);
 
   if (await User.exists({ username })) {
     throw new ConflictError('An account with that username already exists');
@@ -48,15 +81,17 @@ export async function createUser(input: CreateUserInput): Promise<IUser> {
     email: input.email ?? null,
     passwordHash: await hashPassword(input.password),
     roles: input.roles,
+    person: input.person ?? null,
   });
 
-  return created.toObject<IUser>();
+  return withUserPermissions(created.toObject<IUser>());
 }
 
 export interface UpdateUserInput {
   readonly name?: string;
-  readonly roles?: UserRole[];
+  readonly roles?: string[];
   readonly isActive?: boolean;
+  readonly person?: string | null;
 }
 
 /**
@@ -68,27 +103,30 @@ export interface UpdateUserInput {
  */
 async function wouldRemoveLastAdmin(id: string, input: UpdateUserInput): Promise<boolean> {
   const losingAdmin =
-    input.isActive === false || (input.roles !== undefined && !input.roles.includes('admin'));
+    input.isActive === false || (input.roles !== undefined && !input.roles.includes(SUPER_ADMIN));
 
   if (!losingAdmin) return false;
 
   const target = await User.findById(id).select('roles isActive').lean<IUser | null>();
-  if (!target?.roles.includes('admin') || !target.isActive) return false;
+  if (!target?.roles.includes(SUPER_ADMIN) || !target.isActive) return false;
 
   const others = await User.countDocuments({
     _id: { $ne: target._id },
-    roles: 'admin',
+    roles: SUPER_ADMIN,
     isActive: true,
   });
 
   return others === 0;
 }
 
-export async function updateUser(id: string, input: UpdateUserInput): Promise<IUser> {
+export async function updateUser(id: string, input: UpdateUserInput): Promise<UserWithPermissions> {
+  if (input.roles !== undefined) await assertRolesExist(input.roles);
+  await assertPersonLinkable(input.person, id);
+
   if (await wouldRemoveLastAdmin(id, input)) {
     throw new ConflictError(
-      'This is the only active administrator. Promote another account before changing this one.',
-      [{ path: 'roles', message: 'the last administrator cannot be removed' }]
+      'This is the only active super admin. Promote another account before changing this one.',
+      [{ path: 'roles', message: 'the last super admin cannot be removed' }]
     );
   }
 
@@ -103,7 +141,7 @@ export async function updateUser(id: string, input: UpdateUserInput): Promise<IU
   // working until their refresh token happens to expire.
   if (input.isActive === false) await revokeAllSessions(updated._id);
 
-  return updated;
+  return withUserPermissions(updated);
 }
 
 /**

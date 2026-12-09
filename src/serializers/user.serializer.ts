@@ -1,5 +1,5 @@
 import type { AdminUser, AuditLogEntry } from '../types/api.js';
-import type { IUser } from '../interfaces/user.interface.js';
+import type { IUser, UserWithPermissions } from '../interfaces/user.interface.js';
 import type { IAuditLog } from '../interfaces/audit-log.interface.js';
 
 /**
@@ -8,12 +8,14 @@ import type { IAuditLog } from '../interfaces/audit-log.interface.js';
  * `passwordHash` is absent from the output type, so it cannot be returned even
  * by accident.
  */
-export const toAdminUser = (user: IUser): AdminUser => ({
+export const toAdminUser = (user: UserWithPermissions): AdminUser => ({
   id: user._id.toString(),
   username: user.username,
   name: user.name,
   email: user.email ?? null,
   roles: user.roles,
+  permissions: user.permissions,
+  person: user.person?.toString() ?? null,
   isActive: user.isActive,
   lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
 });

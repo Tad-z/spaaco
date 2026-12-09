@@ -90,13 +90,13 @@ describe('creating the role accounts', () => {
       .send({ username: 'editor', password: PASSWORDS.EDITOR_PASSWORD });
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(res.body.data.user.roles).toEqual(['editor']);
+    expect(res.body.data.user.roles).toEqual(['comms_editor']);
   });
 });
 
 describe('editing your own profile', () => {
   it('sets the notification address', async () => {
-    const { token } = await createTestUser({ roles: ['business_dev'], username: 'bd' });
+    const { token } = await createTestUser({ roles: ['intake'], username: 'bd' });
 
     const res = await request(app)
       .patch('/api/v1/admin/auth/me')
@@ -135,19 +135,19 @@ describe('editing your own profile', () => {
   });
 
   it('refuses an attempt to grant yourself a role', async () => {
-    const { token } = await createTestUser({ roles: ['editor'], username: 'ambitious' });
+    const { token } = await createTestUser({ roles: ['comms_editor'], username: 'ambitious' });
 
     const res = await request(app)
       .patch('/api/v1/admin/auth/me')
       .set('Authorization', `Bearer ${token}`)
-      .send({ roles: ['admin'] });
+      .send({ roles: ['super_admin'] });
 
     // An account that could promote itself would make the whole matrix
     // decorative.
     expect(res.status).toBe(400);
 
     const unchanged = await User.findOne({ username: 'ambitious' }).lean();
-    expect(unchanged?.roles).toEqual(['editor']);
+    expect(unchanged?.roles).toEqual(['comms_editor']);
   });
 
   it('refuses an empty patch', async () => {

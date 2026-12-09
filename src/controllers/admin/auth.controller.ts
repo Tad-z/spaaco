@@ -4,7 +4,7 @@ import { AUTH } from '../../config/constants.js';
 import { config } from '../../config/env.js';
 import {
   changePassword,
-  getUserById,
+  getMe,
   login,
   logout,
   refresh,
@@ -90,10 +90,7 @@ export async function meHandler(req: Request, res: Response): Promise<void> {
   // assertion here would be the one place a missing middleware went unnoticed.
   if (!req.user) throw new UnauthenticatedError();
 
-  const user = await getUserById(req.user.id);
-  if (!user) throw new UnauthenticatedError();
-
-  res.json({ data: toAdminUser(user) });
+  res.json({ data: toAdminUser(await getMe(req.user.id)) });
 }
 
 export async function updateProfileHandler(req: Request, res: Response): Promise<void> {

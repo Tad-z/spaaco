@@ -2,13 +2,14 @@ import { config } from '../config/env.js';
 import { logger } from '../core/logger.js';
 import { User } from '../models/index.js';
 import { hashPassword } from './auth.service.js';
-import type { UserRole } from '../types/api.js';
+import type { BuiltInRole } from '../constants/permissions.js';
 
 /**
  * The four role accounts, created at first boot.
  *
  * There is no sign-up and no invitation flow: this is a private dashboard for
- * one firm, with one account per job (ADR-043). Each is created from a
+ * one firm, with one account per job (ADR-043), holding the built-in role
+ * that job became (ADR-079). Each is created from a
  * password in the deployment's environment, so nothing secret lives in the
  * repository and rotating one is an environment change plus a restart.
  *
@@ -21,7 +22,7 @@ import type { UserRole } from '../types/api.js';
 interface RoleAccount {
   readonly username: string;
   readonly name: string;
-  readonly role: UserRole;
+  readonly role: BuiltInRole;
   readonly password: string | undefined;
   /** Which environment variable supplies the password, for the log message. */
   readonly variable: string;
@@ -45,14 +46,14 @@ const accounts = (passwords: RolePasswords): RoleAccount[] => [
   {
     username: 'admin',
     name: 'Administrator',
-    role: 'admin',
+    role: 'super_admin',
     password: passwords.ADMIN_PASSWORD,
     variable: 'ADMIN_PASSWORD',
   },
   {
     username: 'editor',
     name: 'Website Editor',
-    role: 'editor',
+    role: 'comms_editor',
     password: passwords.EDITOR_PASSWORD,
     variable: 'EDITOR_PASSWORD',
   },
@@ -66,7 +67,7 @@ const accounts = (passwords: RolePasswords): RoleAccount[] => [
   {
     username: 'business_dev',
     name: 'Business Development',
-    role: 'business_dev',
+    role: 'intake',
     password: passwords.BIZDEV_PASSWORD,
     variable: 'BIZDEV_PASSWORD',
   },

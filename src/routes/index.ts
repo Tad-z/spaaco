@@ -15,6 +15,7 @@ import { redirectRoutes } from './public/redirect.routes.js';
 import { config } from '../config/env.js';
 import { adminAuthRoutes } from './admin/auth.routes.js';
 import { adminUserRoutes } from './admin/user.routes.js';
+import { adminRoleRoutes } from './admin/role.routes.js';
 import { adminContentRoutes } from './admin/content.routes.js';
 import { adminSingletonRoutes } from './admin/singleton.routes.js';
 import { adminMediaRoutes } from './admin/media.routes.js';
@@ -59,6 +60,7 @@ if (config.STORAGE_PRIVATE_DRIVER === 'local') {
 
 apiRoutes.use('/admin', adminAuthRoutes);
 apiRoutes.use('/admin', adminUserRoutes);
+apiRoutes.use('/admin', adminRoleRoutes);
 apiRoutes.use('/admin', adminContentRoutes);
 apiRoutes.use('/admin', adminSingletonRoutes);
 apiRoutes.use('/admin', adminMediaRoutes);

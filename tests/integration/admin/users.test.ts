@@ -5,7 +5,8 @@ import { buildTestApp } from '../../support/build-app.js';
 import { setupTestDb } from '../../support/setup-db.js';
 import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser, TEST_PASSWORD } from '../../support/auth.js';
-import { AuditLog, RefreshToken, User } from '../../../src/models/index.js';
+import { AuditLog, Person, RefreshToken, User } from '../../../src/models/index.js';
+import { makePersonDoc } from '../../support/factories.js';
 import { record } from '../../../src/services/audit.service.js';
 
 /**
@@ -17,7 +18,8 @@ setupTestDb();
 
 const app = buildTestApp();
 
-const asAdmin = async (): Promise<string> => (await createTestUser({ roles: ['admin'] })).token;
+const asAdmin = async (): Promise<string> =>
+  (await createTestUser({ roles: ['super_admin'] })).token;
 
 beforeAll(async () => {
   await Promise.all(mongoose.modelNames().map((name) => mongoose.model(name).syncIndexes()));
@@ -73,7 +75,7 @@ describe('POST /api/v1/admin/users', () => {
         name: 'Ada Nwosu',
         email: 'Ada@Spaajibade.Test',
         password: 'a-long-enough-passphrase',
-        roles: ['editor'],
+        roles: ['comms_editor'],
       });
 
     expect(res.status, JSON.stringify(res.body)).toBe(201);
@@ -111,7 +113,7 @@ describe('POST /api/v1/admin/users', () => {
         username: 'hashed',
         name: 'Ada Nwosu',
         password: 'a-long-enough-passphrase',
-        roles: ['editor'],
+        roles: ['comms_editor'],
       });
 
     const stored = await User.findOne({ username: 'hashed' }).select('+passwordHash').lean();
@@ -131,7 +133,7 @@ describe('POST /api/v1/admin/users', () => {
         username: 'taken',
         name: 'Someone Else',
         password: 'a-long-enough-passphrase',
-        roles: ['editor'],
+        roles: ['comms_editor'],
       });
 
     expect(res.status).toBe(409);
@@ -144,7 +146,12 @@ describe('POST /api/v1/admin/users', () => {
     const res = await request(app)
       .post('/api/v1/admin/users')
       .set('Authorization', `Bearer ${token}`)
-      .send({ name: 'Ada', email: 'short@spaajibade.test', password: 'short', roles: ['editor'] });
+      .send({
+        name: 'Ada',
+        email: 'short@spaajibade.test',
+        password: 'short',
+        roles: ['comms_editor'],
+      });
 
     expect(res.status).toBe(400);
   });
@@ -169,16 +176,19 @@ describe('POST /api/v1/admin/users', () => {
 describe('PATCH /api/v1/admin/users/{id}', () => {
   it('updates roles', async () => {
     const token = await asAdmin();
-    const { user } = await createTestUser({ roles: ['editor'], email: 'patch@spaajibade.test' });
+    const { user } = await createTestUser({
+      roles: ['comms_editor'],
+      email: 'patch@spaajibade.test',
+    });
 
     const res = await request(app)
       .patch(`/api/v1/admin/users/${user._id.toString()}`)
       .set('Authorization', `Bearer ${token}`)
-      .send({ roles: ['editor', 'hr'] });
+      .send({ roles: ['comms_editor', 'hr'] });
 
     expect(res.status).toBe(200);
     expectToMatchContract(res, 'patch', '/api/v1/admin/users/{id}');
-    expect(res.body.data.roles).toEqual(['editor', 'hr']);
+    expect(res.body.data.roles).toEqual(['comms_editor', 'hr']);
   });
 
   it('revokes every session when an account is deactivated', async () => {
@@ -198,6 +208,39 @@ describe('PATCH /api/v1/admin/users/{id}', () => {
 
     const live = await RefreshToken.countDocuments({ user: target?._id, revokedAt: null });
     expect(live).toBe(0);
+  });
+
+  it('links an account to a People profile, once (ADR-079)', async () => {
+    const token = await asAdmin();
+    const person = await Person.create(makePersonDoc());
+    const first = await createTestUser({ roles: ['author'] });
+    const second = await createTestUser({ roles: ['author'] });
+
+    const link = (id: string): request.Test =>
+      request(app)
+        .patch(`/api/v1/admin/users/${id}`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ person: person._id.toString() });
+
+    const linked = await link(first.user._id.toString());
+    const again = await link(second.user._id.toString());
+
+    expect(linked.status, JSON.stringify(linked.body)).toBe(200);
+    expect(linked.body.data.person).toBe(person._id.toString());
+    expect(linked.body.data.permissions).toContain('edit_own_profile');
+    expect(again.status).toBe(409);
+  });
+
+  it('refuses a role that does not exist', async () => {
+    const token = await asAdmin();
+    const { user } = await createTestUser({ roles: ['author'] });
+
+    const res = await request(app)
+      .patch(`/api/v1/admin/users/${user._id.toString()}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ roles: ['no_such_role'] });
+
+    expect(res.status).toBe(400);
   });
 
   it('returns 404 for an unknown user', async () => {
@@ -227,7 +270,7 @@ describe('PATCH /api/v1/admin/users/{id}', () => {
 
 describe('GET /api/v1/admin/audit-logs', () => {
   it('lists entries newest first with the actor expanded', async () => {
-    const { user, token } = await createTestUser({ roles: ['admin'] });
+    const { user, token } = await createTestUser({ roles: ['super_admin'] });
 
     await record({
       actor: user._id,
@@ -249,7 +292,7 @@ describe('GET /api/v1/admin/audit-logs', () => {
   });
 
   it('filters by action', async () => {
-    const { user, token } = await createTestUser({ roles: ['admin'] });
+    const { user, token } = await createTestUser({ roles: ['super_admin'] });
 
     await record({ actor: user._id, action: 'insight.publish', entity: 'Insight' });
     await record({ actor: user._id, action: 'application.cv.view', entity: 'Application' });
@@ -263,7 +306,7 @@ describe('GET /api/v1/admin/audit-logs', () => {
   });
 
   it('survives a deleted actor rather than failing the whole page', async () => {
-    const { user, token } = await createTestUser({ roles: ['admin'] });
+    const { user, token } = await createTestUser({ roles: ['super_admin'] });
     const { user: other } = await createTestUser({ username: 'ghost' });
 
     await record({ actor: other._id, action: 'insight.publish', entity: 'Insight' });

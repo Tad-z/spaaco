@@ -42,7 +42,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['admin'] })).token;
+  token = (await createTestUser({ roles: ['super_admin'] })).token;
 });
 
 const getTax = async (): Promise<{ id: string; revision: number }> => {
@@ -493,7 +493,7 @@ describe("an insight's date (ADR-073)", () => {
 
   it('lets an editor send the date back unchanged, but not change or clear it', async () => {
     const { id, revision } = await createDraft();
-    const editor = (await createTestUser({ roles: ['editor'] })).token;
+    const editor = (await createTestUser({ roles: ['comms_editor'] })).token;
     const patch = (body: object, rev: number): request.Test =>
       request(app)
         .patch(`${base}/insights/${id}`)

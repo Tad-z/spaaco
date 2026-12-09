@@ -30,7 +30,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['admin'] })).token;
+  token = (await createTestUser({ roles: ['super_admin'] })).token;
 });
 
 const faqs = '/api/v1/admin/content/faqs';

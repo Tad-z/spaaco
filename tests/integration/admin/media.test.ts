@@ -44,7 +44,7 @@ const revalidated = vi.fn<(tags: readonly string[]) => Promise<void>>();
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['admin'] })).token;
+  token = (await createTestUser({ roles: ['super_admin'] })).token;
 
   revalidated.mockReset();
   revalidated.mockResolvedValue();

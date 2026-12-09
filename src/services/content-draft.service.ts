@@ -206,7 +206,7 @@ export async function applyDraftAndPublish(
   if (hasChanges(draft)) {
     await writeContentLive(collection, id, live.revision, draft.data, {
       actorId: context.actorId,
-      roles: ['admin'],
+      roles: ['super_admin'],
     });
   }
   await deleteDraft(collection, id);
@@ -292,7 +292,7 @@ export async function unpublishContent(
     const live = await getContent(collection, id);
     await writeContentLive(collection, id, live.revision, draft.data, {
       actorId: context.actorId,
-      roles: ['admin'],
+      roles: ['super_admin'],
     });
   }
   await deleteDraft(collection, id);

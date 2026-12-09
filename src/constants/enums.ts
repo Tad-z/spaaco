@@ -203,18 +203,6 @@ export const MEDIA_KINDS = {
   >,
 } as const;
 
-export const USER_ROLES = {
-  values: ['admin', 'editor', 'hr', 'business_dev'],
-  labels: {
-    admin: 'Administrator',
-    editor: 'Editor',
-    hr: 'HR',
-    business_dev: 'Business Development',
-  },
-} as const satisfies { values: readonly string[]; labels: Record<string, string> };
-
-export type UserRole = (typeof USER_ROLES.values)[number];
-
 export const SUBMISSION_STATUSES = {
   values: ['new', 'in_review', 'closed'],
   labels: { new: 'New', in_review: 'In review', closed: 'Closed' },

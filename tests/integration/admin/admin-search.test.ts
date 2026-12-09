@@ -25,7 +25,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['editor'] })).token;
+  token = (await createTestUser({ roles: ['comms_editor'] })).token;
 });
 
 const get = (path: string): request.Test =>

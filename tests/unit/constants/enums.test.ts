@@ -14,6 +14,7 @@ import {
   REDIRECT_SOURCES,
   WORK_MODES,
 } from '../../../src/constants/enums.js';
+import { BUILT_IN_ROLES, PERMISSIONS } from '../../../src/constants/permissions.js';
 import { asObject, spec } from '../../support/spec.js';
 
 /**
@@ -46,6 +47,8 @@ const cases = [
   { name: 'MediaKind', constant: MEDIA_KINDS },
   { name: 'NotificationType', constant: NOTIFICATION_TYPES },
   { name: 'RedirectSource', constant: REDIRECT_SOURCES },
+  { name: 'BuiltInRole', constant: BUILT_IN_ROLES },
+  { name: 'Permission', constant: PERMISSIONS },
 ] as const;
 
 describe('enums match the contract', () => {

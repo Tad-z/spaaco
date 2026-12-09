@@ -54,8 +54,8 @@ const BOTH = { email: true, bell: true } as const;
 
 /** Who handled each form before routing existed, and still does when nobody is set. */
 const FALLBACK_ROLE: Partial<Record<NotificationType, UserRole>> = {
-  new_booking: 'business_dev',
-  new_message: 'business_dev',
+  new_booking: 'intake',
+  new_message: 'intake',
   new_application: 'hr',
 };
 

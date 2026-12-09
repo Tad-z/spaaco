@@ -185,6 +185,11 @@ export type UpdateUserRequest = Schemas['UpdateUserRequest'];
 export type AuditActor = Schemas['AuditActor'];
 export type AuditLogEntry = Schemas['AuditLogEntry'];
 
+// --- roles and permissions (ADR-079) ---
+export type Role = Schemas['Role'];
+export type RoleCreateRequest = Schemas['RoleCreateRequest'];
+export type RoleUpdateRequest = Schemas['RoleUpdateRequest'];
+
 // --- admin content, singletons and media (Phase 5) ---
 export type Expanded = Schemas['Expanded'];
 export type ExpandedMedia = Schemas['ExpandedMedia'];

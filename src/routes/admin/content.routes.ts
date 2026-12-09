@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { RequestHandler } from 'express';
 import {
   cancelContentScheduleHandler,
   discardContentDraftHandler,
@@ -12,7 +13,8 @@ import {
   updateContentHandler,
 } from '../../controllers/admin/content.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
-import { requireContentAccess } from '../../middlewares/require-content-access.middleware.js';
+import { requireContentPermission } from '../../middlewares/require-permission.middleware.js';
+import type { ContentAction } from '../../middlewares/require-permission.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { ifMatch } from '../../middlewares/if-match.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
@@ -30,46 +32,51 @@ import {
  * The `/content/` segment keeps these from colliding with the admin
  * singletons, which would otherwise depend on registration order (ADR-033).
  *
- * `editor` covers content; `hr` is granted jobs only, which is enforced below
- * rather than by role alone, since the role matrix is per area, not per route.
+ * The permission depends on the collection and the action (ADR-079): jobs are
+ * `careers`, people the profile permissions, insights write/approve, and the
+ * rest `edit_pages` / `publish_pages`. See `requireContentPermission`.
  */
 export const adminContentRoutes: Router = Router();
 
 // Per route, for the same reason: a path-less `use` on a router sharing the
 // `/admin` mount would apply to every admin request.
-const contentGuards = [noStore, requireAuth(), requireContentAccess] as const;
+const guards = (action: ContentAction): RequestHandler[] => [
+  noStore,
+  requireAuth(),
+  requireContentPermission(action),
+];
 
 adminContentRoutes.get(
   '/content/:collection',
-  ...contentGuards,
+  ...guards('read'),
   validate({ params: adminCollectionParams, query: listContentQuery }),
   listContentHandler
 );
 
 adminContentRoutes.post(
   '/content/:collection',
-  ...contentGuards,
+  ...guards('create'),
   validate({ params: adminCollectionParams }),
   createContentHandler
 );
 
 adminContentRoutes.patch(
   '/content/:collection/reorder',
-  ...contentGuards,
+  ...guards('reorder'),
   validate({ params: adminCollectionParams, body: reorderBody }),
   reorderContentHandler
 );
 
 adminContentRoutes.get(
   '/content/:collection/:id',
-  ...contentGuards,
+  ...guards('read'),
   validate({ params: adminItemParams }),
   getContentHandler
 );
 
 adminContentRoutes.patch(
   '/content/:collection/:id',
-  ...contentGuards,
+  ...guards('edit'),
   ifMatch,
   validate({ params: adminItemParams }),
   updateContentHandler
@@ -77,14 +84,14 @@ adminContentRoutes.patch(
 
 adminContentRoutes.delete(
   '/content/:collection/:id',
-  ...contentGuards,
+  ...guards('delete'),
   validate({ params: adminItemParams }),
   deleteContentHandler
 );
 
 adminContentRoutes.post(
   '/content/:collection/:id/publish',
-  ...contentGuards,
+  ...guards('publish'),
   validate({ params: adminItemParams, body: publishBody }),
   publishContentHandler
 );
@@ -92,21 +99,21 @@ adminContentRoutes.post(
 // Drafts and schedules (ADR-075).
 adminContentRoutes.delete(
   '/content/:collection/:id/draft',
-  ...contentGuards,
+  ...guards('edit'),
   validate({ params: adminItemParams }),
   discardContentDraftHandler
 );
 
 adminContentRoutes.delete(
   '/content/:collection/:id/schedule',
-  ...contentGuards,
+  ...guards('publish'),
   validate({ params: adminItemParams }),
   cancelContentScheduleHandler
 );
 
 adminContentRoutes.post(
   '/content/:collection/:id/unpublish',
-  ...contentGuards,
+  ...guards('publish'),
   validate({ params: adminItemParams }),
   unpublishContentHandler
 );

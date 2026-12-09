@@ -1,10 +1,10 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { Types } from 'mongoose';
 import { UnauthenticatedError } from '../core/errors.js';
-import { getUserById } from '../services/auth.service.js';
+import { getUserById, resolvePermissions } from '../services/auth.service.js';
 import { bearerToken, verifyAccessToken } from './auth.middleware.js';
 import { namedHandler } from '../helpers/named-handler.helper.js';
-import type { UserRole } from '../types/api.js';
+import type { Permission } from '../constants/permissions.js';
 
 /**
  * Admin gatekeeping: deny by default.
@@ -13,13 +13,17 @@ import type { UserRole } from '../types/api.js';
  * account or changing its roles takes effect immediately rather than when the
  * current access token happens to expire.
  *
- * Two-factor is enforced here, not per route, so no admin route can forget it.
- * The auth routes themselves are exempt, or a user could never enrol.
+ * Permissions are resolved here too, from the user's roles as they are now,
+ * so a role change or a custom role's edit applies on the next request
+ * (ADR-079). `requirePermission` then reads them.
  */
 
 export interface AuthenticatedUser {
   readonly id: Types.ObjectId;
-  readonly roles: readonly UserRole[];
+  readonly roles: readonly string[];
+  readonly permissions: ReadonlySet<Permission>;
+  /** The People profile the account is linked to, for "own" checks. */
+  readonly person: Types.ObjectId | null;
 }
 
 declare global {
@@ -64,8 +68,15 @@ export function requireAuth(): RequestHandler {
           return;
         }
 
-        req.user = { id: user._id, roles: user.roles };
-        next();
+        return resolvePermissions(user.roles).then((permissions) => {
+          req.user = {
+            id: user._id,
+            roles: user.roles,
+            permissions: new Set(permissions),
+            person: user.person ?? null,
+          };
+          next();
+        });
       })
       .catch(next);
   };

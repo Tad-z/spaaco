@@ -45,7 +45,7 @@ let applicationId = '';
 beforeEach(async () => {
   await runSeed();
 
-  for (const role of ['admin', 'business_dev', 'hr', 'editor'] as const) {
+  for (const role of ['super_admin', 'intake', 'hr', 'comms_editor'] as const) {
     tokens[role] = (await createTestUser({ roles: [role] })).token;
   }
 
@@ -106,7 +106,7 @@ describe('enquiries', () => {
   it('lists them for business development', async () => {
     const res = await request(app)
       .get('/api/v1/admin/enquiries')
-      .set('Authorization', as('business_dev'));
+      .set('Authorization', as('intake'));
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expectToMatchContract(res, 'get', '/api/v1/admin/enquiries');
@@ -116,7 +116,9 @@ describe('enquiries', () => {
   });
 
   it('never returns the ipHash or the user agent', async () => {
-    const res = await request(app).get('/api/v1/admin/enquiries').set('Authorization', as('admin'));
+    const res = await request(app)
+      .get('/api/v1/admin/enquiries')
+      .set('Authorization', as('super_admin'));
 
     // Kept for abuse investigation, of no use to a person reading the enquiry.
     expect(JSON.stringify(res.body)).not.toContain('aaaaaaaa');
@@ -126,7 +128,7 @@ describe('enquiries', () => {
   it('filters by status', async () => {
     const res = await request(app)
       .get('/api/v1/admin/enquiries?status=closed')
-      .set('Authorization', as('admin'));
+      .set('Authorization', as('super_admin'));
 
     expect(res.body.meta.total).toBe(0);
   });
@@ -134,7 +136,7 @@ describe('enquiries', () => {
   it('shows one, with the practice area and office resolved', async () => {
     const res = await request(app)
       .get(`/api/v1/admin/enquiries/${enquiryId}`)
-      .set('Authorization', as('admin'));
+      .set('Authorization', as('super_admin'));
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expectToMatchContract(res, 'get', '/api/v1/admin/enquiries/{id}');
@@ -147,7 +149,7 @@ describe('enquiries', () => {
   it('returns 404 for one that is not there', async () => {
     const res = await request(app)
       .get('/api/v1/admin/enquiries/665f1a2b3c4d5e6f70819293')
-      .set('Authorization', as('admin'));
+      .set('Authorization', as('super_admin'));
 
     expect(res.status).toBe(404);
   });
@@ -155,7 +157,7 @@ describe('enquiries', () => {
   it('records an audit entry for reading one', async () => {
     await request(app)
       .get(`/api/v1/admin/enquiries/${enquiryId}`)
-      .set('Authorization', as('admin'));
+      .set('Authorization', as('super_admin'));
 
     const entry = await AuditLog.findOne({ action: 'enquiry.view' }).lean();
     expect(entry?.entityId?.toString()).toBe(enquiryId);
@@ -168,7 +170,7 @@ describe('enquiries', () => {
     // A list of a hundred enquiries discloses a hundred names, addresses and
     // matter summaries. Auditing the detail view and not this one would make
     // "who read this?" answerable for one record and not for a page of them.
-    await request(app).get('/api/v1/admin/enquiries').set('Authorization', as('admin'));
+    await request(app).get('/api/v1/admin/enquiries').set('Authorization', as('super_admin'));
 
     const entry = await AuditLog.findOne({ action: 'enquiry.list' }).lean();
 
@@ -178,11 +180,11 @@ describe('enquiries', () => {
   });
 
   it('updates the status and who is handling it', async () => {
-    const assignee = await createTestUser({ roles: ['business_dev'], email: 'bd@spaajibade.test' });
+    const assignee = await createTestUser({ roles: ['intake'], email: 'bd@spaajibade.test' });
 
     const res = await request(app)
       .patch(`/api/v1/admin/enquiries/${enquiryId}`)
-      .set('Authorization', as('admin'))
+      .set('Authorization', as('super_admin'))
       .send({ status: 'in_review', assignedTo: assignee.user._id.toString() });
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -195,7 +197,7 @@ describe('enquiries', () => {
   it('refuses to edit anything the submitter wrote', async () => {
     const res = await request(app)
       .patch(`/api/v1/admin/enquiries/${enquiryId}`)
-      .set('Authorization', as('admin'))
+      .set('Authorization', as('super_admin'))
       .send({ summary: 'Rewritten by the firm.' });
 
     // A submission is a record of what was sent, not a working document.
@@ -205,7 +207,7 @@ describe('enquiries', () => {
   it('refuses an empty patch', async () => {
     const res = await request(app)
       .patch(`/api/v1/admin/enquiries/${enquiryId}`)
-      .set('Authorization', as('admin'))
+      .set('Authorization', as('super_admin'))
       .send({});
 
     expect(res.status).toBe(400);
@@ -214,9 +216,7 @@ describe('enquiries', () => {
 
 describe('messages', () => {
   it('lists them for business development', async () => {
-    const res = await request(app)
-      .get('/api/v1/admin/messages')
-      .set('Authorization', as('business_dev'));
+    const res = await request(app).get('/api/v1/admin/messages').set('Authorization', as('intake'));
 
     expect(res.status).toBe(200);
     expectToMatchContract(res, 'get', '/api/v1/admin/messages');
@@ -226,7 +226,7 @@ describe('messages', () => {
   it('shows one and audits the read', async () => {
     const res = await request(app)
       .get(`/api/v1/admin/messages/${messageId}`)
-      .set('Authorization', as('admin'));
+      .set('Authorization', as('super_admin'));
 
     expect(res.status).toBe(200);
     expectToMatchContract(res, 'get', '/api/v1/admin/messages/{id}');
@@ -236,7 +236,7 @@ describe('messages', () => {
   it('updates the status', async () => {
     const res = await request(app)
       .patch(`/api/v1/admin/messages/${messageId}`)
-      .set('Authorization', as('admin'))
+      .set('Authorization', as('super_admin'))
       .send({ status: 'closed' });
 
     expect(res.status).toBe(200);
@@ -358,7 +358,7 @@ describe('who can see what', () => {
   it('writes no audit entry for a read that was refused', async () => {
     await request(app)
       .get(`/api/v1/admin/applications/${applicationId}`)
-      .set('Authorization', as('editor'));
+      .set('Authorization', as('intake'));
 
     expect(await AuditLog.countDocuments({ action: 'application.view' })).toBe(0);
   });
@@ -370,7 +370,7 @@ describe('logging', () => {
 
     await request(app)
       .get(`/api/v1/admin/enquiries/${enquiryId}`)
-      .set('Authorization', as('admin'));
+      .set('Authorization', as('super_admin'));
 
     const written = logs.release();
 

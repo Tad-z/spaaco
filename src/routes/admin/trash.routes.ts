@@ -5,7 +5,7 @@ import {
   restoreTrashHandler,
 } from '../../controllers/admin/trash.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
-import { requireRole } from '../../middlewares/require-role.middleware.js';
+import { requirePermission } from '../../middlewares/require-permission.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
 import {
@@ -24,7 +24,7 @@ adminTrashRoutes.get(
   '/trash',
   noStore,
   requireAuth(),
-  requireRole('editor'),
+  requirePermission('edit_pages'),
   validate({ query: listTrashQuery }),
   listTrashHandler
 );
@@ -33,7 +33,7 @@ adminTrashRoutes.post(
   '/trash/:id/restore',
   noStore,
   requireAuth(),
-  requireRole('editor'),
+  requirePermission('edit_pages'),
   validate({ params: trashItemParams, body: restoreTrashBody }),
   restoreTrashHandler
 );
@@ -42,7 +42,7 @@ adminTrashRoutes.delete(
   '/trash/:id',
   noStore,
   requireAuth(),
-  requireRole(),
+  requirePermission('users_roles_settings'),
   validate({ params: trashItemParams }),
   purgeTrashHandler
 );

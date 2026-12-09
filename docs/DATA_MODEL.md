@@ -241,6 +241,7 @@ Images and documents the firm edits (heroes, practice area photos, portraits, in
 
 ## System collections
 
-- **`users`:** `username` (unique, the login identifier), `name`, `email?` (a notification address the holder sets, not a credential), `passwordHash`, `roles` [`admin|editor|hr|business_dev`], `isActive`, `lastLoginAt`, `credentialsChangedAt`, `failedLoginCount`, `lockedUntil`. One account per role (ADR-043).
+- **`users`:** `username` (unique, the login identifier), `name`, `email?` (a notification address the holder sets, not a credential), `passwordHash`, `roles` [role keys: `super_admin|comms_editor|reviewer|author|intake|hr` or a custom role's key], `person?` (ref Person, the profile the account belongs to; indexed), `isActive`, `lastLoginAt`, `credentialsChangedAt`, `failedLoginCount`, `lockedUntil`. One account per role (ADR-043).
+- **`roles`:** custom roles only (ADR-079): `key` (unique, generated from the name, never changed), `name`, `permissions` [Permission]. The six built-in roles are constants in `src/constants/permissions.ts`.
 - **`refreshTokens`:** `user`, `tokenHash`, `expiresAt` (TTL), `revokedAt`, `replacedBy`.
 - **`auditLogs`:** `actor` → User, `action` (e.g. `application.cv.view`, `insight.publish`), `entity`, `entityId`, `meta`, `ip`, `at`. Keep for at least 1 year.

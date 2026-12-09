@@ -1,5 +1,6 @@
 import { adminAuthRoutes } from '../../src/routes/admin/auth.routes.js';
 import { adminUserRoutes } from '../../src/routes/admin/user.routes.js';
+import { adminRoleRoutes } from '../../src/routes/admin/role.routes.js';
 import { adminContentRoutes } from '../../src/routes/admin/content.routes.js';
 import { adminSingletonRoutes } from '../../src/routes/admin/singleton.routes.js';
 import { adminMediaRoutes } from '../../src/routes/admin/media.routes.js';
@@ -74,6 +75,7 @@ export function registeredAdminRoutes(): RegisteredRoute[] {
   for (const router of [
     adminAuthRoutes,
     adminUserRoutes,
+    adminRoleRoutes,
     adminContentRoutes,
     adminSingletonRoutes,
     adminMediaRoutes,

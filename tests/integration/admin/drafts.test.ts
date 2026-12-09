@@ -30,7 +30,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['admin'] })).token;
+  token = (await createTestUser({ roles: ['super_admin'] })).token;
   revalidated.mockReset();
   revalidated.mockResolvedValue();
   setRevalidator({ revalidate: revalidated });

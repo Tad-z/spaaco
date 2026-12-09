@@ -6,7 +6,7 @@ import {
   updateRedirectHandler,
 } from '../../controllers/admin/redirect.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
-import { requireRole } from '../../middlewares/require-role.middleware.js';
+import { requirePermission } from '../../middlewares/require-permission.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
 import { idParams } from '../../validators/common.validator.js';
@@ -19,7 +19,7 @@ import {
 /** Redirects are part of the site's structure: editors and administrators (ADR-083). */
 export const adminRedirectRoutes: Router = Router();
 
-const guarded = [noStore, requireAuth(), requireRole('editor')] as const;
+const guarded = [noStore, requireAuth(), requirePermission('edit_pages')] as const;
 
 adminRedirectRoutes.get(
   '/redirects',

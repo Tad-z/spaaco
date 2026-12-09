@@ -7,23 +7,23 @@ import {
   updateUserHandler,
 } from '../../controllers/admin/user.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
-import { requireRole } from '../../middlewares/require-role.middleware.js';
+import { requirePermission } from '../../middlewares/require-permission.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
 import { idParams, pagination } from '../../validators/common.validator.js';
 import { createUserBody, listAuditQuery, updateUserBody } from '../../validators/auth.validator.js';
 
 /**
- * Accounts and the audit trail are administrators only (docs/API.md matrix).
+ * Accounts and the audit trail need `users_roles_settings` (ADR-079).
  *
  * The guards are attached per route rather than with `router.use(...)`: this
  * router is mounted at `/admin` alongside the others, and a path-less `use`
  * would apply to every `/admin/*` request passing through it — which briefly
- * made admin-only the rule for the whole admin API.
+ * made one role the rule for the whole admin API.
  */
 export const adminUserRoutes: Router = Router();
 
-const adminOnly = [noStore, requireAuth(), requireRole('admin')] as const;
+const adminOnly = [noStore, requireAuth(), requirePermission('users_roles_settings')] as const;
 
 adminUserRoutes.get('/users', ...adminOnly, validate({ query: pagination }), listUsersHandler);
 

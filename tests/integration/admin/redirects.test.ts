@@ -23,7 +23,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  token = (await createTestUser({ roles: ['editor'] })).token;
+  token = (await createTestUser({ roles: ['comms_editor'] })).token;
 });
 
 const admin = (method: 'get' | 'post' | 'patch' | 'delete', path: string): request.Test =>

@@ -12,7 +12,7 @@ import {
   updateMessageHandler,
 } from '../../controllers/admin/submission.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
-import { requireRole } from '../../middlewares/require-role.middleware.js';
+import { requirePermission } from '../../middlewares/require-permission.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
 import { idParams } from '../../validators/common.validator.js';
@@ -26,15 +26,14 @@ import {
 /**
  * Submissions, split by who the firm says should handle them.
  *
- * Business development takes enquiries and messages; HR takes applications and
- * CVs. Neither can see the other's, and an editor can see none of it — whoever
- * writes the website has no reason to read a client's matter or a job
- * applicant's history. `admin` passes everything, as everywhere else.
+ * `bookings_messages` covers enquiries and messages; `careers` covers
+ * applications and CVs (ADR-079). Whoever writes the website has no reason to
+ * read a client's matter or a job applicant's history.
  */
 export const adminSubmissionRoutes: Router = Router();
 
-const clientFacing = [noStore, requireAuth(), requireRole('business_dev')] as const;
-const hiring = [noStore, requireAuth(), requireRole('hr')] as const;
+const clientFacing = [noStore, requireAuth(), requirePermission('bookings_messages')] as const;
+const hiring = [noStore, requireAuth(), requirePermission('careers')] as const;
 
 adminSubmissionRoutes.get(
   '/enquiries',

@@ -1,8 +1,8 @@
 import { Schema, model } from 'mongoose';
 import type { Model } from 'mongoose';
 import type { IUser } from '../interfaces/user.interface.js';
-import { USER_ROLES } from '../constants/enums.js';
 import { notificationPreferencesSchema } from './schemas/notification.schemas.js';
+import { ROLE_KEY_PATTERN } from '../constants/permissions.js';
 
 const userSchema = new Schema<IUser>(
   {
@@ -21,13 +21,17 @@ const userSchema = new Schema<IUser>(
     // select: false, so a stray query cannot pull the hash into a payload.
     passwordHash: { type: String, required: true, select: false },
     roles: {
-      type: [{ type: String, enum: USER_ROLES.values }],
+      // Built-in or custom role keys (ADR-079); the service checks a custom
+      // key exists, since a schema cannot see the roles collection.
+      type: [{ type: String, match: ROLE_KEY_PATTERN }],
       required: true,
       validate: {
         validator: (value: string[]): boolean => value.length > 0,
         message: 'a user needs at least one role',
       },
     },
+    // The People profile this account belongs to (ADR-079).
+    person: { type: Schema.Types.ObjectId, ref: 'Person', default: null },
     isActive: { type: Boolean, default: true },
     lastLoginAt: { type: Date, default: null },
     credentialsChangedAt: { type: Date, default: null },
@@ -46,5 +50,7 @@ userSchema.set('toJSON', {
     return { ...rest, id: _id.toHexString() };
   },
 });
+
+userSchema.index({ person: 1 });
 
 export const User: Model<IUser> = model<IUser>('User', userSchema);

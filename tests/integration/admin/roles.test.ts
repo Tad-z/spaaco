@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import type { Types } from 'mongoose';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { buildTestApp } from '../../support/build-app.js';
@@ -6,18 +7,24 @@ import { setupTestDb } from '../../support/setup-db.js';
 import { createTestUser } from '../../support/auth.js';
 import { registeredAdminRoutes } from '../../support/routes.js';
 import { runSeed } from '../../../scripts/seed.js';
-import { USER_ROLES } from '../../../src/constants/enums.js';
-import type { UserRole } from '../../../src/types/api.js';
+import { BUILT_IN_ROLES, ROLE_PERMISSIONS } from '../../../src/constants/permissions.js';
+import type { Permission } from '../../../src/constants/permissions.js';
+import { Insight, Person, Role } from '../../../src/models/index.js';
+import { makeInsightDoc, makePersonDoc } from '../../support/factories.js';
 
 /**
- * The single home for role enforcement (ADR-029), and the route inventory that
+ * The single home for access enforcement (ADR-029), and the route inventory that
  * keeps it honest (ADR-034).
  *
  * The list of admin routes is *derived from the Express router stack*, not
  * hand-maintained. A hand-written list is only as complete as whoever last
  * remembered to extend it — and the bug this exists to catch is precisely a
- * route reaching production without the guard the matrix promises. With the
+ * route reaching production without the guard the table promises. With the
  * list derived, adding an unguarded route fails here automatically.
+ *
+ * Who may call a route is derived too (ADR-079): each route names the
+ * permissions that open it, and each built-in role's grants come from
+ * `ROLE_PERMISSIONS`, which is the permission table in docs/API.md.
  */
 
 setupTestDb();
@@ -26,89 +33,99 @@ const app = buildTestApp();
 
 type Method = 'get' | 'post' | 'patch' | 'delete' | 'put';
 
-/** Roles permitted per route pattern, from the matrix in docs/API.md. */
-const MATRIX: Record<string, readonly UserRole[]> = {
-  '/api/v1/admin/users': [],
-  '/api/v1/admin/users/:id': [],
-  '/api/v1/admin/users/:id/revoke-sessions': [],
-  '/api/v1/admin/audit-logs': [],
+/**
+ * The permissions that open each route pattern (any one is enough), for the
+ * concrete values below — so the content rows are the `jobs` collection's.
+ */
+const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
+  '/api/v1/admin/users': ['users_roles_settings'],
+  '/api/v1/admin/users/:id': ['users_roles_settings'],
+  '/api/v1/admin/users/:id/revoke-sessions': ['users_roles_settings'],
+  '/api/v1/admin/audit-logs': ['users_roles_settings'],
+  '/api/v1/admin/roles': ['users_roles_settings'],
+  '/api/v1/admin/roles/:key': ['users_roles_settings'],
 
-  '/api/v1/admin/content/:collection': ['editor', 'hr'],
-  '/api/v1/admin/content/:collection/:id': ['editor', 'hr'],
-  '/api/v1/admin/content/:collection/reorder': ['editor', 'hr'],
-  '/api/v1/admin/content/:collection/:id/publish': ['editor', 'hr'],
-  '/api/v1/admin/content/:collection/:id/unpublish': ['editor', 'hr'],
-  // Drafts and schedules follow the item they belong to (ADR-075).
-  '/api/v1/admin/content/:collection/:id/draft': ['editor', 'hr'],
-  '/api/v1/admin/content/:collection/:id/schedule': ['editor', 'hr'],
-  // Version history follows the record it belongs to (ADR-076).
-  '/api/v1/admin/content/:collection/:id/versions': ['editor', 'hr'],
-  '/api/v1/admin/content/:collection/:id/versions/:number': ['editor', 'hr'],
-  '/api/v1/admin/content/:collection/:id/versions/:number/restore': ['editor', 'hr'],
+  // Jobs are Careers roles; the other collections are tested per collection
+  // below, since one route serves them all.
+  '/api/v1/admin/content/:collection': ['careers'],
+  '/api/v1/admin/content/:collection/:id': ['careers'],
+  '/api/v1/admin/content/:collection/reorder': ['careers'],
+  '/api/v1/admin/content/:collection/:id/publish': ['careers'],
+  '/api/v1/admin/content/:collection/:id/unpublish': ['careers'],
+  '/api/v1/admin/content/:collection/:id/draft': ['careers'],
+  '/api/v1/admin/content/:collection/:id/schedule': ['careers'],
+  // Versions follow their record: read to list, publish to restore (ADR-076).
+  '/api/v1/admin/content/:collection/:id/versions': ['careers'],
+  '/api/v1/admin/content/:collection/:id/versions/:number': ['careers'],
+  '/api/v1/admin/content/:collection/:id/versions/:number/restore': ['careers'],
 
-  // Pages and settings are the site's own structure: editor and above, and no
-  // HR, whose grant is the jobs collection rather than the pages it appears on.
-  '/api/v1/admin/pages/:key': ['editor'],
-  '/api/v1/admin/pages/:key/publish': ['editor'],
-  '/api/v1/admin/pages/:key/draft': ['editor'],
-  '/api/v1/admin/pages/:key/schedule': ['editor'],
-  '/api/v1/admin/settings': ['editor'],
-  '/api/v1/admin/settings/publish': ['editor'],
-  '/api/v1/admin/settings/draft': ['editor'],
-  '/api/v1/admin/settings/schedule': ['editor'],
-  // Legal pages are site content like any page (ADR-057).
-  '/api/v1/admin/legal/:key': ['editor'],
-  '/api/v1/admin/legal/:key/publish': ['editor'],
-  '/api/v1/admin/legal/:key/draft': ['editor'],
-  '/api/v1/admin/legal/:key/schedule': ['editor'],
-  '/api/v1/admin/pages/:key/sections/:section': ['editor'],
-  '/api/v1/admin/pages/:key/versions': ['editor'],
-  '/api/v1/admin/pages/:key/versions/:number': ['editor'],
-  '/api/v1/admin/pages/:key/versions/:number/restore': ['editor'],
-  '/api/v1/admin/settings/versions': ['editor'],
-  '/api/v1/admin/settings/versions/:number': ['editor'],
-  '/api/v1/admin/settings/versions/:number/restore': ['editor'],
-  '/api/v1/admin/legal/:key/versions': ['editor'],
-  '/api/v1/admin/legal/:key/versions/:number': ['editor'],
-  '/api/v1/admin/legal/:key/versions/:number/restore': ['editor'],
-  '/api/v1/admin/media': ['editor'],
-  '/api/v1/admin/media/:id': ['editor'],
-  '/api/v1/admin/media/:id/file': ['editor'],
+  // Pages, settings (the shared blocks) and legal pages: edit to read and
+  // save, publish to publish, discard or cancel a schedule.
+  '/api/v1/admin/pages/:key': ['edit_pages'],
+  '/api/v1/admin/pages/:key/publish': ['publish_pages'],
+  '/api/v1/admin/pages/:key/draft': ['publish_pages'],
+  '/api/v1/admin/pages/:key/schedule': ['publish_pages'],
+  '/api/v1/admin/settings': ['edit_pages'],
+  '/api/v1/admin/settings/publish': ['publish_pages'],
+  '/api/v1/admin/settings/draft': ['publish_pages'],
+  '/api/v1/admin/settings/schedule': ['publish_pages'],
+  '/api/v1/admin/legal/:key': ['edit_pages'],
+  '/api/v1/admin/legal/:key/publish': ['publish_pages'],
+  '/api/v1/admin/legal/:key/draft': ['publish_pages'],
+  '/api/v1/admin/legal/:key/schedule': ['publish_pages'],
+  '/api/v1/admin/pages/:key/sections/:section': ['edit_pages'],
+  '/api/v1/admin/pages/:key/versions': ['edit_pages'],
+  '/api/v1/admin/pages/:key/versions/:number': ['edit_pages'],
+  '/api/v1/admin/pages/:key/versions/:number/restore': ['publish_pages'],
+  '/api/v1/admin/settings/versions': ['edit_pages'],
+  '/api/v1/admin/settings/versions/:number': ['edit_pages'],
+  '/api/v1/admin/settings/versions/:number/restore': ['publish_pages'],
+  '/api/v1/admin/legal/:key/versions': ['edit_pages'],
+  '/api/v1/admin/legal/:key/versions/:number': ['edit_pages'],
+  '/api/v1/admin/legal/:key/versions/:number/restore': ['publish_pages'],
+  '/api/v1/admin/media': ['media_library'],
+  '/api/v1/admin/media/:id': ['media_library'],
+  '/api/v1/admin/media/:id/file': ['media_library'],
 
-  // Trash (ADR-077): editors list and restore, as they delete; purging is
-  // administrators' only.
-  '/api/v1/admin/trash': ['editor'],
-  '/api/v1/admin/trash/:id/restore': ['editor'],
-  '/api/v1/admin/trash/:id': [],
+  // Bookings and Messages: enquiries, messages and the mailing list.
+  '/api/v1/admin/enquiries': ['bookings_messages'],
+  '/api/v1/admin/enquiries/:id': ['bookings_messages'],
+  '/api/v1/admin/messages': ['bookings_messages'],
+  '/api/v1/admin/messages/:id': ['bookings_messages'],
+  '/api/v1/admin/newsletter/subscribers': ['bookings_messages'],
+  '/api/v1/admin/newsletter/subscribers/export': ['bookings_messages'],
+  '/api/v1/admin/newsletter/subscribers/:id': ['bookings_messages'],
 
-  // Submissions are split by who handles them: business development takes
-  // client enquiries, HR takes applicants. Editors see neither.
-  '/api/v1/admin/enquiries': ['business_dev'],
-  '/api/v1/admin/enquiries/:id': ['business_dev'],
-  '/api/v1/admin/messages': ['business_dev'],
-  '/api/v1/admin/messages/:id': ['business_dev'],
-  '/api/v1/admin/applications': ['hr'],
-  '/api/v1/admin/applications/:id': ['hr'],
-  '/api/v1/admin/applications/:id/cv': ['hr'],
+  // Careers: applicants and their CVs.
+  '/api/v1/admin/applications': ['careers'],
+  '/api/v1/admin/applications/:id': ['careers'],
+  '/api/v1/admin/applications/:id/cv': ['careers'],
 
-  // The mailing list is business development's, like the firm's other
-  // outward contact (ADR-065).
-  '/api/v1/admin/newsletter/subscribers': ['business_dev'],
-  '/api/v1/admin/newsletter/subscribers/export': ['business_dev'],
-  '/api/v1/admin/newsletter/subscribers/:id': ['business_dev'],
+  // Trash (ADR-077): list and restore with edit_pages; purging for good is
+  // users_roles_settings.
+  '/api/v1/admin/trash': ['edit_pages'],
+  '/api/v1/admin/trash/:id/restore': ['edit_pages'],
+  '/api/v1/admin/trash/:id': ['users_roles_settings'],
 
-  // Every user has their own bell and preferences (ADR-081).
-  '/api/v1/admin/notifications': USER_ROLES.values,
-  '/api/v1/admin/notifications/read-all': USER_ROLES.values,
-  '/api/v1/admin/notifications/:id/read': USER_ROLES.values,
-  '/api/v1/admin/me/notification-preferences': USER_ROLES.values,
+  // Search, the link picker and redirects (ADR-082, ADR-083).
+  '/api/v1/admin/search': ['edit_pages'],
+  '/api/v1/admin/link-targets': ['edit_pages'],
+  '/api/v1/admin/redirects': ['edit_pages'],
+  '/api/v1/admin/redirects/:id': ['edit_pages'],
 
-  // Search, the link picker and redirects belong to the site's structure
-  // (ADR-082, ADR-083).
-  '/api/v1/admin/search': ['editor'],
-  '/api/v1/admin/link-targets': ['editor'],
-  '/api/v1/admin/redirects': ['editor'],
-  '/api/v1/admin/redirects/:id': ['editor'],
+  // Every signed-in account has its own bell and preferences (ADR-081).
+  '/api/v1/admin/notifications': 'signed_in',
+  '/api/v1/admin/notifications/read-all': 'signed_in',
+  '/api/v1/admin/notifications/:id/read': 'signed_in',
+  '/api/v1/admin/me/notification-preferences': 'signed_in',
+};
+
+const grants = (role: (typeof BUILT_IN_ROLES.values)[number], route: string): boolean => {
+  const needed = MATRIX[route] ?? [];
+  return (
+    needed === 'signed_in' ||
+    needed.some((permission) => ROLE_PERMISSIONS[role].includes(permission))
+  );
 };
 
 /** Auth routes are about having a session, not a role; auth.test.ts covers them. */
@@ -122,7 +139,7 @@ const isAuthRoute = (path: string): boolean => path.includes('/auth/');
  * these were split.
  */
 const AUTH_GUARD = 'requireAuth';
-const ROLE_GUARDS = ['requireRole', 'requireContentAccess'];
+const ROLE_GUARDS = ['requirePermission', 'requireContentPermission', 'allowSignedIn'];
 
 const adminRoutes = registeredAdminRoutes();
 const roleGoverned = adminRoutes.filter((route) => !isAuthRoute(route.path));
@@ -148,9 +165,11 @@ const BODIES: Record<string, Record<string, unknown>> = {
     name: 'Role Check',
     email: 'role-check@spaajibade.test',
     password: 'a-long-enough-passphrase',
-    roles: ['editor'],
+    roles: ['comms_editor'],
   },
   'patch /api/v1/admin/users/:id': { name: 'Renamed' },
+  'post /api/v1/admin/roles': { name: 'Role check', permissions: ['edit_pages'] },
+  'patch /api/v1/admin/roles/:key': { name: 'Renamed' },
   'post /api/v1/admin/content/:collection': {
     title: 'Role check',
     description: '<p>A role.</p>',
@@ -209,10 +228,10 @@ describe('the route inventory', () => {
 
   it.each(
     roleGoverned.map((route) => ({ name: `${route.method.toUpperCase()} ${route.path}`, route }))
-  )('$name appears in the role matrix', ({ route }) => {
+  )('$name appears in the permission matrix', ({ route }) => {
     expect(
       Object.keys(MATRIX),
-      `${route.path} is not in the matrix. Add it, with the roles docs/API.md grants.`
+      `${route.path} is not in the matrix. Add it, with the permissions docs/API.md grants.`
     ).toContain(route.path);
   });
 
@@ -248,15 +267,13 @@ describe('every admin route requires authentication', () => {
   });
 });
 
-describe('role matrix', () => {
+describe('permission matrix', () => {
   const cases = roleGoverned.flatMap((route) =>
-    USER_ROLES.values.map((role) => ({
+    BUILT_IN_ROLES.values.map((role) => ({
       name: `${route.method.toUpperCase()} ${route.path} as ${role}`,
       route,
       role,
-      // `admin` passes everything; `hr` reaches content only for jobs, which is
-      // the collection the concrete path uses.
-      permitted: role === 'admin' || (MATRIX[route.path] ?? []).includes(role),
+      permitted: grants(role, route.path),
     }))
   );
 
@@ -275,32 +292,126 @@ describe('role matrix', () => {
 });
 
 describe('collection-level access', () => {
-  it('stops HR reaching a collection other than jobs', async () => {
-    const hr = await createTestUser({ roles: ['hr'] });
+  const get = (path: string, token: string): request.Test =>
+    request(app).get(path).set('Authorization', `Bearer ${token}`);
 
-    const res = await request(app)
-      .get('/api/v1/admin/content/insights')
-      .set('Authorization', `Bearer ${hr.token}`);
+  /** For every built-in role, what the content collections allow on read. */
+  const READS: Record<string, readonly Permission[]> = {
+    insights: ['write_insights', 'approve_insights'],
+    people: ['edit_any_profile', 'edit_own_profile'],
+    faqs: ['edit_pages'],
+    'practice-areas': ['edit_pages'],
+  };
 
-    expect(res.status).toBe(403);
+  it.each(
+    Object.entries(READS).flatMap(([collection, needed]) =>
+      BUILT_IN_ROLES.values.map((role) => ({
+        name: `GET /content/${collection} as ${role}`,
+        collection,
+        role,
+        permitted: needed.some((p) => ROLE_PERMISSIONS[role].includes(p)),
+      }))
+    )
+  )('$name', async ({ collection, role, permitted }) => {
+    const { token } = await createTestUser({ roles: [role] });
+    const res = await get(`/api/v1/admin/content/${collection}`, token);
+
+    expect(res.status).toBe(permitted ? 200 : 403);
   });
 
-  it('lets an editor reach every collection', async () => {
-    const editor = await createTestUser({ roles: ['editor'] });
+  it('lets a page editor save a practice area but not publish it without publish_pages', async () => {
+    await Role.create({ key: 'page_drafter', name: 'Page drafter', permissions: ['edit_pages'] });
+    const { token } = await createTestUser({ roles: ['page_drafter'] });
+    const id = '665f1a2b3c4d5e6f70819293';
 
-    for (const collection of ['practice-areas', 'people', 'insights', 'faqs']) {
-      const res = await request(app)
-        .get(`/api/v1/admin/content/${collection}`)
-        .set('Authorization', `Bearer ${editor.token}`);
+    const save = await request(app)
+      .patch(`/api/v1/admin/content/faqs/${id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .set('If-Match', '1')
+      .send({ question: 'Renamed?' });
+    const publish = await request(app)
+      .post(`/api/v1/admin/content/faqs/${id}/publish`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({});
 
-      expect(res.status, collection).toBe(200);
-    }
+    expect(save.status).not.toBe(403);
+    expect(publish.status).toBe(403);
+  });
+});
+
+describe('own profile and own insights (ADR-079)', () => {
+  const makePerson = async (lastName: string): Promise<{ _id: Types.ObjectId; revision: number }> =>
+    (await Person.create(makePersonDoc({ lastName }))).toObject();
+
+  it('lets an author edit only the profile their account is linked to', async () => {
+    const mine = await makePerson('Mine');
+    const theirs = await makePerson('Theirs');
+    const { token } = await createTestUser({ roles: ['author'], person: mine._id });
+
+    const own = await request(app)
+      .patch(`/api/v1/admin/content/people/${mine._id.toString()}`)
+      .set('Authorization', `Bearer ${token}`)
+      .set('If-Match', String(mine.revision))
+      .send({ lastName: 'Mine-Renamed' });
+    const other = await request(app)
+      .patch(`/api/v1/admin/content/people/${theirs._id.toString()}`)
+      .set('Authorization', `Bearer ${token}`)
+      .set('If-Match', String(theirs.revision))
+      .send({ lastName: 'Hijacked' });
+    const publish = await request(app)
+      .post(`/api/v1/admin/content/people/${mine._id.toString()}/publish`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({});
+
+    expect(own.status, JSON.stringify(own.body)).toBe(200);
+    expect(other.status).toBe(403);
+    expect(publish.status).toBe(403);
+  });
+
+  it('lets an author edit their own insights only', async () => {
+    const mine = await makePerson('Writer');
+    const { token, user } = await createTestUser({ roles: ['author'], person: mine._id });
+
+    const authored = await Insight.create(makeInsightDoc({ title: 'By me', author: mine._id }));
+    const created = await Insight.create(
+      makeInsightDoc({ title: 'Started by me', createdBy: user._id })
+    );
+    const foreign = await Insight.create(makeInsightDoc({ title: 'Not mine' }));
+
+    const patch = (id: string, revision: number): request.Test =>
+      request(app)
+        .patch(`/api/v1/admin/content/insights/${id}`)
+        .set('Authorization', `Bearer ${token}`)
+        .set('If-Match', String(revision))
+        .send({ title: 'Edited' });
+
+    expect((await patch(authored._id.toString(), authored.revision)).status).toBe(200);
+    expect((await patch(created._id.toString(), created.revision)).status).toBe(200);
+    expect((await patch(foreign._id.toString(), foreign.revision)).status).toBe(403);
+
+    const publish = await request(app)
+      .post(`/api/v1/admin/content/insights/${authored._id.toString()}/publish`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({});
+    expect(publish.status).toBe(403);
+  });
+
+  it('lets a reviewer edit and approve any insight', async () => {
+    const { token } = await createTestUser({ roles: ['reviewer'] });
+    const insight = await Insight.create(makeInsightDoc({ title: 'Anyone' }));
+
+    const publish = await request(app)
+      .post(`/api/v1/admin/content/insights/${insight._id.toString()}/publish`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({});
+
+    expect(publish.status, JSON.stringify(publish.body)).toBe(200);
   });
 });
 
 describe('field-level access', () => {
-  it('refuses a content import from anyone but an admin (ADR-059)', async () => {
-    const editor = await createTestUser({ roles: ['editor'] });
+  it('refuses a content import from anyone but a super admin (ADR-059)', async () => {
+    const editor = await createTestUser({ roles: ['comms_editor'] });
 
     const res = await request(app)
       .post('/api/v1/admin/content/insights')
@@ -345,7 +456,7 @@ describe('admin responses are never cacheable', () => {
       .filter((route) => route.method === 'get' && !route.path.includes(':'))
       .map((route) => ({ name: `${route.method.toUpperCase()} ${route.path}`, route }))
   )('$name answers no-store', async ({ route }) => {
-    const { token } = await createTestUser({ roles: ['admin'] });
+    const { token } = await createTestUser({ roles: ['super_admin'] });
 
     const res = await send(route, token);
 

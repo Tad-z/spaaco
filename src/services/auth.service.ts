@@ -1,14 +1,15 @@
 import argon2 from 'argon2';
 import jwt from 'jsonwebtoken';
 import type { Types } from 'mongoose';
-import { RefreshToken, User } from '../models/index.js';
+import { Insight, RefreshToken, User } from '../models/index.js';
 import { config } from '../config/env.js';
 import { AUTH } from '../config/constants.js';
 import { ForbiddenError, UnauthenticatedError } from '../core/errors.js';
 import { logger } from '../core/logger.js';
 import { randomToken, sha256 } from '../helpers/hash.helper.js';
-import type { IUser } from '../interfaces/user.interface.js';
-import type { UserRole } from '../types/api.js';
+import type { IUser, UserWithPermissions } from '../interfaces/user.interface.js';
+import { permissionsFor, withPermissions } from './role.service.js';
+import type { Permission } from '../constants/permissions.js';
 
 /**
  * Admin authentication.
@@ -26,7 +27,12 @@ import type { UserRole } from '../types/api.js';
 
 export interface AccessTokenClaims {
   sub: string;
-  roles: UserRole[];
+  roles: string[];
+}
+
+export async function withUserPermissions(user: IUser): Promise<UserWithPermissions> {
+  const [resolved] = await withPermissions([user]);
+  return resolved ?? { ...user, permissions: [] };
 }
 
 export interface SessionTokens {
@@ -123,7 +129,9 @@ export interface LoginInput {
   readonly password: string;
 }
 
-export async function login(input: LoginInput): Promise<{ user: IUser; tokens: SessionTokens }> {
+export async function login(
+  input: LoginInput
+): Promise<{ user: UserWithPermissions; tokens: SessionTokens }> {
   const user = await User.findOne({ username: input.username.toLowerCase() })
     .select('+passwordHash')
     .lean<IUser | null>();
@@ -168,7 +176,7 @@ export async function login(input: LoginInput): Promise<{ user: IUser; tokens: S
     { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() }
   );
 
-  return { user, tokens: await issueSession(user) };
+  return { user: await withUserPermissions(user), tokens: await issueSession(user) };
 }
 
 /** Revoke every token in a chain, forwards from the one presented. */
@@ -187,7 +195,9 @@ async function revokeChain(tokenId: Types.ObjectId): Promise<void> {
   }
 }
 
-export async function refresh(presented: string): Promise<{ user: IUser; tokens: SessionTokens }> {
+export async function refresh(
+  presented: string
+): Promise<{ user: UserWithPermissions; tokens: SessionTokens }> {
   const tokenHash = sha256(presented);
 
   /**
@@ -234,7 +244,7 @@ export async function refresh(presented: string): Promise<{ user: IUser; tokens:
 
   await RefreshToken.updateOne({ _id: claimed._id }, { replacedBy: replacement?._id ?? null });
 
-  return { user, tokens };
+  return { user: await withUserPermissions(user), tokens };
 }
 
 export async function logout(presented: string | undefined): Promise<void> {
@@ -291,8 +301,37 @@ export async function changePassword(
  */
 export const getUserById = (userId: Types.ObjectId): Promise<IUser | null> =>
   User.findById(userId)
-    .select('_id username name email roles isActive credentialsChangedAt')
+    .select('_id username name email roles person isActive lastLoginAt credentialsChangedAt')
     .lean<IUser | null>();
+
+/** The signed-in user, as `GET /auth/me` returns them. */
+export async function getMe(userId: Types.ObjectId): Promise<UserWithPermissions> {
+  const user = await getUserById(userId);
+  if (!user) throw new UnauthenticatedError();
+  return withUserPermissions(user);
+}
+
+/** Permissions for a set of role keys, for the guards (ADR-079). */
+export const resolvePermissions = (roles: readonly string[]): Promise<Permission[]> =>
+  permissionsFor(roles);
+
+/**
+ * Whether an insight is this user's own: they are its author through their
+ * linked profile, or they created it (ADR-079). `write_insights` alone reaches
+ * only these. A missing insight counts as theirs so the handler answers 404.
+ */
+export async function ownsInsight(
+  insightId: string,
+  user: { readonly id: Types.ObjectId; readonly person: Types.ObjectId | null }
+): Promise<boolean> {
+  const insight = await Insight.findById(insightId)
+    .select('author createdBy')
+    .lean<{ author?: Types.ObjectId | null; createdBy?: Types.ObjectId | null } | null>();
+
+  if (!insight) return true;
+  if (insight.createdBy?.equals(user.id) === true) return true;
+  return user.person !== null && insight.author?.equals(user.person) === true;
+}
 
 export interface ProfileUpdate {
   readonly name?: string;
@@ -306,7 +345,10 @@ export interface ProfileUpdate {
  * which is why the holder sets it themselves rather than an administrator
  * setting it for them (ADR-043).
  */
-export async function updateProfile(userId: Types.ObjectId, input: ProfileUpdate): Promise<IUser> {
+export async function updateProfile(
+  userId: Types.ObjectId,
+  input: ProfileUpdate
+): Promise<UserWithPermissions> {
   const updated = await User.findByIdAndUpdate(
     userId,
     { $set: input },
@@ -315,5 +357,5 @@ export async function updateProfile(userId: Types.ObjectId, input: ProfileUpdate
 
   if (!updated) throw new UnauthenticatedError();
 
-  return updated;
+  return withUserPermissions(updated);
 }
