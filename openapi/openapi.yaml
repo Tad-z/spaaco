@@ -76,6 +76,8 @@ tags:
     description: Site settings, the ten page documents and the two legal pages.
   - name: Admin media
     description: The media library the firm uploads through — images, and PDF documents.
+  - name: Admin trash
+    description: Deleted content items, media files and page sections, kept for 30 days (ADR-077).
   - name: Admin newsletter
     description: The newsletter mailing list. Business development and administrators.
 
@@ -1651,11 +1653,11 @@ paths:
         - Admin content
       operationId: deletePracticeArea
       summary: Delete a practice area
-      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
       security: *a1
       responses:
         '204':
-          description: Deleted.
+          description: Moved to Trash.
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2134,11 +2136,11 @@ paths:
         - Admin content
       operationId: deletePerson
       summary: Delete a attorney
-      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
       security: *a3
       responses:
         '204':
-          description: Deleted.
+          description: Moved to Trash.
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -2617,11 +2619,11 @@ paths:
         - Admin content
       operationId: deleteInsight
       summary: Delete a insight
-      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
       security: *a5
       responses:
         '204':
-          description: Deleted.
+          description: Moved to Trash.
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3100,11 +3102,11 @@ paths:
         - Admin content
       operationId: deleteOffice
       summary: Delete a office
-      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
       security: *a7
       responses:
         '204':
-          description: Deleted.
+          description: Moved to Trash.
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3583,11 +3585,11 @@ paths:
         - Admin content
       operationId: deleteRecognitionDirectory
       summary: Delete a recognition directory
-      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
       security: *a9
       responses:
         '204':
-          description: Deleted.
+          description: Moved to Trash.
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4066,11 +4068,11 @@ paths:
         - Admin content
       operationId: deleteAward
       summary: Delete a award
-      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
       security: *a11
       responses:
         '204':
-          description: Deleted.
+          description: Moved to Trash.
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -4549,11 +4551,11 @@ paths:
         - Admin content
       operationId: deleteIndustry
       summary: Delete a industry
-      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
       security: *a13
       responses:
         '204':
-          description: Deleted.
+          description: Moved to Trash.
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -5023,11 +5025,11 @@ paths:
         - Admin content
       operationId: deleteFaq
       summary: Delete a FAQ
-      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
       security: *a15
       responses:
         '204':
-          description: Deleted.
+          description: Moved to Trash.
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -5506,11 +5508,11 @@ paths:
         - Admin content
       operationId: deleteJob
       summary: Delete a job
-      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
       security: *a17
       responses:
         '204':
-          description: Deleted.
+          description: Moved to Trash.
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -6594,6 +6596,127 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/admin/trash:
+    get:
+      tags: [Admin trash]
+      operationId: listTrash
+      summary: List what is in Trash
+      description: |
+        Deleted content items, media files and page sections, newest first, each with
+        the days left before it is removed for good (ADR-077). Items are purged by a
+        daily job once 30 days have passed.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of Trash items.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TrashItem'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+              examples:
+                trash:
+                  value:
+                    $ref: '../fixtures/responses/admin.trash.list.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/trash/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    delete:
+      tags: [Admin trash]
+      operationId: purgeTrashItem
+      summary: Delete a Trash item for good
+      description: |
+        Removes it now rather than when its 30 days are up, with a media file's stored
+        file. Administrators only. Cannot be undone.
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Removed for good.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/trash/{id}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    post:
+      tags: [Admin trash]
+      operationId: restoreTrashItem
+      summary: Restore a Trash item
+      description: |
+        Puts it back with the id it had (ADR-077). A content item comes back as a
+        draft (`as: draft`, with any unpublished changes folded in) or live
+        (`as: live`, its unpublished changes kept as a draft). A media file comes back
+        as it was, whatever `as` says. A page section is shown again with its content
+        restored, as a draft of the page or published. 409 when the item's slug has
+        been taken since, or a media file it uses is not in the library (restore that
+        first).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrashRestoreRequest'
+      responses:
+        '200':
+          description: Restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TrashRestoreResult'
+              examples:
+                restored:
+                  value:
+                    $ref: '../fixtures/responses/admin.trash.restore.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/v1/admin/media:
     get:
       tags: [Admin media]
@@ -6766,11 +6889,13 @@ paths:
       description: |
         Allowed only when nothing references it. Otherwise 409, with `usedBy`
         in `error.details` so the dashboard can show where it is still used.
+        The file moves to Trash for 30 days, where it can be restored; its stored
+        file is removed only when it is purged (ADR-077).
       security:
         - bearerAuth: []
       responses:
         '204':
-          description: Deleted, along with the stored file.
+          description: Moved to Trash.
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -11571,6 +11696,71 @@ components:
           description: |
             What changed, shown in the version history (ADR-076). A scheduled publish
             keeps it until it goes live.
+
+    TrashEntity:
+      type: string
+      description: What a Trash item was, as the admin path names it.
+      enum:
+        - practice-areas
+        - people
+        - insights
+        - offices
+        - recognition-directories
+        - awards
+        - industries
+        - faqs
+        - jobs
+        - media
+        - pageSection
+
+    TrashItem:
+      type: object
+      additionalProperties: false
+      required: [id, entity, originalId, label, deletedBy, deletedAt, expiresAt, daysLeft]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        entity: { $ref: '#/components/schemas/TrashEntity' }
+        originalId:
+          type: string
+          description: |
+            The id it had, which it gets back on restore; for a page section,
+            `<page key>:<section>`.
+        label:
+          type: string
+          description: What to call it in the list, such as a title or a file's alt text.
+        deletedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        deletedAt: { type: string, format: date-time }
+        expiresAt:
+          type: string
+          format: date-time
+          description: When the daily job removes it for good.
+        daysLeft:
+          type: integer
+          minimum: 0
+          description: Whole days until `expiresAt`, rounded up.
+
+    TrashRestoreRequest:
+      type: object
+      additionalProperties: false
+      required: [as]
+      properties:
+        as:
+          type: string
+          enum: [draft, live]
+          description: Back as a draft to check first, or live straight away.
+
+    TrashRestoreResult:
+      type: object
+      additionalProperties: false
+      required: [entity, originalId]
+      properties:
+        entity: { $ref: '#/components/schemas/TrashEntity' }
+        originalId:
+          type: string
+          description: The restored record's id, or `<page key>:<section>`.
 
     VersionSummary:
       type: object

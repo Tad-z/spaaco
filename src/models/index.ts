@@ -24,6 +24,7 @@ export { RefreshToken } from './refresh-token.model.js';
 export { AuditLog } from './audit-log.model.js';
 export { Draft } from './draft.model.js';
 export { Version } from './version.model.js';
+export { Trash } from './trash.model.js';
 export { Enquiry } from './enquiry.model.js';
 export { Message } from './message.model.js';
 export { Application } from './application.model.js';

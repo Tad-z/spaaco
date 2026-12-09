@@ -768,7 +768,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a practice area
-         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
          */
         delete: operations["deletePracticeArea"];
         options?: never;
@@ -1002,7 +1002,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a attorney
-         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
          */
         delete: operations["deletePerson"];
         options?: never;
@@ -1236,7 +1236,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a insight
-         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
          */
         delete: operations["deleteInsight"];
         options?: never;
@@ -1470,7 +1470,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a office
-         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
          */
         delete: operations["deleteOffice"];
         options?: never;
@@ -1704,7 +1704,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a recognition directory
-         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
          */
         delete: operations["deleteRecognitionDirectory"];
         options?: never;
@@ -1938,7 +1938,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a award
-         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
          */
         delete: operations["deleteAward"];
         options?: never;
@@ -2172,7 +2172,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a industry
-         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
          */
         delete: operations["deleteIndustry"];
         options?: never;
@@ -2400,7 +2400,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a FAQ
-         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
          */
         delete: operations["deleteFaq"];
         options?: never;
@@ -2634,7 +2634,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a job
-         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used.
+         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
          */
         delete: operations["deleteJob"];
         options?: never;
@@ -3347,6 +3347,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List what is in Trash
+         * @description Deleted content items, media files and page sections, newest first, each with
+         *     the days left before it is removed for good (ADR-077). Items are purged by a
+         *     daily job once 30 days have passed.
+         */
+        get: operations["listTrash"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/trash/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a Trash item for good
+         * @description Removes it now rather than when its 30 days are up, with a media file's stored
+         *     file. Administrators only. Cannot be undone.
+         */
+        delete: operations["purgeTrashItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/trash/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a Trash item
+         * @description Puts it back with the id it had (ADR-077). A content item comes back as a
+         *     draft (`as: draft`, with any unpublished changes folded in) or live
+         *     (`as: live`, its unpublished changes kept as a draft). A media file comes back
+         *     as it was, whatever `as` says. A page section is shown again with its content
+         *     restored, as a draft of the page or published. 409 when the item's slug has
+         *     been taken since, or a media file it uses is not in the library (restore that
+         *     first).
+         */
+        post: operations["restoreTrashItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/media": {
         parameters: {
             query?: never;
@@ -3399,6 +3474,8 @@ export interface paths {
          * Delete an image
          * @description Allowed only when nothing references it. Otherwise 409, with `usedBy`
          *     in `error.details` so the dashboard can show where it is still used.
+         *     The file moves to Trash for 30 days, where it can be restored; its stored
+         *     file is removed only when it is purged (ADR-077).
          */
         delete: operations["deleteMedia"];
         options?: never;
@@ -5619,6 +5696,44 @@ export interface components {
              */
             note?: string | null;
         };
+        /**
+         * @description What a Trash item was, as the admin path names it.
+         * @enum {string}
+         */
+        TrashEntity: "practice-areas" | "people" | "insights" | "offices" | "recognition-directories" | "awards" | "industries" | "faqs" | "jobs" | "media" | "pageSection";
+        TrashItem: {
+            id: components["schemas"]["ObjectId"];
+            entity: components["schemas"]["TrashEntity"];
+            /**
+             * @description The id it had, which it gets back on restore; for a page section,
+             *     `<page key>:<section>`.
+             */
+            originalId: string;
+            /** @description What to call it in the list, such as a title or a file's alt text. */
+            label: string;
+            deletedBy: components["schemas"]["AuditActor"] | null;
+            /** Format: date-time */
+            deletedAt: string;
+            /**
+             * Format: date-time
+             * @description When the daily job removes it for good.
+             */
+            expiresAt: string;
+            /** @description Whole days until `expiresAt`, rounded up. */
+            daysLeft: number;
+        };
+        TrashRestoreRequest: {
+            /**
+             * @description Back as a draft to check first, or live straight away.
+             * @enum {string}
+             */
+            as: "draft" | "live";
+        };
+        TrashRestoreResult: {
+            entity: components["schemas"]["TrashEntity"];
+            /** @description The restored record's id, or `<page key>:<section>`. */
+            originalId: string;
+        };
         /** @description One publish of a record (ADR-076), without its content. */
         VersionSummary: {
             /** @description Counts this record's publishes from 1. */
@@ -7712,7 +7827,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted. */
+            /** @description Moved to Trash. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -8124,7 +8239,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted. */
+            /** @description Moved to Trash. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -8536,7 +8651,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted. */
+            /** @description Moved to Trash. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -8948,7 +9063,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted. */
+            /** @description Moved to Trash. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -9360,7 +9475,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted. */
+            /** @description Moved to Trash. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -9772,7 +9887,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted. */
+            /** @description Moved to Trash. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -10184,7 +10299,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted. */
+            /** @description Moved to Trash. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -10596,7 +10711,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted. */
+            /** @description Moved to Trash. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -11008,7 +11123,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted. */
+            /** @description Moved to Trash. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -11988,6 +12103,99 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    listTrash: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of Trash items. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TrashItem"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    purgeTrashItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed for good. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    restoreTrashItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrashRestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description Restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TrashRestoreResult"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     listMedia: {
         parameters: {
             query?: {
@@ -12081,7 +12289,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted, along with the stored file. */
+            /** @description Moved to Trash. */
             204: {
                 headers: {
                     [name: string]: unknown;

@@ -6,6 +6,7 @@ import { adminMediaRoutes } from '../../src/routes/admin/media.routes.js';
 import { adminSubmissionRoutes } from '../../src/routes/admin/submission.routes.js';
 import { adminNewsletterRoutes } from '../../src/routes/admin/newsletter.routes.js';
 import { adminVersionRoutes } from '../../src/routes/admin/version.routes.js';
+import { adminTrashRoutes } from '../../src/routes/admin/trash.routes.js';
 import { healthRoutes } from '../../src/routes/public/health.routes.js';
 import { siteRoutes } from '../../src/routes/public/site.routes.js';
 import { contentRoutes } from '../../src/routes/public/content.routes.js';
@@ -75,6 +76,7 @@ export function registeredAdminRoutes(): RegisteredRoute[] {
     adminSubmissionRoutes,
     adminNewsletterRoutes,
     adminVersionRoutes,
+    adminTrashRoutes,
   ]) {
     collect((router as unknown as { stack: RouteLayer[] }).stack, `${API_PREFIX}/admin`, routes);
   }

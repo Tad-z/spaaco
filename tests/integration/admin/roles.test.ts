@@ -74,6 +74,12 @@ const MATRIX: Record<string, readonly UserRole[]> = {
   '/api/v1/admin/media/:id': ['editor'],
   '/api/v1/admin/media/:id/file': ['editor'],
 
+  // Trash (ADR-077): editors list and restore, as they delete; purging is
+  // administrators' only.
+  '/api/v1/admin/trash': ['editor'],
+  '/api/v1/admin/trash/:id/restore': ['editor'],
+  '/api/v1/admin/trash/:id': [],
+
   // Submissions are split by who handles them: business development takes
   // client enquiries, HR takes applicants. Editors see neither.
   '/api/v1/admin/enquiries': ['business_dev'],

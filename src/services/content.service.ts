@@ -7,7 +7,8 @@ import { toSkip } from '../helpers/pagination.helper.js';
 import { invalidateEntity } from './cache.service.js';
 import { record } from './audit.service.js';
 import { assertMediaKinds } from './media.service.js';
-import { deleteDraft } from './draft.service.js';
+import { deleteDraft, findDraft } from './draft.service.js';
+import { contentLabel, moveToTrash } from './trash.service.js';
 import type { ErrorDetail } from '../types/api.js';
 import type { UserRole } from '../constants/enums.js';
 
@@ -421,8 +422,15 @@ export async function deleteContent(
     );
   }
 
+  // To Trash for 30 days, with its unpublished changes (ADR-075, ADR-077).
+  await moveToTrash({
+    entity: collection,
+    originalId: id,
+    label: contentLabel(collection, existing),
+    data: { document: existing, draft: await findDraft(collection, id) },
+    actorId: context.actorId ?? null,
+  });
   await model.deleteOne({ _id: id });
-  // Its unpublished changes go with it (ADR-075).
   await deleteDraft(collection, id);
 
   invalidateEntity(config(collection).cacheEntity, existing.slug);

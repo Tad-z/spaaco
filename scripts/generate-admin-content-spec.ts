@@ -495,10 +495,11 @@ function pathsFor(collection: CollectionSpec): Json {
         summary: `Delete a ${label}`,
         description:
           'Refused with 409 when something still references it, listing what, so the ' +
-          'dashboard can show where it is still used.',
+          'dashboard can show where it is still used. Otherwise it moves to Trash, with ' +
+          'any unpublished changes, for 30 days (ADR-077).',
         security,
         responses: {
-          '204': { description: 'Deleted.' },
+          '204': { description: 'Moved to Trash.' },
           ...errors('400', '401', '403', '404', '409'),
         },
       },

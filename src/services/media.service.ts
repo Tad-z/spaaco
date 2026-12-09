@@ -22,6 +22,7 @@ import { scanFile } from './virus-scan.service.js';
 import { storeVideo } from './media-video.service.js';
 import { draftMediaIds, findDraftUsages } from './media-draft-usage.service.js';
 import { record } from './audit.service.js';
+import { moveToTrash } from './trash.service.js';
 import { valuesAt } from '../helpers/path.helper.js';
 import { tagsFor } from '../constants/cache-tags.js';
 import type { CacheEntity } from '../constants/cache-tags.js';
@@ -500,8 +501,15 @@ export async function deleteMedia(id: string, context: ActorContext = {}): Promi
     );
   }
 
+  // To Trash for 30 days; the stored file stays until it is purged (ADR-077).
+  await moveToTrash({
+    entity: 'media',
+    originalId: id,
+    label: existing.alt ?? existing.title ?? existing.originalFilename ?? 'Media file',
+    data: { document: existing },
+    actorId: context.actorId ?? null,
+  });
   await Media.deleteOne({ _id: id });
-  await removeStored(existing.storageKey, existing.kind);
 
   await record({
     action: 'media.delete',

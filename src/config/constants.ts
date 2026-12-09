@@ -116,3 +116,6 @@ export const REFERENCE_PREFIXES = {
   message: 'MSG',
   application: 'APP',
 } as const;
+
+/** How long a deleted item stays in Trash before the daily job removes it (ADR-077). */
+export const TRASH_RETENTION_DAYS = 30;

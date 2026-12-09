@@ -423,7 +423,7 @@ describe('deleting', () => {
     expect(JSON.stringify(res.body.error.details)).toContain('Tax');
   });
 
-  it('deletes an unused image and its file', async () => {
+  it('moves an unused image to Trash', async () => {
     const created = await upload();
     const id = created.body.data.id;
 
