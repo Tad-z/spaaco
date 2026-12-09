@@ -86,6 +86,16 @@ tags:
       The admin bell, and each user's choice of which alerts reach them by bell and by email
       (ADR-081). Every signed-in user has their own; any role may use these.
 
+  - name: Admin search
+    description: |
+      The dashboard's search box and the link picker (ADR-082). Editors and administrators.
+  - name: Admin redirects
+    description: |
+      Old links sent to new ones, kept by hand or created when a live item's address changes
+      (ADR-083). Editors and administrators.
+  - name: Redirects
+    description: What the site asks before showing a 404 (ADR-083).
+
 paths:
   /api/v1/health:
     get:
@@ -7683,6 +7693,272 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/admin/search:
+    get:
+      tags: [Admin search]
+      operationId: adminSearch
+      summary: Search everything the dashboard edits
+      description: |
+        Case-insensitive, every word must match, drafts included. Up to five results per group:
+        people (any part of their name), practice areas, insights, jobs, FAQs, and page sections
+        (a section whose title, eyebrow or headline matches, with its page key and section
+        name). Each result carries the dashboard `path` that opens it. Bookings join the groups
+        with A7.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SearchQuery'
+      responses:
+        '200':
+          description: Results grouped by kind.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AdminSearchResults' }
+              examples:
+                search:
+                  value:
+                    $ref: '../fixtures/responses/admin.search.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/link-targets:
+    get:
+      tags: [Admin search]
+      operationId: listLinkTargets
+      summary: Places on the site a link can go
+      description: |
+        The link picker's "On this site" tab: the fixed pages, the About page's sections (as
+        anchors), practice areas, people and insights, each with the public `path` to store in
+        a link. Without `q`, every page and section, every practice area, the first ten people
+        and the ten newest insights; with `q`, what matches by title or name. `type` limits the
+        answer to one group; the others come back empty. `isEmpty` warns that a page is live
+        but has nothing to show yet (for example Our Offices with no published office).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Part of a title or name, case-insensitive.
+          schema: { type: string, maxLength: 100 }
+        - name: type
+          in: query
+          required: false
+          description: Only this group.
+          schema:
+            type: string
+            enum: [page, section, practice_area, person, insight]
+      responses:
+        '200':
+          description: Link targets grouped by kind.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/LinkTargets' }
+              examples:
+                targets:
+                  value:
+                    $ref: '../fixtures/responses/admin.link-targets.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/redirects:
+    get:
+      tags: [Admin redirects]
+      operationId: listRedirects
+      summary: List redirects
+      description: Newest first, each with its visits over the last 30 days.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Part of the old or new link, case-insensitive.
+          schema: { type: string, maxLength: 200 }
+        - name: source
+          in: query
+          required: false
+          description: Only redirects added by hand, or only those created automatically.
+          schema: { $ref: '#/components/schemas/RedirectSource' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of redirects.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/RedirectAdmin' }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+              examples:
+                redirects:
+                  value:
+                    $ref: '../fixtures/responses/admin.redirects.list.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Admin redirects]
+      operationId: createRedirect
+      summary: Add a redirect
+      description: |
+        `from` is stored normalised: a path (a full URL is cut to its path), lowercase, without
+        a query, fragment or trailing slash. `to` is a path on the site or an http(s) URL. A `to`
+        that is itself redirected is followed to its end, and redirects that pointed at `from`
+        are rewritten to the new target, so no chain forms. A loop is a 400; a `from` that
+        already has a redirect is a 409. Audit-logged.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RedirectCreate' }
+            example:
+              from: /our-team/
+              to: /people
+              type: 301
+              note: The old WordPress team page
+      responses:
+        '201':
+          $ref: '#/components/responses/Redirect'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/redirects/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    patch:
+      tags: [Admin redirects]
+      operationId: updateRedirect
+      summary: Change a redirect
+      description: Any of the fields, with the same rules as creating one. Audit-logged.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RedirectPatch' }
+            example:
+              type: 302
+      responses:
+        '200':
+          $ref: '#/components/responses/Redirect'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Admin redirects]
+      operationId: deleteRedirect
+      summary: Remove a redirect
+      description: The old link shows a 404 again. Audit-logged.
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Removed.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/redirects/resolve:
+    get:
+      tags: [Redirects]
+      operationId: resolveRedirect
+      summary: Where an old link goes
+      description: |
+        Call it before rendering a 404: if the path has a redirect, send the visitor to `to`
+        with `type` as the status. The path is normalised the same way as when the redirect was
+        saved, so `/Our-Team/?ref=x` finds `/our-team`. Each answer counts a visit for the
+        dashboard's "last 30 days", without slowing the response. Never cached, so a new
+        redirect works at once. Rate limited like other public reads.
+      parameters:
+        - name: path
+          in: query
+          required: true
+          description: The path the visitor asked for.
+          schema: { type: string, minLength: 1, maxLength: 2048 }
+          example: /practice-areas/tax
+      responses:
+        '200':
+          description: The redirect.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/RedirectResolution' }
+              example:
+                data: { to: /practice-areas/tax-and-revenue, type: 301 }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -8012,6 +8288,21 @@ components:
             preferences:
               value:
                 $ref: '../fixtures/responses/admin.notification-preferences.json'
+    Redirect:
+      description: The redirect.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [data]
+            properties:
+              data:
+                $ref: '#/components/schemas/RedirectAdmin'
+          examples:
+            redirect:
+              value:
+                $ref: '../fixtures/responses/admin.redirects.detail.json'
     AdminSettings:
       description: Site settings in their editable shape.
       content:
@@ -12818,3 +13109,124 @@ components:
           $ref: '#/components/schemas/NotificationRoute'
           description: Told as well as the chosen reviewer when a post waits for review.
         unansweredAi: { $ref: '#/components/schemas/NotificationRoute' }
+
+    AdminSearchResult:
+      type: object
+      additionalProperties: false
+      required: [id, title, subtitle, status, path]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        title: { type: string }
+        subtitle:
+          type: [string, 'null']
+          description: A second line, such as a person's role or an insight's category.
+        status: { type: string, enum: [draft, published] }
+        path:
+          type: string
+          description: Where it opens in the dashboard, such as `/content/people/{id}`.
+    AdminSearchSectionResult:
+      type: object
+      additionalProperties: false
+      required: [pageKey, section, title, subtitle, path]
+      properties:
+        pageKey: { $ref: '#/components/schemas/PageKey' }
+        section:
+          type: string
+          description: The section's name in the page document, such as `leadershipSection`.
+        title: { type: string, description: The matching text. }
+        subtitle:
+          { type: string, description: 'The page and section, such as "Home → leadershipSection".' }
+        path:
+          type: string
+          description: The page in the dashboard with the section as the fragment.
+    AdminSearchResults:
+      type: object
+      additionalProperties: false
+      required: [people, practiceAreas, insights, jobs, faqs, pageSections]
+      properties:
+        people: { type: array, items: { $ref: '#/components/schemas/AdminSearchResult' } }
+        practiceAreas: { type: array, items: { $ref: '#/components/schemas/AdminSearchResult' } }
+        insights: { type: array, items: { $ref: '#/components/schemas/AdminSearchResult' } }
+        jobs: { type: array, items: { $ref: '#/components/schemas/AdminSearchResult' } }
+        faqs: { type: array, items: { $ref: '#/components/schemas/AdminSearchResult' } }
+        pageSections:
+          type: array
+          items: { $ref: '#/components/schemas/AdminSearchSectionResult' }
+    LinkTarget:
+      type: object
+      additionalProperties: false
+      required: [title, path, status, isEmpty]
+      properties:
+        title: { type: string }
+        path:
+          type: string
+          description: The public path to put in a link's `href`, such as `/people/ada-nwosu`.
+        status:
+          type: string
+          enum: [draft, published]
+          description: A draft target is not on the site yet; a link to it would be a 404.
+        isEmpty:
+          type: boolean
+          description: A live page with nothing to show yet, such as Our Offices with no office.
+    LinkTargets:
+      type: object
+      additionalProperties: false
+      required: [pages, sections, practiceAreas, people, insights]
+      properties:
+        pages: { type: array, items: { $ref: '#/components/schemas/LinkTarget' } }
+        sections:
+          type: array
+          description: The About page's sections, as anchors from the About menu.
+          items: { $ref: '#/components/schemas/LinkTarget' }
+        practiceAreas: { type: array, items: { $ref: '#/components/schemas/LinkTarget' } }
+        people: { type: array, items: { $ref: '#/components/schemas/LinkTarget' } }
+        insights: { type: array, items: { $ref: '#/components/schemas/LinkTarget' } }
+    RedirectSource:
+      type: string
+      description: '`auto` when created because a live item changed its address (ADR-083).'
+      enum: [manual, auto]
+    RedirectType:
+      type: integer
+      description: 301 is permanent (search engines move to the new link); 302 is temporary.
+      enum: [301, 302]
+    RedirectAdmin:
+      type: object
+      additionalProperties: false
+      required: [id, from, to, type, source, note, hitsLast30Days, createdAt, updatedAt]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        from: { type: string, description: 'The old path, normalised.' }
+        to: { type: string, description: A path on the site or an http(s) URL. }
+        type: { $ref: '#/components/schemas/RedirectType' }
+        source: { $ref: '#/components/schemas/RedirectSource' }
+        note: { type: [string, 'null'] }
+        hitsLast30Days: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    RedirectCreate:
+      type: object
+      additionalProperties: false
+      required: [from, to]
+      properties:
+        from: { type: string, minLength: 1, maxLength: 2048 }
+        to: { type: string, minLength: 1, maxLength: 2048 }
+        type:
+          $ref: '#/components/schemas/RedirectType'
+          description: Defaults to 301.
+        note: { type: [string, 'null'], maxLength: 300 }
+    RedirectPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        from: { type: string, minLength: 1, maxLength: 2048 }
+        to: { type: string, minLength: 1, maxLength: 2048 }
+        type: { $ref: '#/components/schemas/RedirectType' }
+        note: { type: [string, 'null'], maxLength: 300 }
+    RedirectResolution:
+      type: object
+      additionalProperties: false
+      required: [to, type]
+      properties:
+        to: { type: string }
+        type: { $ref: '#/components/schemas/RedirectType' }

@@ -162,6 +162,17 @@ export type NotificationRoute = Schemas['NotificationRoute'];
 export type OfficeNotificationRoute = Schemas['OfficeNotificationRoute'];
 export type SettingsNotifications = Schemas['SettingsNotifications'];
 
+// --- admin search, link picker and redirects (ADR-082, ADR-083) ---
+export type AdminSearchResult = Schemas['AdminSearchResult'];
+export type AdminSearchSectionResult = Schemas['AdminSearchSectionResult'];
+export type AdminSearchResults = Schemas['AdminSearchResults'];
+export type LinkTarget = Schemas['LinkTarget'];
+export type LinkTargets = Schemas['LinkTargets'];
+export type RedirectSource = Schemas['RedirectSource'];
+export type RedirectType = Schemas['RedirectType'];
+export type RedirectAdmin = Schemas['RedirectAdmin'];
+export type RedirectResolution = Schemas['RedirectResolution'];
+
 // --- admin auth and users (Phase 4) ---
 export type UserRole = Schemas['UserRole'];
 export type AdminUser = Schemas['AdminUser'];

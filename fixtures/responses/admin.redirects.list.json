@@ -1,0 +1,27 @@
+{
+  "data": [
+    {
+      "id": "665f1a2b3c4d5e6f70819602",
+      "from": "/practice-areas/dispute-resolution",
+      "to": "/practice-areas/dispute-resolution-and-arbitration",
+      "type": 301,
+      "source": "auto",
+      "note": null,
+      "hitsLast30Days": 12,
+      "createdAt": "2026-11-12T10:30:00.000Z",
+      "updatedAt": "2026-11-12T10:30:00.000Z"
+    },
+    {
+      "id": "665f1a2b3c4d5e6f70819601",
+      "from": "/our-team",
+      "to": "/people",
+      "type": 301,
+      "source": "manual",
+      "note": "The old WordPress team page",
+      "hitsLast30Days": 1032,
+      "createdAt": "2026-11-12T10:00:00.000Z",
+      "updatedAt": "2026-11-12T10:00:00.000Z"
+    }
+  ],
+  "meta": { "page": 1, "pageSize": 9, "total": 2, "totalPages": 1 }
+}

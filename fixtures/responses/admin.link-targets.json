@@ -1,0 +1,35 @@
+{
+  "data": {
+    "pages": [
+      { "title": "Home", "path": "/", "status": "published", "isEmpty": false },
+      { "title": "Our Offices", "path": "/offices", "status": "published", "isEmpty": true }
+    ],
+    "sections": [
+      { "title": "Our Story", "path": "/about#story", "status": "published", "isEmpty": false }
+    ],
+    "practiceAreas": [
+      {
+        "title": "Company Secretarial",
+        "path": "/practice-areas/company-secretarial",
+        "status": "published",
+        "isEmpty": false
+      }
+    ],
+    "people": [
+      {
+        "title": "Dr. Kolawole Mayomi, FCIArb",
+        "path": "/people/kolawole-mayomi",
+        "status": "published",
+        "isEmpty": false
+      }
+    ],
+    "insights": [
+      {
+        "title": "The Rural Electrification Agency, Renewable Electricity and the Mini-Grid Regulation 2026: Updates and Prospects for Investors.",
+        "path": "/insights/the-rural-electrification-agency-renewable-electricity-and-the-mini-grid-regulation-2026",
+        "status": "published",
+        "isEmpty": false
+      }
+    ]
+  }
+}

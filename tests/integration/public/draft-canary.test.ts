@@ -17,6 +17,7 @@ import {
   Person,
   PracticeArea,
   RecognitionDirectory,
+  Redirect,
 } from '../../../src/models/index.js';
 import { asObject, spec } from '../../support/spec.js';
 import { API_PREFIX } from '../../../src/routes/index.js';
@@ -270,6 +271,18 @@ async function concreteUrls(): Promise<string[]> {
       // The unfiltered listing, and the pro bono grid, which is the one
       // listing that asks for an excluded category by name.
       urls.push(path, `${path}?category=pro_bono`);
+      continue;
+    }
+
+    if (path === `${API_PREFIX}/redirects/resolve`) {
+      // A redirect answers only a link and a status, never content, but the
+      // sweep still needs a 200 from it (ADR-083).
+      await Redirect.updateOne(
+        { from: '/our-team' },
+        { $set: { to: '/people' } },
+        { upsert: true }
+      );
+      urls.push(`${path}?path=/our-team`);
       continue;
     }
 

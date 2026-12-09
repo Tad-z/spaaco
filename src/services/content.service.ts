@@ -9,6 +9,8 @@ import { record } from './audit.service.js';
 import { assertMediaKinds } from './media.service.js';
 import { deleteDraft, findDraft } from './draft.service.js';
 import { contentLabel, moveToTrash } from './trash.service.js';
+import { redirectOnRename } from './redirect.service.js';
+import { publicPathFor } from '../helpers/redirect-path.helper.js';
 import type { ErrorDetail } from '../types/api.js';
 import type { UserRole } from '../constants/enums.js';
 
@@ -255,6 +257,7 @@ export async function writeContentLive(
   if (collection === 'insights') await assertInsightExclusives(model, id, input);
   const dated = await applyPublishedAt(model, id, input, context);
   const { input: data, legacy } = applyLegacyImport(dated.input, context);
+  const before = await addressBefore(model, collection, id, data);
 
   const updated = await model
     .findOneAndUpdate(
@@ -266,6 +269,7 @@ export async function writeContentLive(
 
   if (updated) {
     invalidateEntity(config(collection).cacheEntity, updated.slug);
+    await keepOldAddress(collection, before, updated.slug, context);
     // Ordinary edits are not audited, but an import can move `publishedAt`,
     // which is otherwise only ever set by the audited publish action.
     if (legacy !== undefined) {
@@ -289,6 +293,39 @@ export async function writeContentLive(
     'This record changed since you loaded it. Reload and reapply your changes.',
     [{ path: 'revision', message: `current revision is ${String(current.revision)}` }]
   );
+}
+
+/**
+ * The slug a live, renameable item had before a write that changes it; null
+ * when the write cannot move a public address (ADR-083).
+ */
+async function addressBefore(
+  model: Model<unknown>,
+  collection: AdminCollection,
+  id: string,
+  data: Record<string, unknown>
+): Promise<string | null> {
+  if (typeof data.slug !== 'string' || publicPathFor(collection, data.slug) === null) return null;
+
+  const current = await model
+    .findById(id)
+    .select('slug status')
+    .lean<{ slug: string; status: string } | null>();
+  return current?.status === 'published' ? current.slug : null;
+}
+
+/** Old links to a renamed live item keep working: a 301 to its new address. */
+async function keepOldAddress(
+  collection: AdminCollection,
+  oldSlug: string | null,
+  newSlug: string,
+  context: ActorContext
+): Promise<void> {
+  if (oldSlug === null || oldSlug === newSlug) return;
+
+  const from = publicPathFor(collection, oldSlug);
+  const to = publicPathFor(collection, newSlug);
+  if (from !== null && to !== null) await redirectOnRename(from, to, context);
 }
 
 /** Insight fields of which at most one may be set, with the error each pair gives. */

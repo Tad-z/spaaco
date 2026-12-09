@@ -32,6 +32,24 @@ export const NOTIFICATIONS = {
   maxRecipients: 20,
 } as const;
 
+/** Redirects (ADR-083). */
+export const REDIRECTS = {
+  types: [301, 302] as const,
+  /** Days of visits kept, and summed as "last 30 days". */
+  hitDays: 30,
+  /** Hops followed when collapsing a chain, before calling it a loop. */
+  maxHops: 10,
+} as const;
+
+/** The admin search and link picker (ADR-082). */
+export const ADMIN_SEARCH = {
+  resultsPerGroup: 5,
+  /** The link picker without a query: the first people, the newest insights. */
+  defaultTargets: 10,
+  /** The link picker with a query. */
+  matchedTargets: 20,
+} as const;
+
 export const SEARCH = {
   minQueryLength: 2,
   maxQueryLength: 100,

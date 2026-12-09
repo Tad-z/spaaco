@@ -1,0 +1,26 @@
+{
+  "data": {
+    "people": [
+      {
+        "id": "665f1a2b3c4d5e6f70819301",
+        "title": "Dr. Kolawole Mayomi, FCIArb",
+        "subtitle": "Partner",
+        "status": "published",
+        "path": "/content/people/665f1a2b3c4d5e6f70819301"
+      }
+    ],
+    "practiceAreas": [],
+    "insights": [],
+    "jobs": [],
+    "faqs": [],
+    "pageSections": [
+      {
+        "pageKey": "home",
+        "section": "leadershipSection",
+        "title": "Behind Every Victory Is A Leadership You Can Trust",
+        "subtitle": "Home → leadershipSection",
+        "path": "/pages/home#leadershipSection"
+      }
+    ]
+  }
+}

@@ -11,6 +11,7 @@ import {
   PERSON_ROLE_FILTERS,
   PERSON_ROLES,
   PUBLIC_INSIGHT_CATEGORIES,
+  REDIRECT_SOURCES,
   WORK_MODES,
 } from '../../../src/constants/enums.js';
 import { asObject, spec } from '../../support/spec.js';
@@ -44,6 +45,7 @@ const cases = [
   { name: 'LegalPageKey', constant: LEGAL_PAGE_KEYS },
   { name: 'MediaKind', constant: MEDIA_KINDS },
   { name: 'NotificationType', constant: NOTIFICATION_TYPES },
+  { name: 'RedirectSource', constant: REDIRECT_SOURCES },
 ] as const;
 
 describe('enums match the contract', () => {

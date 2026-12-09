@@ -30,3 +30,4 @@ export { Message } from './message.model.js';
 export { Application } from './application.model.js';
 export { NewsletterSubscriber } from './newsletter-subscriber.model.js';
 export { Notification } from './notification.model.js';
+export { Redirect } from './redirect.model.js';

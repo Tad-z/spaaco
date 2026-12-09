@@ -11,6 +11,7 @@ import { searchRoutes } from './public/search.routes.js';
 import { submissionRoutes } from './public/submission.routes.js';
 import { newsletterRoutes } from './public/newsletter.routes.js';
 import { fileRoutes } from './public/file.routes.js';
+import { redirectRoutes } from './public/redirect.routes.js';
 import { config } from '../config/env.js';
 import { adminAuthRoutes } from './admin/auth.routes.js';
 import { adminUserRoutes } from './admin/user.routes.js';
@@ -22,6 +23,8 @@ import { adminNewsletterRoutes } from './admin/newsletter.routes.js';
 import { adminVersionRoutes } from './admin/version.routes.js';
 import { adminTrashRoutes } from './admin/trash.routes.js';
 import { adminNotificationRoutes } from './admin/notification.routes.js';
+import { adminSearchRoutes } from './admin/admin-search.routes.js';
+import { adminRedirectRoutes } from './admin/redirect.routes.js';
 
 /**
  * The one place routers are mounted.
@@ -42,6 +45,7 @@ apiRoutes.use(pageRoutes);
 apiRoutes.use(recognitionRoutes);
 apiRoutes.use(legalPageRoutes);
 apiRoutes.use(searchRoutes);
+apiRoutes.use(redirectRoutes);
 
 // Admin routers deny by default: each states its own auth and roles.
 apiRoutes.use(submissionRoutes);
@@ -63,3 +67,5 @@ apiRoutes.use('/admin', adminNewsletterRoutes);
 apiRoutes.use('/admin', adminVersionRoutes);
 apiRoutes.use('/admin', adminTrashRoutes);
 apiRoutes.use('/admin', adminNotificationRoutes);
+apiRoutes.use('/admin', adminSearchRoutes);
+apiRoutes.use('/admin', adminRedirectRoutes);

@@ -10,6 +10,7 @@ import type {
   PageKey,
   PersonRole,
   PersonRoleFilter,
+  RedirectSource,
   WorkMode,
 } from '../types/api.js';
 
@@ -249,4 +250,13 @@ export const NOTIFICATION_TYPES = {
     ai_unanswered: 'Unanswered AI questions',
     upload_failed: 'Failed uploads',
   } satisfies Record<NotificationType, string>,
+} as const;
+
+/** How a redirect came to exist (ADR-083). */
+export const REDIRECT_SOURCES = {
+  values: ['manual', 'auto'] as const satisfies readonly RedirectSource[],
+  labels: { manual: 'Added by hand', auto: 'Created on rename' } satisfies Record<
+    RedirectSource,
+    string
+  >,
 } as const;

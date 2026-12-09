@@ -3920,6 +3920,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search everything the dashboard edits
+         * @description Case-insensitive, every word must match, drafts included. Up to five results per group:
+         *     people (any part of their name), practice areas, insights, jobs, FAQs, and page sections
+         *     (a section whose title, eyebrow or headline matches, with its page key and section
+         *     name). Each result carries the dashboard `path` that opens it. Bookings join the groups
+         *     with A7.
+         */
+        get: operations["adminSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/link-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Places on the site a link can go
+         * @description The link picker's "On this site" tab: the fixed pages, the About page's sections (as
+         *     anchors), practice areas, people and insights, each with the public `path` to store in
+         *     a link. Without `q`, every page and section, every practice area, the first ten people
+         *     and the ten newest insights; with `q`, what matches by title or name. `type` limits the
+         *     answer to one group; the others come back empty. `isEmpty` warns that a page is live
+         *     but has nothing to show yet (for example Our Offices with no published office).
+         */
+        get: operations["listLinkTargets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/redirects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List redirects
+         * @description Newest first, each with its visits over the last 30 days.
+         */
+        get: operations["listRedirects"];
+        put?: never;
+        /**
+         * Add a redirect
+         * @description `from` is stored normalised: a path (a full URL is cut to its path), lowercase, without
+         *     a query, fragment or trailing slash. `to` is a path on the site or an http(s) URL. A `to`
+         *     that is itself redirected is followed to its end, and redirects that pointed at `from`
+         *     are rewritten to the new target, so no chain forms. A loop is a 400; a `from` that
+         *     already has a redirect is a 409. Audit-logged.
+         */
+        post: operations["createRedirect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/redirects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a redirect
+         * @description The old link shows a 404 again. Audit-logged.
+         */
+        delete: operations["deleteRedirect"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a redirect
+         * @description Any of the fields, with the same rules as creating one. Audit-logged.
+         */
+        patch: operations["updateRedirect"];
+        trace?: never;
+    };
+    "/api/v1/redirects/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where an old link goes
+         * @description Call it before rendering a 404: if the path has a redirect, send the visitor to `to`
+         *     with `type` as the status. The path is normalised the same way as when the redirect was
+         *     saved, so `/Our-Team/?ref=x` finds `/our-team`. Each answer counts a visit for the
+         *     dashboard's "last 30 days", without slowing the response. Never cached, so a new
+         *     redirect works at once. Rate limited like other public reads.
+         */
+        get: operations["resolveRedirect"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6346,6 +6474,97 @@ export interface components {
             reviews: components["schemas"]["NotificationRoute"];
             unansweredAi: components["schemas"]["NotificationRoute"];
         };
+        AdminSearchResult: {
+            id: components["schemas"]["ObjectId"];
+            title: string;
+            /** @description A second line, such as a person's role or an insight's category. */
+            subtitle: string | null;
+            /** @enum {string} */
+            status: "draft" | "published";
+            /** @description Where it opens in the dashboard, such as `/content/people/{id}`. */
+            path: string;
+        };
+        AdminSearchSectionResult: {
+            pageKey: components["schemas"]["PageKey"];
+            /** @description The section's name in the page document, such as `leadershipSection`. */
+            section: string;
+            /** @description The matching text. */
+            title: string;
+            /** @description The page and section, such as "Home → leadershipSection". */
+            subtitle: string;
+            /** @description The page in the dashboard with the section as the fragment. */
+            path: string;
+        };
+        AdminSearchResults: {
+            people: components["schemas"]["AdminSearchResult"][];
+            practiceAreas: components["schemas"]["AdminSearchResult"][];
+            insights: components["schemas"]["AdminSearchResult"][];
+            jobs: components["schemas"]["AdminSearchResult"][];
+            faqs: components["schemas"]["AdminSearchResult"][];
+            pageSections: components["schemas"]["AdminSearchSectionResult"][];
+        };
+        LinkTarget: {
+            title: string;
+            /** @description The public path to put in a link's `href`, such as `/people/ada-nwosu`. */
+            path: string;
+            /**
+             * @description A draft target is not on the site yet; a link to it would be a 404.
+             * @enum {string}
+             */
+            status: "draft" | "published";
+            /** @description A live page with nothing to show yet, such as Our Offices with no office. */
+            isEmpty: boolean;
+        };
+        LinkTargets: {
+            pages: components["schemas"]["LinkTarget"][];
+            /** @description The About page's sections, as anchors from the About menu. */
+            sections: components["schemas"]["LinkTarget"][];
+            practiceAreas: components["schemas"]["LinkTarget"][];
+            people: components["schemas"]["LinkTarget"][];
+            insights: components["schemas"]["LinkTarget"][];
+        };
+        /**
+         * @description `auto` when created because a live item changed its address (ADR-083).
+         * @enum {string}
+         */
+        RedirectSource: "manual" | "auto";
+        /**
+         * @description 301 is permanent (search engines move to the new link); 302 is temporary.
+         * @enum {integer}
+         */
+        RedirectType: 301 | 302;
+        RedirectAdmin: {
+            id: components["schemas"]["ObjectId"];
+            /** @description The old path, normalised. */
+            from: string;
+            /** @description A path on the site or an http(s) URL. */
+            to: string;
+            type: components["schemas"]["RedirectType"];
+            source: components["schemas"]["RedirectSource"];
+            note: string | null;
+            hitsLast30Days: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        RedirectCreate: {
+            from: string;
+            to: string;
+            /** @description Defaults to 301. */
+            type?: components["schemas"]["RedirectType"];
+            note?: string | null;
+        };
+        RedirectPatch: {
+            from?: string;
+            to?: string;
+            type?: components["schemas"]["RedirectType"];
+            note?: string | null;
+        };
+        RedirectResolution: {
+            to: string;
+            type: components["schemas"]["RedirectType"];
+        };
     };
     responses: {
         /** @description The request failed validation. */
@@ -6517,6 +6736,17 @@ export interface components {
             content: {
                 "application/json": {
                     data: components["schemas"]["NotificationPreferences"];
+                };
+            };
+        };
+        /** @description The redirect. */
+        Redirect: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["RedirectAdmin"];
                 };
             };
         };
@@ -13238,6 +13468,230 @@ export interface operations {
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    adminSearch: {
+        parameters: {
+            query: {
+                /**
+                 * @description The search term.
+                 * @example arbitration
+                 */
+                q: components["parameters"]["SearchQuery"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Results grouped by kind. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSearchResults"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listLinkTargets: {
+        parameters: {
+            query?: {
+                /** @description Part of a title or name, case-insensitive. */
+                q?: string;
+                /** @description Only this group. */
+                type?: "page" | "section" | "practice_area" | "person" | "insight";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Link targets grouped by kind. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LinkTargets"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listRedirects: {
+        parameters: {
+            query?: {
+                /** @description Part of the old or new link, case-insensitive. */
+                q?: string;
+                /** @description Only redirects added by hand, or only those created automatically. */
+                source?: components["schemas"]["RedirectSource"];
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of redirects. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RedirectAdmin"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createRedirect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "from": "/our-team/",
+                 *       "to": "/people",
+                 *       "type": 301,
+                 *       "note": "The old WordPress team page"
+                 *     }
+                 */
+                "application/json": components["schemas"]["RedirectCreate"];
+            };
+        };
+        responses: {
+            201: components["responses"]["Redirect"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteRedirect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateRedirect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "type": 302
+                 *     }
+                 */
+                "application/json": components["schemas"]["RedirectPatch"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Redirect"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    resolveRedirect: {
+        parameters: {
+            query: {
+                /**
+                 * @description The path the visitor asked for.
+                 * @example /practice-areas/tax
+                 */
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The redirect. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "to": "/practice-areas/tax-and-revenue",
+                     *         "type": 301
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["RedirectResolution"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
     };

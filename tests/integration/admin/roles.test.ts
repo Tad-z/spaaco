@@ -102,6 +102,13 @@ const MATRIX: Record<string, readonly UserRole[]> = {
   '/api/v1/admin/notifications/read-all': USER_ROLES.values,
   '/api/v1/admin/notifications/:id/read': USER_ROLES.values,
   '/api/v1/admin/me/notification-preferences': USER_ROLES.values,
+
+  // Search, the link picker and redirects belong to the site's structure
+  // (ADR-082, ADR-083).
+  '/api/v1/admin/search': ['editor'],
+  '/api/v1/admin/link-targets': ['editor'],
+  '/api/v1/admin/redirects': ['editor'],
+  '/api/v1/admin/redirects/:id': ['editor'],
 };
 
 /** Auth routes are about having a session, not a role; auth.test.ts covers them. */
@@ -161,8 +168,15 @@ const BODIES: Record<string, Record<string, unknown>> = {
   },
 };
 
+/** A query a route needs to answer 200 rather than 400. */
+const QUERIES: Record<string, Record<string, string>> = {
+  'get /api/v1/admin/search': { q: 'tax' },
+};
+
 const send = (route: { method: string; path: string }, token?: string): request.Test => {
   const test = request(app)[route.method as Method](concretePath(route.path));
+  const query = QUERIES[`${route.method} ${route.path}`];
+  if (query !== undefined) test.query(query);
   if (token !== undefined) test.set('Authorization', `Bearer ${token}`);
 
   const body = BODIES[`${route.method} ${route.path}`];

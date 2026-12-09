@@ -8,6 +8,8 @@ import { adminNewsletterRoutes } from '../../src/routes/admin/newsletter.routes.
 import { adminVersionRoutes } from '../../src/routes/admin/version.routes.js';
 import { adminTrashRoutes } from '../../src/routes/admin/trash.routes.js';
 import { adminNotificationRoutes } from '../../src/routes/admin/notification.routes.js';
+import { adminSearchRoutes } from '../../src/routes/admin/admin-search.routes.js';
+import { adminRedirectRoutes } from '../../src/routes/admin/redirect.routes.js';
 import { healthRoutes } from '../../src/routes/public/health.routes.js';
 import { siteRoutes } from '../../src/routes/public/site.routes.js';
 import { contentRoutes } from '../../src/routes/public/content.routes.js';
@@ -20,6 +22,7 @@ import { searchRoutes } from '../../src/routes/public/search.routes.js';
 import { submissionRoutes } from '../../src/routes/public/submission.routes.js';
 import { newsletterRoutes } from '../../src/routes/public/newsletter.routes.js';
 import { fileRoutes } from '../../src/routes/public/file.routes.js';
+import { redirectRoutes } from '../../src/routes/public/redirect.routes.js';
 import { API_PREFIX } from '../../src/routes/index.js';
 
 /**
@@ -79,6 +82,8 @@ export function registeredAdminRoutes(): RegisteredRoute[] {
     adminVersionRoutes,
     adminTrashRoutes,
     adminNotificationRoutes,
+    adminSearchRoutes,
+    adminRedirectRoutes,
   ]) {
     collect((router as unknown as { stack: RouteLayer[] }).stack, `${API_PREFIX}/admin`, routes);
   }
@@ -111,6 +116,7 @@ export function registeredPublicRoutes(): RegisteredRoute[] {
     submissionRoutes,
     newsletterRoutes,
     fileRoutes,
+    redirectRoutes,
   ]) {
     collect((router as unknown as { stack: RouteLayer[] }).stack, API_PREFIX, routes);
   }
