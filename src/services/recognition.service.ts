@@ -1,4 +1,6 @@
+import type { Types } from 'mongoose';
 import { Award, Page, RecognitionDirectory } from '../models/index.js';
+import { inIdOrder } from '../helpers/id-order.helper.js';
 import { NotFoundError } from '../core/errors.js';
 import { publishedFilter, publishedPopulate } from '../helpers/published-filter.helper.js';
 import type { PreviewOptions } from '../helpers/published-filter.helper.js';
@@ -36,6 +38,18 @@ export function listFeaturedAwards(options: PreviewOptions = {}): Promise<IAward
     .populate({ ...publishedPopulate('directory', options), select: 'name slug' })
     .sort({ order: 1, _id: 1 })
     .lean<IAwardDoc[]>();
+}
+
+/** The badges picked on Home, in the order given (ADR-084). */
+export async function listAwardsByIds(
+  ids: readonly Types.ObjectId[],
+  options: PreviewOptions = {}
+): Promise<IAwardDoc[]> {
+  const awards = await Award.find({ ...publishedFilter(options), _id: { $in: ids } })
+    .populate('badge')
+    .populate({ ...publishedPopulate('directory', options), select: 'name slug' })
+    .lean<IAwardDoc[]>();
+  return inIdOrder(awards, ids);
 }
 
 export async function getRecognitionsOverview(

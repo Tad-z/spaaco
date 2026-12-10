@@ -26,6 +26,31 @@
         "label": "Explore Our Practice Areas",
         "href": "/practice-areas",
         "kind": "internal"
+      },
+      "slides": [
+        {
+          "image": "665f00000000000000000121",
+          "alt": null,
+          "headline": "Trusted Counsel For Nigeria's Most Complex Mandates.",
+          "paragraph": null,
+          "primaryButton": {
+            "label": "Discuss a Mandate",
+            "href": "action:mandate",
+            "kind": "action",
+            "style": "solid"
+          },
+          "secondaryButton": null,
+          "hidden": false,
+          "showFrom": null,
+          "hideAfter": null
+        }
+      ],
+      "carousel": {
+        "autoplay": true,
+        "intervalSeconds": 6,
+        "pauseOnHover": true,
+        "showArrows": true,
+        "showDots": true
       }
     },
     "aboutFirm": {
@@ -39,6 +64,14 @@
         "href": "/about",
         "kind": "internal"
       }
+    },
+    "eventFeature": {
+      "flyer": null,
+      "label": "Upcoming event",
+      "title": "18th Annual Business Luncheon",
+      "caption": "Join our partners and guests for an afternoon on the year ahead for Nigerian business and the law.",
+      "cta": null,
+      "hideAfter": "2026-12-14T00:00:00.000Z"
     },
     "videoShowcase": {
       "videoUrl": null,
@@ -108,7 +141,11 @@
         "label": "View all insights",
         "href": "/insights",
         "kind": "internal"
-      }
+      },
+      "mode": "latest",
+      "count": 3,
+      "categories": [],
+      "pinned": []
     },
     "seo": {
       "title": null,
@@ -139,6 +176,10 @@
       },
       {
         "section": "aboutFirm",
+        "hidden": false
+      },
+      {
+        "section": "eventFeature",
         "hidden": false
       },
       {

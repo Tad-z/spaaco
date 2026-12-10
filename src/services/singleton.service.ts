@@ -4,6 +4,7 @@ import { ZodEffects, ZodError } from 'zod';
 import { ConflictError, NotFoundError, ValidationError } from '../core/errors.js';
 import { zodIssueDetails } from '../helpers/zod-issues.helper.js';
 import { toPlainJson } from '../helpers/plain.helper.js';
+import { resolveLayout } from '../helpers/page-layout.helper.js';
 import { invalidateEntity } from './cache.service.js';
 import { assertMediaKinds } from './media.service.js';
 import { record } from './audit.service.js';
@@ -183,6 +184,12 @@ export async function getSingleton(config: SingletonConfig): Promise<SingletonDo
   const view: SingletonDoc = draft
     ? { ...live, ...draft.data, revision: draft.revision, draftState: toDraftState(draft) }
     : { ...live, draftState: toDraftState(null) };
+
+  // A layout saved before a section was added to its page lacks it; read it
+  // complete, so saving another section does not fail on the old list.
+  if (config.entity === 'page' && Array.isArray(view.layout)) {
+    view.layout = resolveLayout(config.draft.key as PageKey, view.layout);
+  }
 
   return narrow(config, view);
 }

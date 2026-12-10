@@ -170,6 +170,8 @@ export const MEDIA_REFS: readonly MediaRef[] = [
   // Page documents. Each page key carries only some of these, but any of them
   // can hold an id, so all are registered.
   page('hero.images'),
+  page('hero.slides.image'),
+  page('eventFeature.flyer'),
   page('seo.ogImage'),
   page('videoShowcase.poster'),
   page('recognitionSection.image'),

@@ -1,7 +1,12 @@
 import { Schema, model } from 'mongoose';
 import type { Model } from 'mongoose';
 import type { IPage } from '../interfaces/page.interface.js';
-import { DIRECTORY_GROUPS, INSIGHT_CATEGORIES, PAGE_KEYS } from '../constants/enums.js';
+import {
+  DIRECTORY_GROUPS,
+  INSIGHT_CATEGORIES,
+  PAGE_KEYS,
+  PUBLICATION_MODES,
+} from '../constants/enums.js';
 import {
   heroSchema,
   iconItemSchema,
@@ -27,6 +32,7 @@ const subSchema = { _id: false, versionKey: false } as const;
 
 const aboutFirmSchema = new Schema(
   {
+    eyebrow: { type: String, default: null, trim: true, maxlength: 160 },
     title: { type: String, required: true, trim: true, maxlength: 200 },
     paragraphs: { type: [String], default: [] },
     cta: { type: linkSchema, default: null },
@@ -51,9 +57,51 @@ const recognitionSectionSchema = new Schema(
     title: { type: String, required: true, trim: true, maxlength: 200 },
     image: { type: Schema.Types.ObjectId, ref: 'Media', default: null },
     cta: { type: pendingLinkSchema, required: true },
+    // Picked on Home, in order; absent, the flagged awards (ADR-084).
+    badges: { type: [{ type: Schema.Types.ObjectId, ref: 'Award' }], default: undefined },
   },
   subSchema
 );
+
+/** Hides itself once `hideAfter` passes (ADR-084). */
+const eventFeatureSchema = new Schema(
+  {
+    flyer: { type: Schema.Types.ObjectId, ref: 'Media', default: null },
+    label: { type: String, default: null, trim: true, maxlength: 160 },
+    title: { type: String, required: true, trim: true, maxlength: 200 },
+    caption: { type: String, default: null, trim: true, maxlength: 600 },
+    cta: { type: linkSchema, default: null },
+    hideAfter: { type: Date, default: null },
+  },
+  subSchema
+);
+
+// Home's own section headers carry what the editor picks there (ADR-084).
+const homeSection = (extra: Record<string, unknown>): Schema =>
+  new Schema(
+    {
+      eyebrow: { type: String, default: null, trim: true, maxlength: 160 },
+      title: { type: String, required: true, trim: true, maxlength: 200 },
+      cta: { type: linkSchema, default: null },
+      ...extra,
+    },
+    subSchema
+  );
+
+const homePracticeSectionSchema = homeSection({
+  areas: { type: [{ type: Schema.Types.ObjectId, ref: 'PracticeArea' }], default: undefined },
+});
+
+const homeLeadershipSectionSchema = homeSection({
+  people: { type: [{ type: Schema.Types.ObjectId, ref: 'Person' }], default: undefined },
+});
+
+const homeInsightsSectionSchema = homeSection({
+  mode: { type: String, enum: [...PUBLICATION_MODES.values, null], default: undefined },
+  count: { type: Number, min: 1, max: 6, default: undefined },
+  categories: { type: [{ type: String, enum: INSIGHT_CATEGORIES.values }], default: undefined },
+  pinned: { type: [{ type: Schema.Types.ObjectId, ref: 'Insight' }], default: undefined },
+});
 
 const whyChooseUsSchema = new Schema(
   {
@@ -228,12 +276,13 @@ const pageSchema = new Schema<IPage>(
 
     // home
     aboutFirm: { type: aboutFirmSchema, default: null },
+    eventFeature: { type: eventFeatureSchema, default: null },
     videoShowcase: { type: videoShowcaseSchema, default: null },
     recognitionSection: { type: recognitionSectionSchema, default: null },
-    practiceSection: { type: sectionHeaderSchema, default: null },
-    leadershipSection: { type: sectionHeaderSchema, default: null },
+    practiceSection: { type: homePracticeSectionSchema, default: null },
+    leadershipSection: { type: homeLeadershipSectionSchema, default: null },
     whyChooseUs: { type: whyChooseUsSchema, default: null },
-    insightsSection: { type: sectionHeaderSchema, default: null },
+    insightsSection: { type: homeInsightsSectionSchema, default: null },
 
     // about
     story: { type: storySchema, default: null },

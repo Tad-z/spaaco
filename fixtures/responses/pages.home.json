@@ -4,6 +4,7 @@
     "layout": [
       "hero",
       "aboutFirm",
+      "eventFeature",
       "videoShowcase",
       "recognitionSection",
       "practiceSection",
@@ -70,9 +71,18 @@
         "label": "Explore Our Practice Areas",
         "href": "/practice-areas",
         "kind": "internal"
+      },
+      "slides": [],
+      "carousel": {
+        "autoplay": true,
+        "intervalSeconds": 6,
+        "pauseOnHover": true,
+        "showArrows": true,
+        "showDots": true
       }
     },
     "aboutFirm": {
+      "eyebrow": null,
       "title": "A Firm Built On Integrity, Proven In Outcomes.",
       "paragraphs": [
         "S. P. A. Ajibade & Co was founded in 1967. The Firm is managed by Dr. B. A. M. Ajibade, SAN as the Managing Partner together with six (6) other Partners, Dr. J. C. Onyido, Dr. K. Mayomi, Mrs. B. Gabari, Mr. P. O. Olalere and Dr. M. Ejelonu and Mr. M. Sowunmi. The Firm is focused on the following areas of practice: Dispute Resolution, Intellectual Property & Telecommunications, Corporate Finance & Capital Markets, Real Estate & Succession, Energy & Natural Resources.",
@@ -84,6 +94,7 @@
         "kind": "internal"
       }
     },
+    "eventFeature": null,
     "videoShowcase": {
       "videoUrl": null,
       "poster": {

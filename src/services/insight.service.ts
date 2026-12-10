@@ -12,6 +12,7 @@ import { toSkip } from '../helpers/pagination.helper.js';
 import { CONTENT_LIMITS } from '../config/constants.js';
 import { EXCLUDED_FROM_MAIN_LISTING, INSIGHT_CATEGORIES } from '../constants/enums.js';
 import { pickCategoryCover } from '../helpers/category-cover.helper.js';
+import { inIdOrder } from '../helpers/id-order.helper.js';
 import type { IMedia } from '../interfaces/media.interface.js';
 import type { IInsightDoc } from '../interfaces/populated.interface.js';
 import type { InsightCategory } from '../types/api.js';
@@ -188,11 +189,41 @@ export async function getInsightBySlug(
   return { insight: shown ?? insight, related };
 }
 
+/**
+ * The latest insights, optionally only of some categories: Home's Recent
+ * Publications (ADR-084). Never a pro bono story.
+ */
 export const listLatestInsights = (
   options: PreviewOptions = {},
-  limit: number = CONTENT_LIMITS.homeLatestInsights
+  limit: number = CONTENT_LIMITS.homeLatestInsights,
+  categories: readonly InsightCategory[] = []
 ): Promise<IInsightDoc[]> =>
-  findCards({ ...publishedFilter(options), ...mainListingFilter() }, -1, 0, limit, options);
+  findCards(
+    {
+      ...publishedFilter(options),
+      ...mainListingFilter(),
+      ...(categories.length > 0 ? { $and: [{ categories: { $in: categories } }] } : {}),
+    },
+    -1,
+    0,
+    limit,
+    options
+  );
+
+/** Pinned insights, in the order given; drafts drop out (ADR-084). */
+export async function listInsightsByIds(
+  ids: readonly Types.ObjectId[],
+  options: PreviewOptions = {}
+): Promise<IInsightDoc[]> {
+  const cards = await findCards(
+    { ...publishedFilter(options), ...mainListingFilter(), _id: { $in: ids } },
+    -1,
+    0,
+    ids.length,
+    options
+  );
+  return inIdOrder(cards, ids);
+}
 
 export const listFeaturedInsights = (
   options: PreviewOptions = {},

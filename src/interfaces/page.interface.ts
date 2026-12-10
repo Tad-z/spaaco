@@ -10,7 +10,7 @@ import type {
   ITitledBody,
 } from './common.interface.js';
 import type { InsightCategory, PageKey } from '../types/api.js';
-import type { DIRECTORY_GROUPS } from '../constants/enums.js';
+import type { DIRECTORY_GROUPS, PublicationMode } from '../constants/enums.js';
 
 /**
  * Page documents: one per key, each with its own fixed set of sections.
@@ -28,6 +28,7 @@ export interface IPageLayoutItem {
 }
 
 export interface IHomeAboutFirm {
+  eyebrow?: string | null;
   title: string;
   paragraphs: string[];
   cta?: ILink | null;
@@ -39,12 +40,46 @@ export interface IHomeVideoShowcase {
   caption?: string | null;
 }
 
-/** The Home Recognition band. Its badges are the awards flagged for Home. */
+/**
+ * The Home Recognition band. Its badges are the awards picked here, in order;
+ * absent, the awards flagged for Home (ADR-084).
+ */
 export interface IHomeRecognitionSection {
   eyebrow?: string | null;
   title: string;
   image?: Types.ObjectId | null;
   cta: IPendingLink;
+  badges?: Types.ObjectId[] | null;
+}
+
+/** The Home event card, hidden by itself once `hideAfter` passes (ADR-084). */
+export interface IHomeEventFeature {
+  flyer?: Types.ObjectId | null;
+  label?: string | null;
+  title: string;
+  caption?: string | null;
+  cta?: ILink | null;
+  hideAfter?: Date | null;
+}
+
+/** Home's practice-area tabs, picked and ordered; absent, the flagged areas (ADR-084). */
+export interface IHomePracticeSection extends ISectionHeader {
+  areas?: Types.ObjectId[] | null;
+}
+
+/** Home's Our People row, picked and ordered; absent, the flagged people (ADR-084). */
+export interface IHomeLeadershipSection extends ISectionHeader {
+  people?: Types.ObjectId[] | null;
+}
+
+/** Home's Recent Publications: the latest posts, or pinned ones (ADR-084). */
+export interface IHomeInsightsSection extends ISectionHeader {
+  mode?: PublicationMode | null;
+  count?: number | null;
+  /** Latest mode: only these categories; empty means every listed category. */
+  categories?: InsightCategory[];
+  /** Pick mode: these posts, in order. */
+  pinned?: Types.ObjectId[];
 }
 
 export interface IHomeWhyChooseUs {
@@ -160,12 +195,13 @@ export interface IPage {
 
   // home
   aboutFirm?: IHomeAboutFirm | null;
+  eventFeature?: IHomeEventFeature | null;
   videoShowcase?: IHomeVideoShowcase | null;
   recognitionSection?: IHomeRecognitionSection | null;
-  practiceSection?: ISectionHeader | null;
-  leadershipSection?: ISectionHeader | null;
+  practiceSection?: IHomePracticeSection | null;
+  leadershipSection?: IHomeLeadershipSection | null;
   whyChooseUs?: IHomeWhyChooseUs | null;
-  insightsSection?: ISectionHeader | null;
+  insightsSection?: IHomeInsightsSection | null;
 
   // about
   story?: IAboutStory | null;

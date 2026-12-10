@@ -1,4 +1,5 @@
 import type {
+  ButtonStyle,
   EmploymentType,
   InsightCategory,
   InsightFormat,
@@ -255,3 +256,20 @@ export const REDIRECT_SOURCES = {
     string
   >,
 } as const;
+
+/** How a Home hero button is drawn (ADR-084). */
+export const BUTTON_STYLES = {
+  values: ['solid', 'outline'] as const satisfies readonly ButtonStyle[],
+  labels: { solid: 'Solid', outline: 'Outline' } satisfies Record<ButtonStyle, string>,
+} as const;
+
+/**
+ * Where Home's Recent Publications come from (ADR-084): the latest posts, or
+ * the ones the editor pinned. Admin-only, so it is not a contract enum.
+ */
+export const PUBLICATION_MODES = {
+  values: ['latest', 'pick'],
+  labels: { latest: 'Latest', pick: 'Pick them' },
+} as const satisfies { values: readonly string[]; labels: Record<string, string> };
+
+export type PublicationMode = (typeof PUBLICATION_MODES.values)[number];

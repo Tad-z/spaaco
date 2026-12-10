@@ -5392,6 +5392,8 @@ export interface components {
          *     served here (see "Image ownership" in docs/DATA_MODEL.md and ADR-012).
          */
         HomeAboutFirm: {
+            /** @description The small label above the headline (ADR-084). Null when not set. */
+            eyebrow: string | null;
             title: string;
             paragraphs: string[];
             cta: components["schemas"]["NullableLink"];
@@ -5408,7 +5410,10 @@ export interface components {
             image: components["schemas"]["NullableImage"];
             /** @description "View Our Recognitions". Its destination is not decided yet. */
             cta: components["schemas"]["PendingLink"];
-            /** @description The awards flagged for Home, in order. */
+            /**
+             * @description The badges the Home editor picked, in its order; until it picks any, the awards
+             *     flagged for Home, in order (ADR-084).
+             */
             badges: components["schemas"]["Award"][];
         };
         HomeWhyChooseUs: {
@@ -5418,6 +5423,67 @@ export interface components {
             points: components["schemas"]["IconItem"][];
             image: components["schemas"]["NullableImage"];
         };
+        /**
+         * @description How a hero button is drawn (ADR-084).
+         * @enum {string}
+         */
+        ButtonStyle: "solid" | "outline";
+        /** @description A hero slide's button. A link with a style. */
+        HeroButton: {
+            label: string;
+            href: string;
+            kind: components["schemas"]["LinkKind"];
+            style: components["schemas"]["ButtonStyle"];
+        };
+        /**
+         * @description One Home hero slide with its own copy and buttons (ADR-084). Only slides that are
+         *     shown now are served: hidden slides, and slides outside their show-from and
+         *     hide-after dates, are left out. The image's `alt` is the slide's alt text when the
+         *     editor wrote one.
+         */
+        HeroSlide: {
+            image: components["schemas"]["NullableImage"];
+            headline: string;
+            paragraph: string | null;
+            primaryButton: components["schemas"]["HeroButton"] | null;
+            secondaryButton: components["schemas"]["HeroButton"] | null;
+        };
+        /**
+         * @description How the Home hero carousel plays (ADR-084). Visitors who prefer reduced motion get a
+         *     still first slide whatever `autoplay` says; that is the frontend's to apply.
+         */
+        HeroCarousel: {
+            autoplay: boolean;
+            intervalSeconds: number;
+            pauseOnHover: boolean;
+            showArrows: boolean;
+            showDots: boolean;
+        };
+        /**
+         * @description The Home hero. `title`, `subtitle`, `images` and the two CTAs are the original
+         *     shared-copy carousel and are still served; `slides` carry each slide's own copy and
+         *     buttons (ADR-084). Empty `slides` means the firm has not moved to per-slide copy yet.
+         */
+        HomeHero: {
+            title: string;
+            subtitle: string | null;
+            images: components["schemas"]["Image"][];
+            primaryCta: components["schemas"]["NullableLink"];
+            secondaryCta: components["schemas"]["NullableLink"];
+            slides: components["schemas"]["HeroSlide"][];
+            carousel: components["schemas"]["HeroCarousel"];
+        };
+        /**
+         * @description The Home event card (ADR-084): a flyer, a small label, a title, a caption and one
+         *     button. Served as null when none is set or once its hide-after date has passed.
+         */
+        HomeEventFeature: {
+            flyer: components["schemas"]["NullableImage"];
+            label: string | null;
+            title: string;
+            caption: string | null;
+            cta: components["schemas"]["NullableLink"];
+        };
         HomePage: {
             layout: components["schemas"]["PageLayout"];
             /**
@@ -5425,21 +5491,31 @@ export interface components {
              * @enum {string}
              */
             key: "home";
-            hero: components["schemas"]["Hero"];
+            hero: components["schemas"]["HomeHero"];
             aboutFirm: components["schemas"]["HomeAboutFirm"];
+            eventFeature: components["schemas"]["HomeEventFeature"] | null;
             videoShowcase: components["schemas"]["HomeVideoShowcase"];
             recognitionSection: components["schemas"]["HomeRecognitionSection"];
             practiceSection: components["schemas"]["SectionHeader"];
             /**
-             * @description Practice areas flagged for the Home tab bar, in tab order. On these cards `summary`
-             *     carries the area's Home text (`homeSummary`), which differs from the grid card's.
+             * @description The practice-area tabs the Home editor picked, in tab order; until it picks any, the
+             *     areas flagged for the Home tab bar (ADR-084). On these cards `summary` carries the
+             *     area's Home text (`homeSummary`), which differs from the grid card's.
              */
             practiceAreas: components["schemas"]["PracticeAreaCard"][];
             leadershipSection: components["schemas"]["SectionHeader"];
-            /** @description Each summary carries its card-back data (`cardBio`, practice-area chips). */
+            /**
+             * @description The people the Home editor picked, in its order; until it picks any, those flagged
+             *     for the leadership row (ADR-084). Each summary carries its card-back data
+             *     (`cardBio`, practice-area chips).
+             */
             leadership: components["schemas"]["PersonSummary"][];
             whyChooseUs: components["schemas"]["HomeWhyChooseUs"];
             insightsSection: components["schemas"]["SectionHeader"];
+            /**
+             * @description Recent Publications (ADR-084): the latest posts, optionally of chosen categories
+             *     and as many as the editor set, or the posts the editor pinned, in order.
+             */
             latestInsights: components["schemas"]["InsightCard"][];
             seo: components["schemas"]["Seo"];
         };
@@ -7158,6 +7234,17 @@ export interface components {
          * @description The stored page document: every reference is an id (image lists are id
          *     arrays), and only the sections that page key uses are present.
          *     `_expanded` previews the referenced media and people.
+         *
+         *     Home's editor fields (ADR-084), all optional: `hero.slides` (up to 8, each
+         *     `{ image, alt, headline, paragraph, primaryButton, secondaryButton, hidden,
+         *     showFrom, hideAfter }`, a button being a link plus `style` solid|outline),
+         *     `hero.carousel` (`{ autoplay, intervalSeconds, pauseOnHover, showArrows,
+         *     showDots }`), `aboutFirm.eyebrow`, `eventFeature` (`{ flyer, label, title,
+         *     caption, cta, hideAfter }`), and the picked lists, ids in order:
+         *     `recognitionSection.badges` (awards), `practiceSection.areas` (up to 6),
+         *     `leadershipSection.people` (up to 4) and, for Recent Publications,
+         *     `insightsSection.mode` (latest|pick), `count` (1-6), `categories` and
+         *     `pinned`. A list left null or out keeps the old flag-based behaviour.
          */
         PageAdmin: {
             draftState: components["schemas"]["DraftState"];

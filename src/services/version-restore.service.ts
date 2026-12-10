@@ -12,6 +12,8 @@ import {
   replaceSingleton,
 } from './singleton.service.js';
 import type { ActorContext, SingletonConfig, SingletonDoc } from './singleton.service.js';
+import { resolveLayout } from '../helpers/page-layout.helper.js';
+import type { PageKey } from '../types/api.js';
 
 /**
  * Restoring a version (ADR-076).
@@ -40,6 +42,10 @@ export async function restoreSingletonVersion(
   // A legal page's status applies at once (ADR-057), so a draft restore keeps
   // the status it has now rather than publishing or withdrawing the page.
   if (!publish && 'status' in current) body.status = current.status;
+  // A page version saved before a section was added lacks it in its layout.
+  if (config.entity === 'page' && Array.isArray(body.layout)) {
+    body.layout = resolveLayout(config.draft.key as PageKey, body.layout);
+  }
 
   await replaceSingleton(config, current.revision, body, context);
 

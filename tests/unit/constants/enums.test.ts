@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BUTTON_STYLES,
   EMPLOYMENT_TYPES,
   INSIGHT_CATEGORIES,
   INSIGHT_FORMATS,
@@ -45,6 +46,7 @@ const cases = [
   { name: 'MediaKind', constant: MEDIA_KINDS },
   { name: 'NotificationType', constant: NOTIFICATION_TYPES },
   { name: 'RedirectSource', constant: REDIRECT_SOURCES },
+  { name: 'ButtonStyle', constant: BUTTON_STYLES },
   { name: 'BuiltInRole', constant: BUILT_IN_ROLES },
   { name: 'Permission', constant: PERMISSIONS },
 ] as const;

@@ -13,6 +13,7 @@ export const PAGE_SECTIONS: Readonly<Record<PageKey, readonly string[]>> = {
   home: [
     'hero',
     'aboutFirm',
+    'eventFeature',
     'videoShowcase',
     'recognitionSection',
     'practiceSection',

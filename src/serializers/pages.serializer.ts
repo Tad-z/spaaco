@@ -35,6 +35,7 @@ import {
   toStat,
 } from './page.serializer.js';
 import { visibleSections } from '../helpers/page-layout.helper.js';
+import { toEventFeature, toHomeHero } from './home.serializer.js';
 
 /**
  * One composer per page key.
@@ -69,8 +70,9 @@ function composeHome({
   leadership,
   insights,
   awards,
+  now,
 }: IPageSources): Composed<HomePage> {
-  const hero = required(toHero(page.hero), 'home', 'hero');
+  const hero = required(page.hero ? toHomeHero(page.hero, now) : null, 'home', 'hero');
   const aboutFirm = required(page.aboutFirm, 'home', 'aboutFirm');
   const whyChooseUs = required(page.whyChooseUs, 'home', 'whyChooseUs');
   const recognition = required(page.recognitionSection, 'home', 'recognitionSection');
@@ -79,10 +81,12 @@ function composeHome({
     key: 'home',
     hero,
     aboutFirm: {
+      eyebrow: aboutFirm.eyebrow ?? null,
       title: aboutFirm.title,
       paragraphs: aboutFirm.paragraphs,
       cta: toLink(aboutFirm.cta),
     },
+    eventFeature: toEventFeature(page.eventFeature, now),
     videoShowcase: {
       videoUrl: page.videoShowcase?.videoUrl ?? null,
       poster: toNullableImage(page.videoShowcase?.poster),

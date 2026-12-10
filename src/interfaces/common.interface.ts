@@ -1,6 +1,6 @@
 import type { Types } from 'mongoose';
 import type { ContentStatus, StatSource } from '../constants/enums.js';
-import type { LegacySource, LinkKind } from '../types/api.js';
+import type { ButtonStyle, LegacySource, LinkKind } from '../types/api.js';
 
 /**
  * Shapes shared by several collections.
@@ -40,6 +40,40 @@ export interface IHero {
   images: Types.ObjectId[];
   primaryCta?: ILink | null;
   secondaryCta?: ILink | null;
+  /** Home only: slides with their own copy and buttons (ADR-084). */
+  slides?: IHeroSlide[];
+  /** Home only: how the carousel plays (ADR-084). */
+  carousel?: IHeroCarousel | null;
+}
+
+/** A hero slide's button: a link with a style (ADR-084). */
+export interface IHeroButton extends ILink {
+  style: ButtonStyle;
+}
+
+/**
+ * A Home hero slide (ADR-084). A hidden slide, or one outside its dates, stays
+ * stored and editable but is not served.
+ */
+export interface IHeroSlide {
+  image?: Types.ObjectId | null;
+  /** Overrides the image's own alt text for this slide. */
+  alt?: string | null;
+  headline: string;
+  paragraph?: string | null;
+  primaryButton?: IHeroButton | null;
+  secondaryButton?: IHeroButton | null;
+  hidden: boolean;
+  showFrom?: Date | null;
+  hideAfter?: Date | null;
+}
+
+export interface IHeroCarousel {
+  autoplay: boolean;
+  intervalSeconds: number;
+  pauseOnHover: boolean;
+  showArrows: boolean;
+  showDots: boolean;
 }
 
 /** The eyebrow/title/CTA trio that opens most sections. */

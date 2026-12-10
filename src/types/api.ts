@@ -250,3 +250,11 @@ export type ApplicationAdmin = Schemas['ApplicationAdmin'];
 export type ApplicationCv = Schemas['ApplicationCv'];
 export type SignedFileUrl = Schemas['SignedFileUrl'];
 export type JobRef = Schemas['JobRef'];
+
+// --- Home editor (ADR-084) ---
+export type ButtonStyle = Schemas['ButtonStyle'];
+export type HeroButton = Schemas['HeroButton'];
+export type HeroSlide = Schemas['HeroSlide'];
+export type HeroCarousel = Schemas['HeroCarousel'];
+export type HomeHero = Schemas['HomeHero'];
+export type HomeEventFeature = Schemas['HomeEventFeature'];

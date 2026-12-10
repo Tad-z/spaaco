@@ -1,7 +1,10 @@
 import { Schema } from 'mongoose';
-import { LEGACY_SOURCES, LINK_KINDS, STAT_SOURCES } from '../../constants/enums.js';
+import { BUTTON_STYLES, LEGACY_SOURCES, LINK_KINDS, STAT_SOURCES } from '../../constants/enums.js';
 import type {
   IHero,
+  IHeroButton,
+  IHeroCarousel,
+  IHeroSlide,
   IIconItem,
   ILegacyImport,
   ILink,
@@ -60,6 +63,43 @@ export const seoBasicSchema = new Schema<ISeoBasic>(
   subSchema
 );
 
+const heroButtonSchema = new Schema<IHeroButton>(
+  {
+    label: { type: String, required: true, trim: true, maxlength: 120 },
+    href: { type: String, required: true, trim: true, maxlength: 2048 },
+    kind: { type: String, required: true, enum: LINK_KINDS.values },
+    style: { type: String, required: true, enum: BUTTON_STYLES.values },
+  },
+  subSchema
+);
+
+/** A Home hero slide with its own copy (ADR-084). */
+const heroSlideSchema = new Schema<IHeroSlide>(
+  {
+    image: { type: Schema.Types.ObjectId, ref: 'Media', default: null },
+    alt: { type: String, default: null, trim: true, maxlength: 300 },
+    headline: { type: String, required: true, trim: true, maxlength: 200 },
+    paragraph: { type: String, default: null, trim: true, maxlength: 600 },
+    primaryButton: { type: heroButtonSchema, default: null },
+    secondaryButton: { type: heroButtonSchema, default: null },
+    hidden: { type: Boolean, default: false },
+    showFrom: { type: Date, default: null },
+    hideAfter: { type: Date, default: null },
+  },
+  subSchema
+);
+
+const heroCarouselSchema = new Schema<IHeroCarousel>(
+  {
+    autoplay: { type: Boolean, required: true },
+    intervalSeconds: { type: Number, required: true, min: 3, max: 30 },
+    pauseOnHover: { type: Boolean, required: true },
+    showArrows: { type: Boolean, required: true },
+    showDots: { type: Boolean, required: true },
+  },
+  subSchema
+);
+
 export const heroSchema = new Schema<IHero>(
   {
     title: { type: String, required: true, trim: true, maxlength: 200 },
@@ -67,6 +107,9 @@ export const heroSchema = new Schema<IHero>(
     images: [{ type: Schema.Types.ObjectId, ref: 'Media' }],
     primaryCta: { type: linkSchema, default: null },
     secondaryCta: { type: linkSchema, default: null },
+    // Home only, absent elsewhere (ADR-084).
+    slides: { type: [heroSlideSchema], default: undefined },
+    carousel: { type: heroCarouselSchema, default: undefined },
   },
   subSchema
 );

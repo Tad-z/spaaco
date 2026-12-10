@@ -11,12 +11,14 @@ import {
   listFeaturedOnHome,
   listPracticeAreaLinks,
   listPracticeAreas,
+  listPracticeAreasByIds,
 } from '../practice-area.service.js';
-import { listLeadership } from '../person.service.js';
-import { listFeaturedInsights, listLatestInsights } from '../insight.service.js';
+import { listLeadership, listPeopleByIds } from '../person.service.js';
+import { listFeaturedInsights, listInsightsByIds, listLatestInsights } from '../insight.service.js';
 import { listOffices } from '../office.service.js';
 import { listJobs } from '../job.service.js';
-import { listDirectories, listFeaturedAwards } from '../recognition.service.js';
+import { listAwardsByIds, listDirectories, listFeaturedAwards } from '../recognition.service.js';
+import { CONTENT_LIMITS } from '../../config/constants.js';
 import type {
   IAwardDoc,
   IInsightDoc,
@@ -41,6 +43,8 @@ import type {
 /** Every media reference a page document can hold, single or array. */
 const POPULATE_PATHS = [
   'hero.images',
+  'hero.slides.image',
+  'eventFeature.flyer',
   'seo.ogImage',
   'videoShowcase.poster',
   'recognitionSection.image',
@@ -54,6 +58,35 @@ const POPULATE_PATHS = [
 ] as const;
 
 const none = <T>(): Promise<T[]> => Promise.resolve([]);
+
+/**
+ * Home's picked lists (ADR-084). Each falls back to the old flag-based list
+ * until the editor picks, so a Home page saved before ADR-084 reads the same.
+ */
+const homeAreas = (page: IPageDoc, options: PreviewOptions): Promise<IPracticeAreaWithImage[]> => {
+  const ids = page.practiceSection?.areas;
+  return ids ? listPracticeAreasByIds(ids, options) : listFeaturedOnHome(options);
+};
+
+const homePeople = (page: IPageDoc, options: PreviewOptions): Promise<IPersonWithPhoto[]> => {
+  const ids = page.leadershipSection?.people;
+  return ids ? listPeopleByIds(ids, options) : listLeadership(options);
+};
+
+const homeBadges = (page: IPageDoc, options: PreviewOptions): Promise<IAwardDoc[]> => {
+  const ids = page.recognitionSection?.badges;
+  return ids ? listAwardsByIds(ids, options) : listFeaturedAwards(options);
+};
+
+const homePublications = (page: IPageDoc, options: PreviewOptions): Promise<IInsightDoc[]> => {
+  const section = page.insightsSection;
+  if (section?.mode === 'pick') return listInsightsByIds(section.pinned ?? [], options);
+  return listLatestInsights(
+    options,
+    section?.count ?? CONTENT_LIMITS.homeLatestInsights,
+    section?.categories ?? []
+  );
+};
 
 /**
  * Load only what the key renders.
@@ -81,20 +114,20 @@ async function loadFor(
     practiceAreaCount,
   ] = await Promise.all([
     key === 'home'
-      ? listFeaturedOnHome(options)
+      ? homeAreas(page, options)
       : key === 'practice-areas'
         ? listPracticeAreas(options)
         : none<IPracticeAreaWithImage>(),
     key === 'people' || key === 'insights'
       ? listPracticeAreaLinks(options)
       : none<IPracticeAreaRefDoc>(),
-    key === 'home' ? listLeadership(options) : none<IPersonWithPhoto>(),
+    key === 'home' ? homePeople(page, options) : none<IPersonWithPhoto>(),
     key === 'home'
-      ? listLatestInsights(options)
+      ? homePublications(page, options)
       : key === 'insights'
         ? listFeaturedInsights(options)
         : none<IInsightDoc>(),
-    key === 'home' ? listFeaturedAwards(options) : none<IAwardDoc>(),
+    key === 'home' ? homeBadges(page, options) : none<IAwardDoc>(),
     key === 'about' ? listDirectories(options) : none<IRecognitionDirectoryListDoc>(),
     key === 'offices' ? listOffices(options) : none<IOfficeDoc>(),
     key === 'careers' ? listJobs(options) : none<IJobDoc>(),
@@ -113,6 +146,7 @@ async function loadFor(
     offices,
     jobs,
     counts: { officeCount, practiceAreaCount },
+    now: new Date(),
   };
 }
 

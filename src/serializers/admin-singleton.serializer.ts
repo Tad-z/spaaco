@@ -4,6 +4,7 @@ import type { Expanded, PageAdmin, SettingsAdmin } from '../types/api.js';
 import { MEDIA_REFS } from '../constants/media-refs.js';
 import { toPlainJson } from '../helpers/plain.helper.js';
 import { resolveLayout } from '../helpers/page-layout.helper.js';
+import { valuesAt } from '../helpers/path.helper.js';
 import { PAGE_KEYS } from '../constants/enums.js';
 import { toSettingsNotifications } from './notification.serializer.js';
 
@@ -24,18 +25,6 @@ export type StoredSingleton = Record<string, unknown>;
  */
 const plain = toPlainJson;
 
-/** Follow a dotted path, tolerating a missing or null section. */
-function atPath(doc: StoredSingleton, path: string): unknown {
-  let current: unknown = doc;
-
-  for (const segment of path.split('.')) {
-    if (typeof current !== 'object' || current === null) return undefined;
-    current = (current as Record<string, unknown>)[segment];
-  }
-
-  return current;
-}
-
 const asId = (value: unknown): string | undefined => {
   if (value instanceof Types.ObjectId) return value.toHexString();
   return typeof value === 'string' && value !== '' ? value : undefined;
@@ -45,11 +34,12 @@ const asId = (value: unknown): string | undefined => {
 const PAGE_MEDIA_PATHS = MEDIA_REFS.filter((ref) => ref.model === 'Page').map((ref) => ref.path);
 
 /**
- * The only person reference on a page: the attributed quote in the About
- * story. Unlike media there is no registry for people, because nothing is
- * computed from it — a miss here costs a missing preview, not a wrong delete.
+ * The person references on a page: the attributed quote in the About story,
+ * and the people picked for Home (ADR-084). Unlike media there is no registry
+ * for people, because nothing is computed from it — a miss here costs a
+ * missing preview, not a wrong delete.
  */
-const PAGE_PERSON_PATHS = ['story.quotePerson'];
+const PAGE_PERSON_PATHS = ['story.quotePerson', 'leadershipSection.people'];
 
 export interface ExpandTargets {
   readonly mediaIds: string[];
@@ -60,18 +50,20 @@ export function collectPageExpandTargets(doc: StoredSingleton): ExpandTargets {
   const mediaIds = new Set<string>();
   const personIds = new Set<string>();
 
+  // A path may hold one id, a carousel's array of them, or reach into a list
+  // of sub-documents (`hero.slides.image`).
   for (const path of PAGE_MEDIA_PATHS) {
-    // A carousel holds an array of ids; every other field holds one.
-    const value = atPath(doc, path);
-    for (const item of Array.isArray(value) ? value : [value]) {
+    for (const item of valuesAt(doc, path)) {
       const id = asId(item);
       if (id !== undefined) mediaIds.add(id);
     }
   }
 
   for (const path of PAGE_PERSON_PATHS) {
-    const id = asId(atPath(doc, path));
-    if (id !== undefined) personIds.add(id);
+    for (const item of valuesAt(doc, path)) {
+      const id = asId(item);
+      if (id !== undefined) personIds.add(id);
+    }
   }
 
   return { mediaIds: [...mediaIds], personIds: [...personIds] };

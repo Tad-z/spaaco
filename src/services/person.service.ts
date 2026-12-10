@@ -1,4 +1,5 @@
-import type { PipelineStage } from 'mongoose';
+import type { PipelineStage, Types } from 'mongoose';
+import { inIdOrder } from '../helpers/id-order.helper.js';
 import { Person } from '../models/index.js';
 import { findPracticeAreaId } from './practice-area-lookup.service.js';
 import { NotFoundError } from '../core/errors.js';
@@ -136,6 +137,17 @@ export async function getPersonBySlug(
   const insights = await listInsightsByAuthor(person._id, options);
 
   return { person, insights };
+}
+
+/** Picked people (Home's Our People row), in the order given (ADR-084). */
+export async function listPeopleByIds(
+  ids: readonly Types.ObjectId[],
+  options: PreviewOptions = {}
+): Promise<PersonWithPhoto[]> {
+  const people = await Person.find({ ...publishedFilter(options), _id: { $in: ids } })
+    .populate(personCardFields(options))
+    .lean<PersonWithPhoto[]>();
+  return inIdOrder(people, ids);
 }
 
 /** People flagged for the Home leadership row, with their card backs. */

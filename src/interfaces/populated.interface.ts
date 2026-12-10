@@ -9,6 +9,7 @@ import type { IIndustry } from './industry.interface.js';
 import type { IRecognitionDirectory } from './recognition-directory.interface.js';
 import type { IAward } from './award.interface.js';
 import type { IPage } from './page.interface.js';
+import type { IHeroSlide } from './common.interface.js';
 
 /**
  * Documents as they look once their references are populated.
@@ -118,6 +119,7 @@ type WithImages<T> = Omit<T, 'images'> & { images?: IMedia[] };
 export interface IPageDoc extends Omit<
   IPage,
   | 'hero'
+  | 'eventFeature'
   | 'seo'
   | 'videoShowcase'
   | 'recognitionSection'
@@ -130,7 +132,13 @@ export interface IPageDoc extends Omit<
   | 'images'
 > {
   _id: Types.ObjectId;
-  hero?: WithImages<NonNullable<IPage['hero']>> | null;
+  hero?:
+    | (Omit<WithImages<NonNullable<IPage['hero']>>, 'slides'> & {
+        slides?: (Omit<IHeroSlide, 'image'> & { image?: IMedia | null })[];
+      })
+    | null;
+  eventFeature?:
+    (Omit<NonNullable<IPage['eventFeature']>, 'flyer'> & { flyer?: IMedia | null }) | null;
   seo: Omit<IPage['seo'], 'ogImage'> & { ogImage?: IMedia | null };
   videoShowcase?:
     (Omit<NonNullable<IPage['videoShowcase']>, 'poster'> & { poster?: IMedia | null }) | null;
@@ -174,4 +182,6 @@ export interface IPageSources {
   offices: IOfficeDoc[];
   jobs: IJobDoc[];
   counts: { officeCount: number; practiceAreaCount: number };
+  /** When the page is composed: what dated content (slides, the event card) is shown against. */
+  now: Date;
 }

@@ -1,4 +1,6 @@
+import type { Types } from 'mongoose';
 import { PracticeArea } from '../models/index.js';
+import { inIdOrder } from '../helpers/id-order.helper.js';
 import { NotFoundError } from '../core/errors.js';
 import { listInsightsByPracticeArea } from './insight.service.js';
 import {
@@ -31,6 +33,17 @@ export async function listFeaturedOnHome(
     .populate('image')
     .sort({ homeOrder: 1, order: 1 })
     .lean<IPracticeAreaWithImage[]>();
+}
+
+/** Picked areas (Home's tabs), in the order given; drafts drop out (ADR-084). */
+export async function listPracticeAreasByIds(
+  ids: readonly Types.ObjectId[],
+  options: PreviewOptions = {}
+): Promise<IPracticeAreaWithImage[]> {
+  const areas = await PracticeArea.find({ ...publishedFilter(options), _id: { $in: ids } })
+    .populate('image')
+    .lean<IPracticeAreaWithImage[]>();
+  return inIdOrder(areas, ids);
 }
 
 /**
