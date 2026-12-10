@@ -23,6 +23,15 @@ The one place to start for phases A0–A7 (ROADMAP "Admin dashboard", ADR-074). 
 - Practice-area key contacts (ADR-086): removing an area from a profile removes them as a key contact, but adding an area does not make them one. Want the reverse too?
 - Careers "Apply by: Link to a form" (ADR-088) is an external form link (`applyUrl`). Or should it mean the site's own application form?
 
+## Rule: follow the design strictly (user, 2026-12-10)
+
+Build exactly what the screens show: add nothing, drop nothing, no over-engineering. If a screen item is heavy for its value, tell the user (they ask the designer) instead of skipping it. A design audit on 2026-12-10 found extras and gaps; the `design-fixes` lane removes the extras and adds the gaps.
+
+**Waiting on the designer** (leave as built until the user reports back):
+
+- Heavy: nightly external link checking (D3–D4); review comments anchored to quoted text (I2–I4); duplicate-post warning (I14); nine post types and reading PDFs (I1, I6, I13); leaver byline rewriting and guest-author post moves (O6, O9); key contacts synced both ways (P3); legal self-renumbering cross-references, separate legal approval and version PDF download (L2, L1, L4); sign-in location (U2); Post to LinkedIn (I12).
+- Contradictions: two-step required (Sign in → TwoStep, as built) or optional (U4 "Off / Turn on"; an unmerged `optional-2fa` branch has it); Home badges by hand (H6, as built) or newest first (A9); T2's "old links show a 404" banner vs automatic redirects (P6); "Show backup codes" can only be "New backup codes" (hashed); the SMS tick box (T1-3; SMS deferred); the announcement bar's own dates vs its Schedule button (K10).
+
 ## The design
 
 Two claude.ai design artifacts: part 1 (pages and content) and part 2 (inbox, shared blocks, users, settings). The links are in ROADMAP. Their screens are copied locally (gitignored):
