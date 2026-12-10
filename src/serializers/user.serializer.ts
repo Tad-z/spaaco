@@ -43,20 +43,15 @@ export const toLoginChallenge = (challenge: LoginChallenge): LoginChallenge => (
   step: challenge.step,
   challengeToken: challenge.challengeToken,
   expiresIn: challenge.expiresIn,
-  setup: challenge.setup
-    ? { secret: challenge.setup.secret, otpauthUrl: challenge.setup.otpauthUrl }
-    : null,
 });
 
 export const toLoginVerifyResult = (result: {
   user: UserWithPermissions;
   tokens: { accessToken: string; expiresIn: number };
-  backupCodes: string[] | null;
 }): LoginVerifyResult => ({
   accessToken: result.tokens.accessToken,
   expiresIn: result.tokens.expiresIn,
   user: toAdminUser(result.user),
-  backupCodes: result.backupCodes,
 });
 
 export const toAccountLink = (link: {

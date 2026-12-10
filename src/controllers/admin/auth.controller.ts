@@ -105,13 +105,11 @@ export async function loginVerifyHandler(req: Request, res: Response): Promise<v
   const result = await verifyLogin(readBody(req, loginVerifyBody));
 
   setRefreshCookie(res, result.tokens);
-  if (result.deviceToken !== null) {
-    res.cookie(
-      AUTH.deviceCookieName,
-      result.deviceToken,
-      cookieOptions(new Date(Date.now() + AUTH.trustedDeviceDays * 86_400_000))
-    );
-  }
+  res.cookie(
+    AUTH.deviceCookieName,
+    result.deviceToken,
+    cookieOptions(new Date(Date.now() + AUTH.trustedDeviceDays * 86_400_000))
+  );
   res.json({ data: toLoginVerifyResult(result) });
 }
 

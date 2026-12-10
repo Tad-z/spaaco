@@ -32,10 +32,9 @@ export interface TwoFactorSetup {
 }
 
 export interface LoginChallenge {
-  readonly step: 'two_factor' | 'two_factor_setup';
+  readonly step: 'two_factor';
   readonly challengeToken: string;
   readonly expiresIn: number;
-  readonly setup: TwoFactorSetup | null;
 }
 
 const encrypt = (secret: string): string => encryptSecret(secret, config.ENCRYPTION_KEY);
@@ -71,24 +70,7 @@ export async function createChallenge(user: IUser, keepSignedIn: boolean): Promi
     keepSignedIn,
   });
 
-  if (user.twoFactorEnabled === true) {
-    return {
-      step: 'two_factor',
-      challengeToken: token,
-      expiresIn: AUTH.challengeTtlSeconds,
-      setup: null,
-    };
-  }
-
-  // Not enrolled yet: a fresh pending secret each time, confirmed by the code step.
-  const secret = generateTotpSecret();
-  await User.updateOne({ _id: user._id }, { totpPendingSecret: encrypt(secret) });
-  return {
-    step: 'two_factor_setup',
-    challengeToken: token,
-    expiresIn: AUTH.challengeTtlSeconds,
-    setup: setupFor(user, secret),
-  };
+  return { step: 'two_factor', challengeToken: token, expiresIn: AUTH.challengeTtlSeconds };
 }
 
 export interface ChallengeAnswer {
@@ -100,8 +82,6 @@ export interface ChallengeAnswer {
 export interface VerifiedChallenge {
   readonly userId: Types.ObjectId;
   readonly keepSignedIn: boolean;
-  /** Set after first-time setup only. */
-  readonly backupCodes: string[] | null;
 }
 
 const wrongCode = (): UnauthenticatedError => new UnauthenticatedError('That code did not work');
@@ -146,15 +126,16 @@ export async function verifyChallenge(answer: ChallengeAnswer): Promise<Verified
   if (!challenge) throw new UnauthenticatedError('This sign-in has expired. Start again.');
 
   const user = await User.findById(challenge.user)
-    .select('+totpSecret +totpPendingSecret isActive twoFactorEnabled')
+    .select('+totpSecret isActive twoFactorEnabled')
     .lean<IUser | null>();
-  if (!user?.isActive) throw new UnauthenticatedError('This sign-in has expired. Start again.');
+  if (!user?.isActive || user.twoFactorEnabled !== true) {
+    throw new UnauthenticatedError('This sign-in has expired. Start again.');
+  }
 
-  const setup = user.twoFactorEnabled !== true;
   let ok = false;
   if (answer.code !== undefined) {
-    ok = await acceptCode(user._id, setup ? user.totpPendingSecret : user.totpSecret, answer.code);
-  } else if (answer.backupCode !== undefined && !setup) {
+    ok = await acceptCode(user._id, user.totpSecret, answer.code);
+  } else if (answer.backupCode !== undefined) {
     ok = await acceptBackupCode(user._id, answer.backupCode);
     if (ok)
       await record({
@@ -186,26 +167,7 @@ export async function verifyChallenge(answer: ChallengeAnswer): Promise<Verified
   if (claimed.modifiedCount !== 1)
     throw new UnauthenticatedError('This sign-in has expired. Start again.');
 
-  let backupCodes: string[] | null = null;
-  if (setup) {
-    await User.updateOne(
-      { _id: user._id },
-      {
-        twoFactorEnabled: true,
-        totpSecret: user.totpPendingSecret ?? null,
-        totpPendingSecret: null,
-      }
-    );
-    backupCodes = await issueBackupCodes(user._id);
-    await record({
-      actor: user._id,
-      action: 'auth.two_factor.enable',
-      entity: 'User',
-      entityId: user._id,
-    });
-  }
-
-  return { userId: user._id, keepSignedIn: challenge.keepSignedIn, backupCodes };
+  return { userId: user._id, keepSignedIn: challenge.keepSignedIn };
 }
 
 // --- trusted devices ---

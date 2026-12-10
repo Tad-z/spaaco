@@ -42,7 +42,6 @@ export const loginVerifyBody = z
       .regex(/^\d{6}$/, 'must be 6 digits')
       .optional(),
     backupCode: z.string().trim().min(8).max(20).optional(),
-    trustDevice: z.boolean().optional(),
   })
   .strict()
   .refine(exactlyOne('code', 'backupCode'), {

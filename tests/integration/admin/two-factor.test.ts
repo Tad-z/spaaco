@@ -11,7 +11,7 @@ import {
   TEST_PASSWORD,
   TEST_TOTP_SECRET,
 } from '../../support/auth.js';
-import { AccountToken, AuditLog, User } from '../../../src/models/index.js';
+import { AccountToken } from '../../../src/models/index.js';
 import { AUTH } from '../../../src/config/constants.js';
 import { totpCode, totpStep } from '../../../src/helpers/totp.helper.js';
 
@@ -39,35 +39,19 @@ const cookie = (res: request.Response, name: string): string => {
   return all.find((value) => value.startsWith(`${name}=`)) ?? '';
 };
 
-describe('first sign-in sets up two-step verification', () => {
-  it('enrols with a code from the new secret and returns ten backup codes', async () => {
+describe("two-step verification is each person's choice (ADR-095)", () => {
+  it('signs in with the password alone while it is off', async () => {
     await createTestUser({ username: 'fresh', twoFactor: false });
 
-    const first = await passwordStep('fresh');
-    expect(first.body.data.step).toBe('two_factor_setup');
-    expectToMatchContract(first, 'post', '/api/v1/admin/auth/login');
-
-    const secret: string = first.body.data.setup.secret;
-    const res = await verify({
-      challengeToken: first.body.data.challengeToken,
-      code: totpCode(secret, totpStep(Date.now())),
-    });
+    const res = await passwordStep('fresh');
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expectToMatchContract(res, 'post', '/api/v1/admin/auth/login/verify');
-    expect(res.body.data.backupCodes).toHaveLength(10);
-    expect(res.body.data.user.twoFactorEnabled).toBe(true);
-
-    const stored = await User.findOne({ username: 'fresh' })
-      .select('+backupCodes +totpSecret')
-      .lean();
-    // Stored hashed and encrypted, never as issued.
-    expect(JSON.stringify(stored)).not.toContain(res.body.data.backupCodes[0]);
-    expect(stored?.totpSecret).not.toContain(secret);
-    expect(await AuditLog.countDocuments({ action: 'auth.two_factor.enable' })).toBe(1);
+    expectToMatchContract(res, 'post', '/api/v1/admin/auth/login');
+    expect(res.body.data.accessToken).toBeTruthy();
+    expect(res.body.data.user.twoFactorEnabled).toBe(false);
   });
 
-  it('refuses an access token for an account that never enrolled', async () => {
+  it('accepts an access token for an account without it', async () => {
     const { user } = await createTestUser({ twoFactor: false });
     const token = signAccessToken({ sub: user._id.toString() });
 
@@ -75,7 +59,7 @@ describe('first sign-in sets up two-step verification', () => {
       .get('/api/v1/admin/auth/me')
       .set('Authorization', `Bearer ${token}`);
 
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(200);
   });
 });
 
@@ -165,9 +149,9 @@ describe('POST /api/v1/admin/auth/login/verify', () => {
 });
 
 describe('trusted devices and keeping signed in', () => {
-  it('skips the code on a trusted device until the password changes', async () => {
+  it('remembers the device after a code, until the password changes', async () => {
     await createTestUser({ username: 'laptop' });
-    const trusted = await signIn(app, { username: 'laptop', trustDevice: true });
+    const trusted = await signIn(app, { username: 'laptop' });
     const device = cookie(trusted, AUTH.deviceCookieName);
     expect(device).toContain('HttpOnly');
 

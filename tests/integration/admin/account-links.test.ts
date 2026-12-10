@@ -50,7 +50,7 @@ async function invite(email: string): Promise<string> {
 }
 
 describe('accepting an invitation', () => {
-  it('sets the first password once, then the user signs in and enrols', async () => {
+  it('sets the first password once, then the user signs in', async () => {
     const token = await invite('invitee@spaajibade.test');
 
     const check = await post('links/check', { token });
@@ -70,7 +70,7 @@ describe('accepting an invitation', () => {
       email: 'invitee@spaajibade.test',
       password: 'my-first-long-password',
     });
-    expect(login.body.data.step).toBe('two_factor_setup');
+    expect(login.body.data.accessToken).toBeTruthy();
     expect((await User.findOne({ email: 'invitee@spaajibade.test' }).lean())?.invitePending).toBe(
       false
     );

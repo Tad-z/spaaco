@@ -135,6 +135,11 @@ export async function login(
   await User.updateOne({ _id: user._id }, { failedLoginCount: 0, lockedUntil: null });
 
   const keepSignedIn = input.keepSignedIn === true;
+  // Two-step is each person's choice (ADR-095): without it, the password is enough.
+  if (user.twoFactorEnabled !== true) {
+    return { session: await completeSignIn(user, keepSignedIn, 'password') };
+  }
+  // With it, only a new device is asked for a code.
   if (isTrustedDevice(input.deviceToken, user)) {
     return { session: await completeSignIn(user, keepSignedIn, 'trusted_device') };
   }
@@ -144,19 +149,16 @@ export async function login(
 
 /** Step two: a code or a backup code against the challenge. */
 export async function verifyLogin(
-  answer: ChallengeAnswer & { readonly trustDevice?: boolean | undefined }
-): Promise<SignedIn & { backupCodes: string[] | null; deviceToken: string | null }> {
+  answer: ChallengeAnswer
+): Promise<SignedIn & { deviceToken: string }> {
   const verified = await verifyChallenge(answer);
   const user = await User.findById(verified.userId).lean<IUser | null>();
   if (!user?.isActive) throw new UnauthenticatedError('This sign-in has expired. Start again.');
 
   const via = answer.code !== undefined ? 'code' : 'backup_code';
   const signedIn = await completeSignIn(user, verified.keepSignedIn, via);
-  return {
-    ...signedIn,
-    backupCodes: verified.backupCodes,
-    deviceToken: answer.trustDevice === true ? signDeviceToken(user._id) : null,
-  };
+  // The device is remembered, so it is not asked again (ADR-095).
+  return { ...signedIn, deviceToken: signDeviceToken(user._id) };
 }
 
 export async function refresh(presented: string): Promise<SignedIn> {

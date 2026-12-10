@@ -545,16 +545,14 @@ export interface paths {
         put?: never;
         /**
          * Sign in, step one (password)
-         * @description Checks the password (by `email` or by `username`) and answers with the
-         *     second step (ADR-080): `two_factor` asks for a code from the
-         *     authenticator, `two_factor_setup` (an account that has not enrolled
-         *     yet) carries the new secret and its `otpauth://` URL for a QR code.
-         *     Either way, send the `challengeToken` to `POST /auth/login/verify`
-         *     within ten minutes. No session exists until then.
-         *
-         *     On a device trusted within the last 30 days (the `spa_device` cookie
-         *     from an earlier verify) the second step is skipped and the response is
-         *     a session, the same shape `/auth/refresh` returns.
+         * @description Checks the password (by `email` or by `username`). Two-step
+         *     verification is each person's choice, turned on from My account
+         *     (ADR-095). Without it, the response is a session, the same shape
+         *     `/auth/refresh` returns. With it, on a device not seen in the last 30
+         *     days, the response is a `two_factor` challenge: send its
+         *     `challengeToken` and a code to `POST /auth/login/verify` within ten
+         *     minutes. On a remembered device (the `spa_device` cookie from an
+         *     earlier verify) it is a session straight away.
          *
          *     `keepSignedIn` makes the session last 30 days; without it the refresh
          *     cookie lasts 12 hours and ends with the browser session.
@@ -582,19 +580,16 @@ export interface paths {
         /**
          * Sign in, step two (code)
          * @description Completes a sign-in with a 6-digit authenticator `code` or one of the
-         *     ten `backupCode`s (each works once). For a `two_factor_setup`
-         *     challenge the code must come from the new secret: it turns two-step
-         *     verification on and the response carries the ten backup codes, shown
-         *     once and stored only hashed.
+         *     ten `backupCode`s (each works once).
          *
          *     A code is accepted once: the same code cannot be replayed, even inside
          *     its 30-second window. Five wrong codes burn the challenge, and the
          *     user starts again from the password.
          *
-         *     `trustDevice` sets the `spa_device` cookie, signed and httpOnly, so
-         *     this browser skips the code for 30 days. A password change, a reset,
-         *     re-enrolment or a deactivation ends every trusted device. Sets the
-         *     refresh cookie like `/auth/refresh`.
+         *     Remembers the device: it sets the `spa_device` cookie, signed and
+         *     httpOnly, so this browser is not asked again for 30 days. A password
+         *     change, a reset, re-enrolment or a deactivation forgets every device.
+         *     Sets the refresh cookie like `/auth/refresh`.
          */
         post: operations["adminLoginVerify"];
         delete?: never;
@@ -7829,13 +7824,11 @@ export interface components {
         };
         LoginChallenge: {
             /** @enum {string} */
-            step: "two_factor" | "two_factor_setup";
+            step: "two_factor";
             /** @description Single use, for `POST /auth/login/verify`. */
             challengeToken: string;
             /** @description Seconds the challenge stays valid. */
             expiresIn: number;
-            /** @description The new secret, for `two_factor_setup` only. */
-            setup: components["schemas"]["TwoFactorSetup"] | null;
         };
         TwoFactorSetup: {
             /** @description Base32, for "Can't scan it? Enter this key instead". */
@@ -7848,18 +7841,11 @@ export interface components {
             challengeToken: string;
             code?: string;
             backupCode?: string;
-            /** @default false */
-            trustDevice: boolean;
         };
         LoginVerifyResult: {
             accessToken: string;
             expiresIn: number;
             user: components["schemas"]["AdminUser"];
-            /**
-             * @description The ten backup codes, after first-time setup only; null otherwise.
-             *     Shown once.
-             */
-            backupCodes: string[] | null;
         };
         TokenPasswordRequest: {
             token: string;
@@ -11546,7 +11532,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The second step, or a session on a trusted device. */
+            /** @description A session, or the code step on a new device. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -11557,8 +11543,7 @@ export interface operations {
                      *       "data": {
                      *         "step": "two_factor",
                      *         "challengeToken": "Q2hhbGxlbmdlLXRva2VuLWV4YW1wbGUtMzItYnl0ZXM",
-                     *         "expiresIn": 600,
-                     *         "setup": null
+                     *         "expiresIn": 600
                      *       }
                      *     }
                      */
@@ -11586,8 +11571,7 @@ export interface operations {
                 /**
                  * @example {
                  *       "challengeToken": "Q2hhbGxlbmdlLXRva2VuLWV4YW1wbGUtMzItYnl0ZXM",
-                 *       "code": "492039",
-                 *       "trustDevice": true
+                 *       "code": "492039"
                  *     }
                  */
                 "application/json": components["schemas"]["LoginVerifyRequest"];
@@ -11628,8 +11612,7 @@ export interface operations {
                      *           "twoFactorEnabled": true,
                      *           "isActive": true,
                      *           "lastLoginAt": "2026-12-08T08:02:00.000Z"
-                     *         },
-                     *         "backupCodes": null
+                     *         }
                      *       }
                      *     }
                      */

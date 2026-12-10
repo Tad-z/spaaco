@@ -82,7 +82,7 @@ describe('creating the role accounts', () => {
     expect(await User.findOne({ username: 'hr' }).lean()).toBeNull();
   });
 
-  it('creates an account that signs in by setting up two-step verification', async () => {
+  it('creates an account that signs in with its password', async () => {
     await ensureRoleAccounts(PASSWORDS);
 
     const res = await request(app)
@@ -90,8 +90,7 @@ describe('creating the role accounts', () => {
       .send({ username: 'editor', password: PASSWORDS.EDITOR_PASSWORD });
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(res.body.data.step).toBe('two_factor_setup');
-    expect(res.body.data.setup.otpauthUrl).toMatch(/^otpauth:\/\/totp\//);
+    expect(res.body.data.accessToken).toBeTruthy();
   });
 });
 

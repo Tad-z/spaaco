@@ -131,7 +131,6 @@ export interface SignInOptions {
   readonly email?: string;
   readonly password?: string;
   readonly keepSignedIn?: boolean;
-  readonly trustDevice?: boolean;
 }
 
 /** Both steps of a real sign-in, returning the final response (with cookies). */
@@ -155,6 +154,5 @@ export async function signIn(app: Express, options: SignInOptions): Promise<requ
     .send({
       challengeToken: first.body.data.challengeToken,
       code: await nextCode(user._id),
-      ...(options.trustDevice !== undefined ? { trustDevice: options.trustDevice } : {}),
     });
 }
