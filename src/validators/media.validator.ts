@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { PAGINATION } from '../config/constants.js';
+import { MEDIA_LIBRARY, PAGINATION } from '../config/constants.js';
 import { MEDIA_KINDS } from '../constants/enums.js';
+import { objectId } from './common.validator.js';
 
 /**
  * Media library requests.
@@ -23,6 +24,29 @@ const coordinate = z.coerce.number().min(0).max(1);
 export const focalPoint = z.object({ x: coordinate, y: coordinate }).strict();
 
 /**
+ * Tags (ADR-096): trimmed, and a second spelling of the same tag in another
+ * case is dropped. A multipart field sent once arrives as a string, sent
+ * several times as an array; both are accepted.
+ */
+export const mediaTags = z
+  .preprocess(
+    (value) => (typeof value === 'string' ? [value] : value),
+    z.array(z.string().trim().min(1).max(MEDIA_LIBRARY.tagMax)).max(MEDIA_LIBRARY.tagsPerFile)
+  )
+  .transform((tags) => {
+    const seen = new Set<string>();
+    return tags.filter((tag) => {
+      const key = tag.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  });
+
+/** Where a file goes in the library, on any upload. */
+const filing = { folder: objectId.optional(), tags: mediaTags.optional() };
+
+/**
  * Multipart fields are always strings. An image needs `alt`; a document needs
  * `title`, its link text, and takes no alt (ADR-053). Checked here rather than
  * in the service, so the editor gets the field path back.
@@ -32,6 +56,7 @@ export const uploadMediaBody = z
     kind: z.enum(MEDIA_KINDS.values).default('image'),
     alt: alt.optional(),
     title: title.optional(),
+    ...filing,
   })
   .strict()
   .superRefine((value, ctx) => {
@@ -65,6 +90,8 @@ export const updateMediaBody = z
   .object({
     alt: alt.optional(),
     title: title.nullable().optional(),
+    folder: objectId.nullable().optional(),
+    tags: mediaTags.optional(),
     focalPoint: focalPoint.optional(),
   })
   .strict()
@@ -76,6 +103,12 @@ export const listMediaQuery = z
   .object({
     q: z.string().trim().max(120).optional(),
     kind: z.enum(MEDIA_KINDS.values).optional(),
+    folder: objectId.optional(),
+    tag: z.string().trim().min(1).max(MEDIA_LIBRARY.tagMax).optional(),
+    untagged: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((value) => value === 'true'),
     // `?unused=true` only: the absence of the flag means "everything".
     unused: z
       .enum(['true', 'false'])
@@ -92,6 +125,36 @@ export const listMediaQuery = z
   })
   .strict();
 
+/** A bulk upload's shared fields (ADR-096); the files are multer's. */
+export const bulkUploadBody = z.object({ alt: alt.optional(), ...filing }).strict();
+
+export const createFolderBody = z
+  .object({
+    name: z.string().trim().min(1).max(MEDIA_LIBRARY.folderNameMax),
+    parent: objectId.nullable().optional(),
+  })
+  .strict();
+
+export const trashMediaBody = z
+  .object({ ids: z.array(objectId).min(1).max(MEDIA_LIBRARY.bulkTrashMax) })
+  .strict();
+
+/** Point a broken link somewhere else (ADR-097): a library file or an address. */
+export const fixLinkBody = z
+  .object({
+    url: z.string().trim().min(1).max(2048),
+    mediaId: objectId.optional(),
+    to: z.string().trim().min(1).max(2048).optional(),
+    redirect: z.boolean().default(false),
+  })
+  .strict()
+  .refine((value) => (value.mediaId === undefined) !== (value.to === undefined), {
+    message: 'give exactly one of mediaId and to',
+    path: ['to'],
+  });
+
 export type UploadMediaBody = z.infer<typeof uploadMediaBody>;
 export type UpdateMediaBody = z.infer<typeof updateMediaBody>;
 export type ListMediaQuery = z.infer<typeof listMediaQuery>;
+export type BulkUploadBody = z.infer<typeof bulkUploadBody>;
+export type FixLinkBody = z.infer<typeof fixLinkBody>;

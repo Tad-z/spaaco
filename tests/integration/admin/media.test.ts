@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { readdir } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import mongoose from 'mongoose';
 import sharp from 'sharp';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -118,13 +118,32 @@ describe('uploading', () => {
     expect(new Set(Object.values(sizes)).size, 'each width needs its own URL').toBe(3);
   });
 
-  it('refuses an SVG, which can carry a script', async () => {
-    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>');
+  it('stores an SVG only once its script is gone (ADR-096)', async () => {
+    const svg = Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" onload="alert(1)">' +
+        '<script>alert(1)</script><rect width="40" height="20" fill="#123456"/></svg>'
+    );
 
-    const res = await upload({ file: svg, name: 'logo.svg', type: 'image/svg+xml' });
+    const res = await upload({ file: svg, name: 'badge.svg', type: 'image/svg+xml' });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(res.body.data).toMatchObject({ mimeType: 'image/svg+xml', width: 40, height: 20 });
+    const name = String(res.body.data.url).split('/uploads/')[1] ?? '';
+    const text = await readFile(`${config.UPLOAD_DIR}/${name}`, 'utf8');
+    expect(text).toContain('<rect');
+    expect(text).not.toMatch(/script|onload/);
+  });
+
+  it('asks for a JPG when given a HEIC photo', async () => {
+    const heic = Buffer.concat([
+      Buffer.from('00000018667479706865696300000000', 'hex'),
+      Buffer.alloc(64),
+    ]);
+
+    const res = await upload({ file: heic, name: 'IMG_2231.HEIC', type: 'image/heic' });
 
     expect(res.status).toBe(415);
-    expect(res.body.error.code).toBe('UNSUPPORTED_MEDIA_TYPE');
+    expect(res.body.error.message).toMatch(/convert to JPG/);
   });
 
   it('refuses an executable renamed to .png, whatever the request claims', async () => {
@@ -518,7 +537,7 @@ describe('PDF documents (ADR-053)', () => {
     expect(withAlt.body.error.details.map((d: { path: string }) => d.path)).toContain('alt');
   });
 
-  it('accepts a PDF between the image and document limits, and refuses one past 20 MB', async () => {
+  it('accepts a PDF between the image and document limits, and refuses one past its own', async () => {
     const between = Buffer.concat([pdf, Buffer.alloc(UPLOAD_LIMITS.imageMaxBytes + 1024)]);
     const over = Buffer.concat([pdf, Buffer.alloc(UPLOAD_LIMITS.documentMaxBytes + 1024)]);
 

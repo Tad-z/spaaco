@@ -10,12 +10,24 @@ import {
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
 import { requirePermission } from '../../middlewares/require-permission.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
-import { imageUpload } from '../../middlewares/upload.middleware.js';
+import { bulkUpload, imageUpload } from '../../middlewares/upload.middleware.js';
 import { ifMatch } from '../../middlewares/if-match.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
 import { idParams } from '../../validators/common.validator.js';
 import {
+  bulkUploadHandler,
+  createFolderHandler,
+  fixLinkHandler,
+  getReportHandler,
+  listFoldersHandler,
+  trashMediaHandler,
+} from '../../controllers/admin/media-library.controller.js';
+import {
+  bulkUploadBody,
+  createFolderBody,
+  fixLinkBody,
   listMediaQuery,
+  trashMediaBody,
   updateMediaBody,
   uploadMediaBody,
 } from '../../validators/media.validator.js';
@@ -40,6 +52,36 @@ adminMediaRoutes.post(
   imageUpload(),
   validate({ body: uploadMediaBody }),
   uploadMediaHandler
+);
+
+// Folders, bulk work and the report (ADR-096, ADR-097). Registered before
+// `/media/:id`, which would otherwise take `folders` for an id.
+adminMediaRoutes.get('/media/folders', ...guards, listFoldersHandler);
+adminMediaRoutes.post(
+  '/media/folders',
+  ...guards,
+  validate({ body: createFolderBody }),
+  createFolderHandler
+);
+adminMediaRoutes.post(
+  '/media/bulk',
+  ...guards,
+  bulkUpload(),
+  validate({ body: bulkUploadBody }),
+  bulkUploadHandler
+);
+adminMediaRoutes.post(
+  '/media/trash',
+  ...guards,
+  validate({ body: trashMediaBody }),
+  trashMediaHandler
+);
+adminMediaRoutes.get('/media/report', ...guards, getReportHandler);
+adminMediaRoutes.post(
+  '/media/report/fix-link',
+  ...guards,
+  validate({ body: fixLinkBody }),
+  fixLinkHandler
 );
 
 adminMediaRoutes.get('/media/:id', ...guards, validate({ params: idParams }), getMediaHandler);

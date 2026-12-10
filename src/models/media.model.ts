@@ -7,8 +7,8 @@ import { MEDIA_KINDS } from '../constants/enums.js';
 /**
  * The media library: images, PDF documents (ADR-053) and MP4 videos (ADR-072).
  *
- * Not a content collection: no slug, status or publish state. SVG is absent
- * from the allowed types on purpose — it can carry scripts (ADR-016).
+ * Not a content collection: no slug, status or publish state. An SVG is
+ * stored only once it has been sanitised (ADR-016, ADR-096).
  *
  * The image-only fields are required for an image and absent for a document,
  * whose `title` is required instead, because it is the link text.
@@ -107,6 +107,10 @@ const mediaSchema = new Schema<IMedia>(
         return isImage.call(this) || kindOf(this) === undefined ? { x: 0.5, y: 0.5 } : null;
       },
     },
+    /** The library folder it sits in; null is the top level (ADR-096). */
+    folder: { type: Schema.Types.ObjectId, ref: 'MediaFolder', default: null },
+    /** Free tags, as typed; matched without regard to case. */
+    tags: { type: [String], default: [] },
     uploadedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     replacedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     replacedAt: { type: Date, default: null },
@@ -119,6 +123,9 @@ mediaSchema.index({ title: 'text', alt: 'text', originalFilename: 'text' });
 mediaSchema.index({ createdAt: -1 });
 // The library's kind filter.
 mediaSchema.index({ kind: 1, createdAt: -1 });
+// The folder view and the tag filter (ADR-096).
+mediaSchema.index({ folder: 1, createdAt: -1 });
+mediaSchema.index({ tags: 1 });
 
 mediaSchema.set('toJSON', {
   versionKey: false,

@@ -34,3 +34,5 @@ export { NewsletterSubscriber } from './newsletter-subscriber.model.js';
 export { Notification } from './notification.model.js';
 export { Redirect } from './redirect.model.js';
 export { GuestAuthor } from './guest-author.model.js';
+export { MediaFolder } from './media-folder.model.js';
+export { LinkReport } from './link-report.model.js';

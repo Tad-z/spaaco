@@ -206,6 +206,9 @@ Nine post types; categories as an editable list; review workflow with inline com
 
 Folders, tags, bulk upload with an unsupported-files list, SVG (sanitised) and the design's size limits, Trash, nightly unused-files and broken-links reports, and fixing a broken link with a library file plus a redirect.
 
+- [x] **A4.1 Folders, tags, bulk upload, SVG and size limits (ADR-096).** Folders with counts, tags and filters, bulk upload with a result per file (HEIC listed), sanitised SVG, images 20 MB and PDFs 50 MB. Folder rename/move/delete deferred.
+- [x] **A4.2 Broken and unused report (ADR-097).** Nightly broken-links check (`/wp-content/` and dead outside links), live unused-files list, bulk Move to Trash, and fixing a link everywhere with a library file or page plus an optional redirect. "Remove the link" deferred.
+
 ### Phase A5: Responsible Business
 
 Stories as their own pages with ten sections (header, write-up with pull quotes, gallery, videos by upload or social link, links, partners, impact figures with page totals, people involved, downloads, sharing), causes, partners, pro bono highlights, featured story, and moving the pro bono insights across.

@@ -12,7 +12,8 @@ import {
   ValidationError,
 } from '../core/errors.js';
 import { logger } from '../core/logger.js';
-import { sniffImageType } from '../helpers/image-type.helper.js';
+import { isHeic, looksLikeSvg, sniffImageType } from '../helpers/image-type.helper.js';
+import { sanitizeSvg } from '../helpers/svg.helper.js';
 import { PDF_MIME, sniffDocumentType } from '../helpers/document-type.helper.js';
 import { toSkip } from '../helpers/pagination.helper.js';
 import { Media } from '../models/index.js';
@@ -21,6 +22,7 @@ import { invalidate } from './cache.service.js';
 import { scanFile } from './virus-scan.service.js';
 import { storeVideo } from './media-video.service.js';
 import { draftMediaIds, findDraftUsages } from './media-draft-usage.service.js';
+import { assertFolder } from './media-folder.service.js';
 import { record } from './audit.service.js';
 import { moveToTrash } from './trash.service.js';
 import { valuesAt } from '../helpers/path.helper.js';
@@ -66,6 +68,9 @@ interface TaggedUsage extends MediaUsage {
 export interface ListMediaOptions {
   readonly q?: string;
   readonly kind?: MediaKind;
+  readonly folder?: string;
+  readonly tag?: string;
+  readonly untagged?: boolean;
   readonly unused?: boolean;
   readonly sort: 'newest' | 'oldest';
   readonly page: number;
@@ -80,6 +85,20 @@ export interface UploadInput {
   readonly alt?: string | null;
   /** Required for a document; the validator has already checked. */
   readonly title?: string | null;
+  /** Where it is filed in the library (ADR-096). */
+  readonly folder?: string | null;
+  readonly tags?: readonly string[];
+}
+
+/** The folder and tags fields of a new record, once the folder is known to exist. */
+async function filing(
+  input: UploadInput
+): Promise<{ folder: Types.ObjectId | null; tags: string[] }> {
+  await assertFolder(input.folder);
+  return {
+    folder: input.folder == null ? null : new mongoose.Types.ObjectId(input.folder),
+    tags: [...(input.tags ?? [])],
+  };
 }
 
 export interface ActorContext {
@@ -97,19 +116,33 @@ const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]
  */
 type AcceptedImageType = (typeof UPLOAD_LIMITS.imageMimeTypes)[number];
 
+const SVG_MIME = 'image/svg+xml';
+
 const isAccepted = (value: string): value is AcceptedImageType =>
   (UPLOAD_LIMITS.imageMimeTypes as readonly string[]).includes(value);
 
-function acceptedType(buffer: Buffer): AcceptedImageType {
+/**
+ * The bytes to store and their type, or a 415.
+ *
+ * An SVG is never stored as uploaded: it is rebuilt from an allow-list first
+ * (ADR-096). A HEIC photo gets its own message, because "convert to JPG" is
+ * the one thing the editor can do about it.
+ */
+function acceptedImage(buffer: Buffer): { buffer: Buffer; mimeType: AcceptedImageType } {
   const actual = sniffImageType(buffer);
+  if (actual !== undefined && isAccepted(actual)) return { buffer, mimeType: actual };
 
-  if (actual === undefined || !isAccepted(actual)) {
-    throw new UnsupportedMediaTypeError(
-      'Upload a JPEG, PNG, WebP or AVIF image. SVG is not accepted, because it can carry scripts.'
-    );
+  if (looksLikeSvg(buffer)) {
+    const clean = sanitizeSvg(buffer);
+    if (clean === null) throw new UnsupportedMediaTypeError('That SVG could not be read.');
+    return { buffer: clean, mimeType: SVG_MIME };
   }
 
-  return actual;
+  if (isHeic(buffer)) {
+    throw new UnsupportedMediaTypeError('HEIC photos are not supported: convert to JPG first.');
+  }
+
+  throw new UnsupportedMediaTypeError('Upload a JPEG, PNG, WebP, AVIF or SVG image.');
 }
 
 /**
@@ -149,22 +182,30 @@ function assertImageSize(buffer: Buffer): void {
   }
 }
 
-/** Store the bytes and read their dimensions, which no driver owns. */
+/**
+ * Store the bytes and read their dimensions, which no driver owns. `bytes` is
+ * what was stored, which for an SVG is the sanitised file.
+ */
 async function storeImage(
-  buffer: Buffer,
+  upload: Buffer,
   originalFilename: string
 ): Promise<{
   stored: StoredImage;
   mimeType: AcceptedImageType;
   width: number;
   height: number;
+  bytes: number;
 }> {
-  assertImageSize(buffer);
-  const mimeType = acceptedType(buffer);
+  assertImageSize(upload);
+  const { buffer, mimeType } = acceptedImage(upload);
   // Sharp's types declare width and height as always present; at runtime they
   // are absent for a file it can identify but not decode. The cast widens them
   // back to the truth rather than pretending the guard below is unreachable.
-  const { width, height } = (await sharp(buffer).metadata()) as {
+  // A sanitised SVG that librsvg cannot parse throws rather than returning
+  // nothing, and is the same unusable upload.
+  const { width, height } = (await sharp(buffer)
+    .metadata()
+    .catch(() => ({}))) as {
     width?: number;
     height?: number;
   };
@@ -180,7 +221,7 @@ async function storeImage(
 
   const stored = await publicStorage().put({ buffer, mimeType, originalFilename });
 
-  return { stored, mimeType, width, height };
+  return { stored, mimeType, width, height, bytes: buffer.byteLength };
 }
 
 const providerName = (): 'cloudinary' | 'local' =>
@@ -209,6 +250,7 @@ async function uploadDocument(input: UploadInput, context: ActorContext): Promis
     title: input.title ?? null,
     alt: null,
     focalPoint: null,
+    ...(await filing(input)),
     uploadedBy: context.actorId ?? null,
   });
 
@@ -234,6 +276,7 @@ async function uploadVideo(input: UploadInput, context: ActorContext): Promise<M
     title: input.title ?? null,
     alt: input.alt,
     focalPoint: null,
+    ...(await filing(input)),
     uploadedBy: context.actorId ?? null,
   });
 
@@ -247,7 +290,7 @@ export async function uploadMedia(
   if (input.kind === 'document') return uploadDocument(input, context);
   if (input.kind === 'video') return uploadVideo(input, context);
 
-  const { stored, mimeType, width, height } = await storeImage(
+  const { stored, mimeType, width, height, bytes } = await storeImage(
     input.buffer,
     input.originalFilename
   );
@@ -262,10 +305,11 @@ export async function uploadMedia(
     width,
     height,
     mimeType,
-    bytes: input.buffer.byteLength,
+    bytes,
     originalFilename: input.originalFilename,
     title: input.title ?? null,
     alt: input.alt,
+    ...(await filing(input)),
     uploadedBy: context.actorId ?? null,
   });
 
@@ -283,6 +327,12 @@ export async function listMedia(
   }
 
   if (options.kind !== undefined) filter.kind = options.kind;
+  if (options.folder !== undefined) filter.folder = new mongoose.Types.ObjectId(options.folder);
+  // Tags keep the case they were typed in; the filter ignores it.
+  if (options.tag !== undefined) {
+    filter.tags = new RegExp(`^${escapeRegex(options.tag)}$`, 'i');
+  }
+  if (options.untagged === true) filter['tags.0'] = { $exists: false };
 
   if (options.unused === true) {
     const used = await usedMediaIds();
@@ -303,6 +353,17 @@ export async function listMedia(
   ]);
 
   return { items, total };
+}
+
+/**
+ * Every file nothing references, newest first, for the report's "Unused
+ * files" (ADR-097). Worked out on each request rather than stored nightly,
+ * so a file just trashed or just used is never listed.
+ */
+export async function listUnusedMedia(): Promise<MediaDoc[]> {
+  return Media.find({ _id: { $nin: await usedMediaIds() } })
+    .sort({ createdAt: -1, _id: -1 })
+    .lean<MediaDoc[]>();
 }
 
 export async function getMedia(id: string): Promise<MediaDoc> {
@@ -329,6 +390,8 @@ export async function getMediaWithUsages(
 export interface UpdateMediaInput {
   readonly alt?: string;
   readonly title?: string | null;
+  readonly folder?: string | null;
+  readonly tags?: readonly string[];
   readonly focalPoint?: { x: number; y: number };
 }
 
@@ -368,6 +431,8 @@ export async function updateMedia(
   const existing = await getMedia(id);
 
   assertEditableFor(existing.kind, input);
+  await assertFolder(input.folder);
+  if (typeof input.folder === 'string') changes.folder = new mongoose.Types.ObjectId(input.folder);
 
   if (input.focalPoint !== undefined) {
     // Re-stores the Cloudinary size URLs, which also repairs any written
@@ -425,6 +490,7 @@ export async function replaceMediaFile(
   // image, an MP4 for a video.
   let changes: Record<string, unknown>;
   let storedKey: string;
+  let bytes = buffer.byteLength;
 
   if (existing.kind === 'video') {
     const { stored, mimeType } = await storeVideo(buffer, originalFilename);
@@ -442,8 +508,10 @@ export async function replaceMediaFile(
     storedKey = stored.storageKey;
     changes = { url: stored.url, mimeType: PDF_MIME };
   } else {
-    const { stored, mimeType, width, height } = await storeImage(buffer, originalFilename);
+    const image = await storeImage(buffer, originalFilename);
+    const { stored, mimeType, width, height } = image;
     storedKey = stored.storageKey;
+    bytes = image.bytes;
     changes = { url: stored.url, sizes: stored.sizes, width, height, mimeType };
   }
 
@@ -456,7 +524,7 @@ export async function replaceMediaFile(
         // A new URL on purpose (in `changes`), so no browser or CDN can keep
         // serving the old file from a cached copy of the same address.
         ...changes,
-        bytes: buffer.byteLength,
+        bytes,
         originalFilename,
       },
       $inc: { version: 1, revision: 1 },

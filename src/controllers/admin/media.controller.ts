@@ -65,6 +65,8 @@ export async function uploadMediaHandler(req: Request, res: Response): Promise<v
       originalFilename: file.originalname,
       alt: fields.alt ?? null,
       title: fields.title ?? null,
+      folder: fields.folder ?? null,
+      tags: fields.tags ?? [],
     },
     actorContext(req)
   );

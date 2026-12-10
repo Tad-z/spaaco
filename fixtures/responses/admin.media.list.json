@@ -21,6 +21,8 @@
         "x": 0.5,
         "y": 0.5
       },
+      "folder": null,
+      "tags": [],
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-06-01T00:00:00.000Z",
       "usedBy": [
@@ -46,6 +48,8 @@
       "mimeType": "application/pdf",
       "bytes": 2481152,
       "focalPoint": null,
+      "folder": null,
+      "tags": [],
       "createdAt": "2026-09-29T00:00:00.000Z",
       "updatedAt": "2026-09-29T00:00:00.000Z",
       "usedBy": [
@@ -71,6 +75,8 @@
       "mimeType": "video/mp4",
       "bytes": 2018844,
       "focalPoint": null,
+      "folder": null,
+      "tags": [],
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-06-01T00:00:00.000Z",
       "usedBy": []

@@ -92,7 +92,8 @@ export function createCloudinaryStorage(
   };
 
   /** A public id carries no extension, so the delivery format comes from the type. */
-  const formatOf = (mimeType: string): string => mimeType.split('/').pop() ?? 'jpg';
+  const formatOf = (mimeType: string): string =>
+    mimeType === 'image/svg+xml' ? 'svg' : (mimeType.split('/').pop() ?? 'jpg');
 
   return {
     name: 'cloudinary',

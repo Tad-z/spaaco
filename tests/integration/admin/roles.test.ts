@@ -96,6 +96,12 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/media': ['media_library'],
   '/api/v1/admin/media/:id': ['media_library'],
   '/api/v1/admin/media/:id/file': ['media_library'],
+  // Folders, bulk work and the broken and unused report (ADR-096, ADR-097).
+  '/api/v1/admin/media/folders': ['media_library'],
+  '/api/v1/admin/media/bulk': ['media_library'],
+  '/api/v1/admin/media/trash': ['media_library'],
+  '/api/v1/admin/media/report': ['media_library'],
+  '/api/v1/admin/media/report/fix-link': ['media_library'],
 
   // Bookings and Messages: enquiries, messages and the mailing list.
   '/api/v1/admin/enquiries': ['bookings_messages'],

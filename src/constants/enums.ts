@@ -1,4 +1,5 @@
 import type {
+  BrokenLinkReason,
   ButtonStyle,
   EmploymentType,
   InsightCategory,
@@ -207,6 +208,20 @@ export const MEDIA_KINDS = {
     MediaKind,
     string
   >,
+} as const;
+
+/** Why the nightly report calls a link broken (ADR-097). */
+export const BROKEN_LINK_REASONS = {
+  values: [
+    'old_wordpress',
+    'not_found',
+    'unreachable',
+  ] as const satisfies readonly BrokenLinkReason[],
+  labels: {
+    old_wordpress: 'Old WordPress address',
+    not_found: 'Page not found',
+    unreachable: 'Site not reachable',
+  } satisfies Record<BrokenLinkReason, string>,
 } as const;
 
 export const SUBMISSION_STATUSES = {

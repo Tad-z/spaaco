@@ -3963,11 +3963,13 @@ export interface paths {
         put?: never;
         /**
          * Upload an image or a PDF document
-         * @description An image is a JPEG, PNG, WebP or AVIF of at most 10 MB, and needs alt
-         *     text. A document (`kind: document`) is a PDF of at most 20 MB, and needs
+         * @description An image is a JPEG, PNG, WebP, AVIF or SVG of at most 20 MB, and needs alt
+         *     text. A document (`kind: document`) is a PDF of at most 50 MB, and needs
          *     a title. The type is checked by magic bytes rather than by extension,
-         *     and must match the `kind` asked for. SVG is rejected because it can
-         *     carry scripts; export badges as PNG (ADR-016).
+         *     and must match the `kind` asked for. An SVG is rebuilt from an allow-list
+         *     before it is stored, so scripts, event handlers and outside references are
+         *     dropped (ADR-016, ADR-096). A HEIC photo is a 415 asking for a JPG.
+         *     `folder` and `tags` file it in the library.
          */
         post: operations["uploadMedia"];
         delete?: never;
@@ -4029,6 +4031,134 @@ export interface paths {
          */
         put: operations["replaceMediaFile"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The library's folders, with how many files each holds
+         * @description Every folder, sorted by name, with `parent` for nesting and `count` for the files
+         *     directly in it (ADR-096). The library's "All files" total is the listing's
+         *     `meta.total`.
+         */
+        get: operations["listMediaFolders"];
+        put?: never;
+        /**
+         * Make a folder
+         * @description A name is unique within its parent, ignoring case: a second "Events" at the same
+         *     level is a 409. A `parent` that does not exist is a 400.
+         */
+        post: operations["createMediaFolder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload several files at once, with a result per file
+         * @description Up to 25 files and 100 MB per request; the dashboard sends a larger selection in
+         *     several requests (ADR-096). Each file's kind is read from its bytes: a JPEG, PNG,
+         *     WebP, AVIF or SVG is an image, a PDF a document (titled from its file name), an MP4 a
+         *     video. Every file is tried on its own, so one that is refused — a HEIC photo, a file
+         *     over its limit — is listed with its error and the rest are still added. The request
+         *     itself fails only when it is malformed, or a single file is over 50 MB.
+         *
+         *     `alt` is the alt text for every image and video in the batch; without it they are
+         *     refused, each in its own result. `folder` and `tags` apply to every file.
+         */
+        post: operations["bulkUploadMedia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move several files to Trash
+         * @description The report's "Move to Trash" for a selection of unused files (ADR-097). Each id is
+         *     handled like `DELETE /media/{id}`: a file still in use, or already gone, is skipped
+         *     and listed with the reason, and the rest move to Trash for 30 days.
+         */
+        post: operations["trashMedia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Broken links and unused files
+         * @description The "Broken and unused" screens (ADR-097). `brokenLinks` comes from the nightly
+         *     check, stamped `checkedAt` (null until it has run once): links in the site's live
+         *     records (content, pages, legal pages and settings) to the old WordPress `/wp-content/`
+         *     folder that no redirect catches, and outside links that answer 404 or 410 or do not
+         *     answer at all.
+         *     `unused` is worked out on each request, so it is never stale: every file nothing
+         *     references, newest first, with their count and total size.
+         */
+        get: operations["getMediaReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/report/fix-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Point a broken link at a library file or a page, everywhere
+         * @description Replaces `url` with the library file's address (`mediaId`) or with `to` (a site path
+         *     or an http(s) URL, as the link picker gives it) in every live record and draft that
+         *     holds it, and clears those pages' caches (ADR-097). With `redirect: true`, an old
+         *     site address such as `/wp-content/uploads/…` also gets a redirect to the new one, for
+         *     links in old emails and on other sites; an outside URL cannot be redirected (400).
+         *     The link leaves the report at once. A `url` found nowhere is a 404.
+         */
+        post: operations["fixBrokenLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7681,6 +7811,9 @@ export interface components {
                 x: number;
                 y: number;
             } | null;
+            /** @description The library folder it is in; null is the top level (ADR-096). */
+            folder: components["schemas"]["ObjectId"] | null;
+            tags: string[];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -7695,9 +7828,9 @@ export interface components {
         MediaUploadRequest: {
             /**
              * Format: binary
-             * @description An image: JPEG, PNG, WebP or AVIF, at most 10 MB. A document: a PDF, at most 20 MB.
-             *     A video: an MP4, at most 50 MB. Either way the type is verified by magic bytes,
-             *     never by name or declared type.
+             * @description An image: JPEG, PNG, WebP, AVIF or SVG (sanitised), at most 20 MB. A document: a PDF,
+             *     at most 50 MB. A video: an MP4, at most 50 MB. Either way the type is verified by
+             *     magic bytes, never by name or declared type.
              */
             file: string;
             /** @default image */
@@ -7706,6 +7839,107 @@ export interface components {
             alt?: string;
             /** @description Required for a document — it is the link text. */
             title?: string;
+            folder?: components["schemas"]["ObjectId"];
+            tags?: components["schemas"]["MediaTags"];
+        };
+        /**
+         * @description Free tags, trimmed, each at most 40 characters; duplicates that differ only in case are
+         *     dropped. In a multipart request, repeat the `tags` field once per tag.
+         */
+        MediaTags: string[];
+        /** @description A media library folder (ADR-096). `count` is the files directly in it. */
+        MediaFolder: {
+            id: components["schemas"]["ObjectId"];
+            name: string;
+            parent: components["schemas"]["ObjectId"] | null;
+            count: number;
+        };
+        MediaFolderCreate: {
+            name: string;
+            parent?: components["schemas"]["ObjectId"] | null;
+        };
+        MediaBulkUploadRequest: {
+            files: string[];
+            /** @description Alt text for every image and video in the batch; edit each one later. */
+            alt?: string;
+            folder?: components["schemas"]["ObjectId"];
+            tags?: components["schemas"]["MediaTags"];
+        };
+        /**
+         * @description One file's outcome. `added` carries the new record; `failed` carries the error that
+         *     a single upload of the same file would have returned, such as `UNSUPPORTED_MEDIA_TYPE`
+         *     with "HEIC photos are not supported: convert to JPG first."
+         */
+        MediaBulkResult: {
+            filename: string;
+            /** @enum {string} */
+            status: "added" | "failed";
+            media: components["schemas"]["MediaAdmin"] | null;
+            error: {
+                code: components["schemas"]["ErrorCode"];
+                message: string;
+            } | null;
+        };
+        MediaTrashRequest: {
+            ids: components["schemas"]["ObjectId"][];
+        };
+        MediaTrashResult: {
+            trashed: components["schemas"]["ObjectId"][];
+            skipped: {
+                id: components["schemas"]["ObjectId"];
+                message: string;
+            }[];
+        };
+        /**
+         * @description `old_wordpress` is a link into the old site's `/wp-content/` folder with no redirect;
+         *     `not_found` an outside page answering 404 or 410; `unreachable` one that did not
+         *     answer within the time allowed.
+         * @enum {string}
+         */
+        BrokenLinkReason: "old_wordpress" | "not_found" | "unreachable";
+        /** @description One record holding the link, and the field it is in. */
+        LinkPlace: {
+            collection: string;
+            id: string;
+            label: string;
+            field: string;
+        };
+        BrokenLink: {
+            url: string;
+            reason: components["schemas"]["BrokenLinkReason"];
+            places: components["schemas"]["LinkPlace"][];
+        };
+        MediaReport: {
+            /**
+             * Format: date-time
+             * @description When the nightly link check last ran; null before its first run.
+             */
+            checkedAt: string | null;
+            /** @description Outside links the last run left unchecked, past its cap of 300. */
+            skipped: number;
+            brokenLinks: components["schemas"]["BrokenLink"][];
+            unused: {
+                count: number;
+                bytes: number;
+                items: components["schemas"]["MediaAdmin"][];
+            };
+        };
+        /** @description Exactly one of `mediaId` and `to`. */
+        BrokenLinkFix: {
+            url: string;
+            mediaId?: components["schemas"]["ObjectId"];
+            /** @description A site path starting with `/`, or an http(s) URL. */
+            to?: string;
+            /** @default false */
+            redirect: boolean;
+        };
+        BrokenLinkFixResult: {
+            url: string;
+            replacedWith: string;
+            /** @description Records and drafts changed. */
+            places: number;
+            /** @description The old path now redirected, or null when no redirect was asked for. */
+            redirectFrom: string | null;
         };
         MediaReplaceRequest: {
             /** Format: binary */
@@ -7718,6 +7952,9 @@ export interface components {
         MediaPatch: {
             alt?: string;
             title?: string | null;
+            /** @description Move it to this folder, or to the top level with null. */
+            folder?: components["schemas"]["ObjectId"] | null;
+            tags?: components["schemas"]["MediaTags"];
             focalPoint?: {
                 x: number;
                 y: number;
@@ -15063,6 +15300,12 @@ export interface operations {
                 unused?: boolean;
                 /** @description Only images, or only documents. Omit for both. */
                 kind?: components["schemas"]["MediaKind"];
+                /** @description Only files directly in this folder (ADR-096). */
+                folder?: components["schemas"]["ObjectId"];
+                /** @description Only files with this tag, matched without regard to case. */
+                tag?: string;
+                /** @description Only files with no tags, for the library's "Untagged" filter. */
+                untagged?: boolean;
                 sort?: "newest" | "oldest";
                 /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
                 page?: components["parameters"]["Page"];
@@ -15235,6 +15478,236 @@ export interface operations {
             415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["UnprocessableEntity"];
             428: components["responses"]["PreconditionRequired"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listMediaFolders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every folder. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MediaFolder"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createMediaFolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "18th Annual Business Luncheon",
+                 *       "parent": "665f00000000000000000501"
+                 *     }
+                 */
+                "application/json": components["schemas"]["MediaFolderCreate"];
+            };
+        };
+        responses: {
+            /** @description The new folder. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "665f00000000000000000502",
+                     *         "name": "18th Annual Business Luncheon",
+                     *         "parent": "665f00000000000000000501",
+                     *         "count": 0
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["MediaFolder"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    bulkUploadMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["MediaBulkUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description One result per file, in the order sent. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MediaBulkResult"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["PayloadTooLarge"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    trashMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "ids": [
+                 *         "665f00000000000000000101",
+                 *         "665f00000000000000000102"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["MediaTrashRequest"];
+            };
+        };
+        responses: {
+            /** @description What moved, and what did not. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "trashed": [
+                     *           "665f00000000000000000101"
+                     *         ],
+                     *         "skipped": [
+                     *           {
+                     *             "id": "665f00000000000000000102",
+                     *             "message": "still used by practiceAreas: Tax (image)"
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["MediaTrashResult"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getMediaReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MediaReport"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    fixBrokenLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "url": "/wp-content/uploads/2021/03/newsletter-march-2021.pdf",
+                 *       "mediaId": "665f00000000000000000104",
+                 *       "redirect": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["BrokenLinkFix"];
+            };
+        };
+        responses: {
+            /** @description What was changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "url": "/wp-content/uploads/2021/03/newsletter-march-2021.pdf",
+                     *         "replacedWith": "https://res.cloudinary.com/demo/raw/upload/spa-ajibade/newsletter-march-2021.pdf",
+                     *         "places": 3,
+                     *         "redirectFrom": "/wp-content/uploads/2021/03/newsletter-march-2021.pdf"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["BrokenLinkFixResult"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
         };
     };

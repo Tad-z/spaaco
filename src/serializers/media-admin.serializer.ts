@@ -37,6 +37,8 @@ export function toMediaAdmin(doc: StoredMedia, usedBy: readonly MediaUsage[] = [
     mimeType: doc.mimeType,
     bytes: doc.bytes,
     focalPoint: image && doc.focalPoint ? { x: doc.focalPoint.x, y: doc.focalPoint.y } : null,
+    folder: doc.folder ? doc.folder.toString() : null,
+    tags: [...(doc.tags ?? [])],
     createdAt: ISO(doc.createdAt),
     updatedAt: ISO(doc.updatedAt),
     // Computed per request from the reference registry, never stored (ADR-013).

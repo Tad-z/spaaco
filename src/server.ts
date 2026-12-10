@@ -7,6 +7,7 @@ import { startRetentionSweep } from './jobs/retention.job.js';
 import { startScheduledPublishing } from './jobs/publish-scheduled.job.js';
 import { startJobClosing } from './jobs/job-closing.job.js';
 import { startTrashPurge } from './jobs/trash-purge.job.js';
+import { startLinkReport } from './jobs/link-report.job.js';
 import { ensureRoleAccounts } from './services/bootstrap.service.js';
 
 /**
@@ -56,6 +57,9 @@ async function start(): Promise<void> {
 
   // Trash items are removed for good after 30 days (ADR-077).
   startTrashPurge();
+
+  // The media library's broken-links report, checked nightly (ADR-097).
+  startLinkReport();
 
   const lifecycle = createServerLifecycle(server, {
     onClose: disconnectDatabase,

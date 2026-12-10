@@ -41,6 +41,9 @@ export interface IMedia {
   revision: number;
   /** Relative focal point for art-directed cropping. Defaults to the centre. */
   focalPoint?: { x: number; y: number } | null;
+  /** The library folder; null is the top level (ADR-096). */
+  folder?: Types.ObjectId | null;
+  tags?: string[];
   uploadedBy?: Types.ObjectId | null;
   replacedBy?: Types.ObjectId | null;
   replacedAt?: Date | null;

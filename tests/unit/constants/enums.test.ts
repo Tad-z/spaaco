@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BROKEN_LINK_REASONS,
   BUTTON_STYLES,
   EMPLOYMENT_TYPES,
   INSIGHT_CATEGORIES,
@@ -47,6 +48,7 @@ const cases = [
   { name: 'NotificationType', constant: NOTIFICATION_TYPES },
   { name: 'RedirectSource', constant: REDIRECT_SOURCES },
   { name: 'ButtonStyle', constant: BUTTON_STYLES },
+  { name: 'BrokenLinkReason', constant: BROKEN_LINK_REASONS },
   { name: 'BuiltInRole', constant: BUILT_IN_ROLES },
   { name: 'Permission', constant: PERMISSIONS },
 ] as const;

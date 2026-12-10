@@ -56,3 +56,40 @@ export function sniffImageType(buffer: Buffer): string | undefined {
 
   return SIGNATURES.find((signature) => signature.matches(buffer))?.mimeType;
 }
+
+/**
+ * True when the bytes look like an SVG document: text, not binary, whose first
+ * element is `<svg` once any XML prolog, comment or doctype is skipped.
+ *
+ * Only a hint for which path an upload takes. Nothing is trusted on this
+ * alone: an SVG is stored only after `sanitizeSvg` has rewritten it from an
+ * allow-list (ADR-096).
+ */
+export function looksLikeSvg(buffer: Buffer): boolean {
+  const head = buffer.subarray(0, 4096);
+  if (head.includes(0)) return false;
+
+  const text = head
+    .toString('utf8')
+    .replace(/^\uFEFF/, '')
+    .trimStart();
+  if (!text.startsWith('<')) return false;
+
+  return /<svg[\s>/]/i.test(text);
+}
+
+/** HEIF brands an iPhone writes, which browsers cannot show. */
+const HEIC_BRANDS = ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1'];
+
+/**
+ * True for an iPhone HEIC photo, so the upload can say "convert to JPG"
+ * rather than a bare "not supported" (ADR-096). An AVIF shares the container,
+ * so it is checked first and never reported as HEIC.
+ */
+export function isHeic(buffer: Buffer): boolean {
+  if (buffer.length < MAGIC_BYTES_NEEDED || sniffImageType(buffer) !== undefined) return false;
+  if (buffer.subarray(4, 8).toString('latin1') !== 'ftyp') return false;
+
+  const brand = buffer.subarray(8, 12).toString('latin1');
+  return HEIC_BRANDS.includes(brand);
+}

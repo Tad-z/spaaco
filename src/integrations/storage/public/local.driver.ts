@@ -30,6 +30,7 @@ const EXTENSIONS: Record<string, string> = {
   'image/png': 'png',
   'image/webp': 'webp',
   'image/avif': 'avif',
+  'image/svg+xml': 'svg',
 };
 
 /** A readable, unguessable key: `2026/06/reception-<uuid>`. */
@@ -62,6 +63,13 @@ export function createLocalStorage(directory: string, baseUrl: string): IPublicS
 
       await mkdir(dirname(pathFor(original)), { recursive: true });
       await writeFile(pathFor(original), input.buffer);
+
+      // A vector draws sharply at any width, so its three sizes are the file
+      // itself (ADR-096); sharp cannot write SVG anyway.
+      if (input.mimeType === 'image/svg+xml') {
+        const url = urlFor(original);
+        return { storageKey: key, url, sizes: { sm: url, md: url, lg: url } };
+      }
 
       const widths = Object.entries(IMAGE_SIZES) as [keyof ImageSizeUrls, number][];
 

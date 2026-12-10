@@ -72,11 +72,14 @@ export const UPLOAD_LIMITS = {
     'application/pdf',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   ],
-  /** Library images. SVG is rejected because it can carry scripts (ADR-016). */
-  imageMaxBytes: 10 * 1024 * 1024,
-  imageMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'],
-  /** Library documents: PDFs only, such as the firm profile (ADR-053). */
-  documentMaxBytes: 20 * 1024 * 1024,
+  /**
+   * Library images (ADR-096). SVG is accepted, but only after an allow-list
+   * sanitiser has rewritten it, because a raw SVG can carry scripts (ADR-016).
+   */
+  imageMaxBytes: 20 * 1024 * 1024,
+  imageMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/svg+xml'],
+  /** Library documents: PDFs only, such as the firm profile (ADR-053, ADR-096). */
+  documentMaxBytes: 50 * 1024 * 1024,
   documentMimeTypes: ['application/pdf'],
   /**
    * Library videos: MP4 only, for an insight's gallery (ADR-072). The largest
@@ -84,8 +87,28 @@ export const UPLOAD_LIMITS = {
    */
   videoMaxBytes: 50 * 1024 * 1024,
   videoMimeTypes: ['video/mp4'],
+  /**
+   * A bulk upload (ADR-096): files per request, and the request's whole size,
+   * since every file is held in memory until it has been checked. The
+   * dashboard sends a bigger selection in several requests.
+   */
+  bulkMaxFiles: 25,
+  bulkMaxBytes: 100 * 1024 * 1024,
   /** JSON bodies. Page documents are the largest thing an editor submits. */
   jsonBodyLimit: '100kb',
+} as const;
+
+/** The media library's folders, tags and broken-links report (ADR-096, ADR-097). */
+export const MEDIA_LIBRARY = {
+  folderNameMax: 80,
+  tagMax: 40,
+  tagsPerFile: 20,
+  /** Ids one bulk "Move to Trash" takes. */
+  bulkTrashMax: 500,
+  /** External links checked per nightly run, and how. */
+  linkCheck: { maxUrls: 300, concurrency: 5, timeoutMs: 8000 },
+  /** The nightly report is skipped on boot if the last one is younger than this. */
+  reportMinAgeMs: 20 * 60 * 60 * 1000,
 } as const;
 
 /** The three responsive widths every image is served at. */
