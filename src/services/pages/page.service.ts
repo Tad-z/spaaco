@@ -19,6 +19,7 @@ import { listMenuCategories } from '../insight-category.service.js';
 import { listOffices } from '../office.service.js';
 import { listJobs } from '../job.service.js';
 import { listAwardsByIds, listDirectories, listFeaturedAwards } from '../recognition.service.js';
+import { homeFeaturedStory, loadResponsibleBusiness } from '../story.service.js';
 import { CONTENT_LIMITS } from '../../config/constants.js';
 import { LIBRARY_MEDIA_PATHS, loadLibraryRefs } from '../section-library.service.js';
 import type {
@@ -163,6 +164,14 @@ async function loadFor(
     loadLibraryRefs(page.sections, options),
   ]);
 
+  // Responsible Business lists and totals its stories; Home may show the featured one (ADR-123).
+  const [responsibleBusiness, homeStory] = await Promise.all([
+    key === 'responsible-business'
+      ? loadResponsibleBusiness(page, options)
+      : Promise.resolve(undefined),
+    key === 'home' ? homeFeaturedStory(options) : Promise.resolve(undefined),
+  ]);
+
   return {
     page,
     practiceAreas,
@@ -177,6 +186,8 @@ async function loadFor(
     categories,
     library,
     counts: { officeCount, practiceAreaCount },
+    ...(responsibleBusiness === undefined ? {} : { responsibleBusiness }),
+    ...(homeStory === undefined ? {} : { homeStory }),
     now: new Date(),
   };
 }

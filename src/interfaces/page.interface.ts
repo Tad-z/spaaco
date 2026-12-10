@@ -260,6 +260,13 @@ export interface IPage {
   title?: string | null;
   images?: Types.ObjectId[];
   backLink?: ILink | null;
+  /** The page header's intro (ADR-123). */
+  intro?: string | null;
+  /** The impact stat cards: labels whose figures are totalled from the stories. */
+  impactSummary?: { measures: string[] } | null;
+  /** The story leading the page, and whether Home shows it too. */
+  featuredStory?: { story?: Types.ObjectId | null; showOnHome: boolean } | null;
+  partnerWithUs?: { headline: string; text?: string | null; cta?: ILink | null } | null;
 
   /** Sections from the library, each after one of the page's own (ADR-103). */
   sections?: ILibrarySection[];

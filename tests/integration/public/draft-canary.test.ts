@@ -10,6 +10,7 @@ import {
   Award,
   CustomPage,
   BookingLawyer,
+  Cause,
   Faq,
   Industry,
   Insight,
@@ -17,10 +18,14 @@ import {
   LegalPage,
   Media,
   Office,
+  Page,
+  Partner,
   Person,
   PracticeArea,
+  ProBonoHighlight,
   RecognitionDirectory,
   Redirect,
+  Story,
 } from '../../../src/models/index.js';
 import { asObject, spec } from '../../support/spec.js';
 import { API_PREFIX } from '../../../src/routes/index.js';
@@ -187,6 +192,35 @@ async function seedCanaries(): Promise<void> {
     isOpen: true,
   });
 
+  // Responsible Business (ADR-121 to ADR-123): drafts of every kind, a live
+  // story pointing at them, and a draft story featured, on Home too, and on
+  // a published profile's Community.
+  const draftCause = await Cause.create({ name: `Draft cause ${CANARY}` });
+  const draftPartner = await Partner.create({ name: `Draft partner ${CANARY}` });
+  await ProBonoHighlight.create({
+    title: `Draft highlight ${CANARY}`,
+    summary: `Unpublished ${CANARY}.`,
+    year: 2026,
+  });
+  const shownPerson = await Person.findOne({ status: 'published' }).select('_id').lean();
+  const draftStory = await Story.create({
+    title: `Draft story ${CANARY}`,
+    summary: `Unpublished ${CANARY}`,
+    people: shownPerson ? [shownPerson._id] : [],
+  });
+  await Story.create({
+    title: 'Live story',
+    slug: 'live-story',
+    status: 'published',
+    causes: [draftCause._id],
+    partners: [draftPartner._id],
+    people: [person._id],
+  });
+  await Page.updateOne(
+    { key: 'responsible-business' },
+    { featuredStory: { story: draftStory._id, showOnHome: true } }
+  );
+
   // A draft practice area on a *published* attorney's card back (ADR-052).
   await Person.updateMany({ status: 'published' }, { $push: { practiceAreas: practiceArea._id } });
 
@@ -267,6 +301,7 @@ async function concreteUrls(): Promise<string[]> {
     [`${API_PREFIX}/insights/{slug}`]: insight?.slug,
     [`${API_PREFIX}/recognitions/{slug}`]: directory?.slug,
     [`${API_PREFIX}/custom-pages/{slug}`]: 'open-day',
+    [`${API_PREFIX}/stories/{slug}`]: 'live-story',
   };
 
   const urls: string[] = [];

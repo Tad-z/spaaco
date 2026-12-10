@@ -1,7 +1,7 @@
 import type { CacheEntity } from './cache-tags.js';
 
 /**
- * The nine content collections, as URL segments.
+ * The content collections, as URL segments.
  *
  * This is an implementation grouping rather than a contract shape. The spec
  * lists each collection's paths explicitly so the dashboard gets a concrete
@@ -19,6 +19,11 @@ export const ADMIN_COLLECTIONS = [
   'faqs',
   'jobs',
   'custom-pages',
+  // Responsible Business (ADR-121, ADR-122).
+  'stories',
+  'causes',
+  'partners',
+  'pro-bono',
 ] as const;
 
 export type AdminCollection = (typeof ADMIN_COLLECTIONS)[number];
@@ -67,6 +72,7 @@ export const CONTENT_COLLECTIONS: Record<AdminCollection, ContentCollectionConfi
       { model: 'Job', path: 'practiceArea', label: 'title' },
       { model: 'Person', path: 'practiceAreas', label: 'lastName' },
       { model: 'Person', path: 'primaryPracticeArea', label: 'lastName' },
+      { model: 'ProBonoHighlight', path: 'practiceArea', label: 'title' },
     ],
     label: 'Practice area',
   },
@@ -86,6 +92,7 @@ export const CONTENT_COLLECTIONS: Record<AdminCollection, ContentCollectionConfi
       { model: 'Page', path: 'story.quotePerson', label: 'key' },
       { model: 'CustomPage', path: 'sections.speakers.person', label: 'name' },
       { model: 'Page', path: 'sections.speakers.person', label: 'key' },
+      { model: 'Story', path: 'people', label: 'title' },
     ],
     label: 'Attorney',
   },
@@ -188,5 +195,53 @@ export const CONTENT_COLLECTIONS: Record<AdminCollection, ContentCollectionConfi
     personPaths: ['sections.speakers.person'],
     referencedBy: [],
     label: 'Page',
+  },
+  // Responsible Business (ADR-121, ADR-122).
+  stories: {
+    model: 'Story',
+    slugSource: 'title',
+    cacheEntity: 'story',
+    searchFields: ['title', 'summary', 'location'],
+    mediaPaths: [
+      'coverImage',
+      'gallery.image',
+      'videos.video',
+      'videos.poster',
+      'downloads.document',
+      'seo.ogImage',
+    ],
+    personPaths: ['people'],
+    referencedBy: [{ model: 'Page', path: 'featuredStory.story', label: 'key' }],
+    label: 'Story',
+  },
+  causes: {
+    model: 'Cause',
+    slugSource: 'name',
+    cacheEntity: 'responsibleBusiness',
+    searchFields: ['name', 'description'],
+    mediaPaths: [],
+    personPaths: [],
+    referencedBy: [{ model: 'Story', path: 'causes', label: 'title' }],
+    label: 'Cause',
+  },
+  partners: {
+    model: 'Partner',
+    slugSource: 'name',
+    cacheEntity: 'responsibleBusiness',
+    searchFields: ['name', 'website'],
+    mediaPaths: ['logo'],
+    personPaths: [],
+    referencedBy: [{ model: 'Story', path: 'partners', label: 'title' }],
+    label: 'Partner',
+  },
+  'pro-bono': {
+    model: 'ProBonoHighlight',
+    slugSource: 'title',
+    cacheEntity: 'responsibleBusiness',
+    searchFields: ['title', 'summary'],
+    mediaPaths: [],
+    personPaths: [],
+    referencedBy: [],
+    label: 'Pro bono highlight',
   },
 };

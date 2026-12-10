@@ -688,6 +688,8 @@ const ENTITY_BY_COLLECTION: Record<string, CacheEntity> = {
   offices: 'office',
   customPages: 'customPage',
   pages: 'page',
+  stories: 'story',
+  partners: 'responsibleBusiness',
 };
 
 /**

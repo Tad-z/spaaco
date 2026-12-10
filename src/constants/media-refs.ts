@@ -76,6 +76,15 @@ const customPage = (path: string, kind: MediaKind | readonly MediaKind[]): Media
   kind,
 });
 
+const story = (path: string, kind: MediaKind = 'image'): MediaRef => ({
+  model: 'Story',
+  collection: 'stories',
+  path,
+  label: 'title',
+  tagField: 'slug',
+  kind,
+});
+
 export const MEDIA_REFS: readonly MediaRef[] = [
   {
     model: 'PracticeArea',
@@ -199,6 +208,22 @@ export const MEDIA_REFS: readonly MediaRef[] = [
     model: 'Office',
     collection: 'offices',
     path: 'photo',
+    label: 'name',
+    tagField: 'slug',
+    kind: 'image',
+  },
+
+  // Responsible Business (ADR-121).
+  story('coverImage'),
+  story('gallery.image'),
+  story('videos.video', 'video'),
+  story('videos.poster'),
+  story('downloads.document', 'document'),
+  story('seo.ogImage'),
+  {
+    model: 'Partner',
+    collection: 'partners',
+    path: 'logo',
     label: 'name',
     tagField: 'slug',
     kind: 'image',

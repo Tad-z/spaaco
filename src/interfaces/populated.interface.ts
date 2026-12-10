@@ -9,9 +9,13 @@ import type { IIndustry } from './industry.interface.js';
 import type { IRecognitionDirectory } from './recognition-directory.interface.js';
 import type { IAward } from './award.interface.js';
 import type { IPage } from './page.interface.js';
-import type { IHeroSlide } from './common.interface.js';
 import type { IContactEntry } from './settings.interface.js';
 import type { ILibraryRefs, ILibrarySectionDoc } from './section-library.interface.js';
+import type { IHeroSlide, ISeo } from './common.interface.js';
+import type { IStory, IStoryDownload, IStoryPhoto, IStoryVideo } from './story.interface.js';
+import type { ICause } from './cause.interface.js';
+import type { IPartner } from './partner.interface.js';
+import type { IProBonoHighlight } from './pro-bono-highlight.interface.js';
 
 /**
  * Documents as they look once their references are populated.
@@ -226,6 +230,53 @@ export interface IPageSources {
   /** The live people and FAQs the page's library sections pick (ADR-103). */
   library: ILibraryRefs;
   counts: { officeCount: number; practiceAreaCount: number };
+  /** Responsible Business only: what its sections list (ADR-123). */
+  responsibleBusiness?: IResponsibleBusinessSources;
+  /** Home only: the featured story, when it is to show on Home (ADR-123). */
+  homeStory?: IStoryCardDoc | null;
   /** When the page is composed: what dated content (slides, the event card) is shown against. */
   now: Date;
+}
+
+/** A cause as a chip or a filter. */
+export type ICauseDoc = ICause & { _id: Types.ObjectId };
+
+export type IPartnerDoc = Omit<IPartner, 'logo'> & { _id: Types.ObjectId; logo: IMedia | null };
+
+export type IProBonoDoc = Omit<IProBonoHighlight, 'practiceArea'> & {
+  _id: Types.ObjectId;
+  practiceArea: IPracticeAreaRefDoc | null;
+};
+
+/** A story as a card renders it: the cover (or its first photo) and its causes. */
+export type IStoryCardDoc = Omit<IStory, 'causes' | 'coverImage' | 'gallery'> & {
+  _id: Types.ObjectId;
+  causes: ICauseDoc[];
+  coverImage: IMedia | null;
+  gallery: (Omit<IStoryPhoto, 'image'> & { image: IMedia | null })[];
+};
+
+/** A story with every section populated, drafts filtered out of its references. */
+export type IStoryDetailDoc = Omit<
+  IStoryCardDoc,
+  'videos' | 'partners' | 'people' | 'downloads' | 'seo'
+> & {
+  videos: (Omit<IStoryVideo, 'video' | 'poster'> & {
+    video: IMedia | null;
+    poster: IMedia | null;
+  })[];
+  partners: IPartnerDoc[];
+  people: IPersonWithPhoto[];
+  downloads: (Omit<IStoryDownload, 'document'> & { document: IMedia | null })[];
+  seo?: (Omit<ISeo, 'ogImage'> & { ogImage?: IMedia | null }) | null;
+};
+
+/** What the Responsible Business landing lists besides its own fields (ADR-123). */
+export interface IResponsibleBusinessSources {
+  featuredStory: IStoryCardDoc | null;
+  causes: ICauseDoc[];
+  partners: IPartnerDoc[];
+  proBono: IProBonoDoc[];
+  /** One per impact measure, in the page's order, summed over live stories. */
+  impactTotals: { label: string; total: number }[];
 }

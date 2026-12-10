@@ -56,6 +56,8 @@ tags:
     description: Open vacancies.
   - name: FAQs
     description: The site-wide FAQ set.
+  - name: Responsible Business
+    description: Stories, with the landing's causes, partners and pro bono highlights in its page.
   - name: Search
     description: Header search across the main collections.
   - name: Forms
@@ -97,6 +99,10 @@ tags:
     description: |
       Our People beyond the profile itself: the leaver flow and guest authors (ADR-087). Needs
       `edit_any_profile`.
+  - name: Admin Responsible Business
+    description: |
+      Responsible Business beyond one story's edit (ADR-124): tagging stories and moving older
+      Insights posts into stories. Changes need `publish_pages`; the move list `edit_pages`.
   - name: Admin insights
     description: |
       Insights editorial beyond the post itself (ADR-092 to ADR-094): categories, the review
@@ -833,6 +839,97 @@ paths:
                     $ref: '../fixtures/responses/faqs.list.json'
         '400':
           $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/stories:
+    get:
+      tags: [Responsible Business]
+      operationId: listStories
+      summary: Responsible Business stories
+      description: |
+        The landing's stories grid, newest first by `startDate` (ADR-121). Filter by a cause's
+        slug and by year; an unknown cause lists nothing.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: cause
+          in: query
+          required: false
+          description: A cause's slug, from the landing's `causes`.
+          schema: { $ref: '#/components/schemas/Slug' }
+        - name: year
+          in: query
+          required: false
+          description: Stories that started in this year.
+          schema: { type: integer, minimum: 1967, maximum: 2200 }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Preview'
+      responses:
+        '200':
+          description: A page of stories.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StoryCard'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+              examples:
+                stories:
+                  value:
+                    $ref: '../fixtures/responses/stories.list.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/stories/{slug}:
+    get:
+      tags: [Responsible Business]
+      operationId: getStory
+      summary: Story detail
+      description: |
+        One story, the page at `/responsible-business/{slug}` (ADR-121). Empty sections come back
+        as empty lists or null, and the page hides them.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+        - $ref: '#/components/parameters/Preview'
+      responses:
+        '200':
+          description: The story.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StoryDetail'
+              examples:
+                lagos-food-bank:
+                  value:
+                    $ref: '../fixtures/responses/stories.detail.lagos-food-bank.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
         '500':
@@ -7116,6 +7213,1941 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/stories:
+    get:
+      tags:
+        - Admin content
+      operationId: listStoryAdmin
+      summary: List Responsible Business stories
+      description: |-
+        Every status, not just published.
+
+        Each story is a page at `/responsible-business/{slug}` (ADR-121); renaming it redirects the old address. Impact figures with the same label add up to the page totals.
+      security: &a21
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminStatus'
+        - $ref: '#/components/parameters/AdminStoryCause'
+        - $ref: '#/components/parameters/AdminStoryPartner'
+        - $ref: '#/components/parameters/AdminStoryYear'
+        - $ref: '#/components/parameters/AdminSearch'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of Responsible Business stories in their editable shape.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items: &a22
+                      $ref: '#/components/schemas/StoryAdmin'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+              examples:
+                stories:
+                  value:
+                    $ref: ../fixtures/responses/admin.stories.list.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+        - Admin content
+      operationId: createStory
+      summary: Create a story
+      description: |-
+        A slug is generated when none is given.
+
+        Each story is a page at `/responsible-business/{slug}` (ADR-121); renaming it redirects the old address. Impact figures with the same label add up to the page totals.
+      security: *a21
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoryCreate'
+      responses:
+        '201':
+          description: The created story.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a22
+              examples:
+                stories:
+                  value:
+                    $ref: ../fixtures/responses/admin.stories.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/stories/reorder:
+    patch:
+      tags:
+        - Admin content
+      operationId: reorderStory
+      summary: Reorder Responsible Business stories
+      description: Sets `order` from each id’s position. Ids not listed keep their order.
+      security: *a21
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderRequest'
+      responses:
+        '204':
+          description: Reordered.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/stories/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: getStoryAdmin
+      summary: Get one story in its editable shape
+      description: |-
+        References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
+
+        Each story is a page at `/responsible-business/{slug}` (ADR-121); renaming it redirects the old address. Impact figures with the same label add up to the page totals.
+      security: *a21
+      responses:
+        '200':
+          description: The story.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a22
+              examples:
+                stories:
+                  value:
+                    $ref: ../fixtures/responses/admin.stories.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags:
+        - Admin content
+      operationId: updateStory
+      summary: Update a story
+      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
+      security: *a21
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoryUpdate'
+      responses:
+        '200':
+          description: The updated story.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a22
+              examples:
+                stories:
+                  value:
+                    $ref: ../fixtures/responses/admin.stories.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+        - Admin content
+      operationId: deleteStory
+      summary: Delete a story
+      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
+      security: *a21
+      responses:
+        '204':
+          description: Moved to Trash.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/stories/{id}/publish:
+    post:
+      tags:
+        - Admin content
+      operationId: publishStory
+      summary: Publish a story, now or at a time
+      description: 'Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.'
+      security: *a21
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: The published story.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a22
+              examples:
+                stories:
+                  value:
+                    $ref: ../fixtures/responses/admin.stories.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/stories/{id}/draft:
+    delete:
+      tags:
+        - Admin content
+      operationId: discardStoryDraft
+      summary: Discard a story's unpublished changes
+      description: Drops the saved changes, and any schedule with them. The live version is unchanged.
+      security: *a21
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The story, as live.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a22
+              examples:
+                stories:
+                  value:
+                    $ref: ../fixtures/responses/admin.stories.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/stories/{id}/schedule:
+    delete:
+      tags:
+        - Admin content
+      operationId: cancelStorySchedule
+      summary: Cancel a story's scheduled publish
+      description: Keeps the saved changes; they simply no longer go live by themselves.
+      security: *a21
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The story.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a22
+              examples:
+                stories:
+                  value:
+                    $ref: ../fixtures/responses/admin.stories.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/stories/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: listStoryVersions
+      summary: List the published versions of a story
+      description: One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+      security: *a21
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/stories/{id}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags:
+        - Admin content
+      operationId: getStoryVersion
+      summary: Get one published version of a story
+      description: The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+      security: *a21
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StoryVersion'
+              examples:
+                stories:
+                  value:
+                    $ref: ../fixtures/responses/admin.stories.version.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/stories/{id}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags:
+        - Admin content
+      operationId: restoreStoryVersion
+      summary: Restore a published version of a story
+      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      security: *a21
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          description: The story, with the version restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a22
+              examples:
+                stories:
+                  value:
+                    $ref: ../fixtures/responses/admin.stories.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/stories/{id}/unpublish:
+    post:
+      tags:
+        - Admin content
+      operationId: unpublishStory
+      summary: Unpublish a story
+      description: Returns it to draft. The original `publishedAt` is kept.
+      security: *a21
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The unpublished story.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a22
+              examples:
+                stories:
+                  value:
+                    $ref: ../fixtures/responses/admin.stories.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/causes:
+    get:
+      tags:
+        - Admin content
+      operationId: listCauseAdmin
+      summary: List causes
+      description: |-
+        Every status, not just published.
+
+        Causes filter the stories on Responsible Business; a story can have several.
+      security: &a23
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminStatus'
+        - $ref: '#/components/parameters/AdminSearch'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of causes in their editable shape.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items: &a24
+                      $ref: '#/components/schemas/CauseAdmin'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+              examples:
+                causes:
+                  value:
+                    $ref: ../fixtures/responses/admin.causes.list.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+        - Admin content
+      operationId: createCause
+      summary: Create a cause
+      description: |-
+        A slug is generated when none is given.
+
+        Causes filter the stories on Responsible Business; a story can have several.
+      security: *a23
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CauseCreate'
+      responses:
+        '201':
+          description: The created cause.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a24
+              examples:
+                causes:
+                  value:
+                    $ref: ../fixtures/responses/admin.causes.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/causes/reorder:
+    patch:
+      tags:
+        - Admin content
+      operationId: reorderCause
+      summary: Reorder causes
+      description: Sets `order` from each id’s position. Ids not listed keep their order.
+      security: *a23
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderRequest'
+      responses:
+        '204':
+          description: Reordered.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/causes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: getCauseAdmin
+      summary: Get one cause in its editable shape
+      description: |-
+        References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
+
+        Causes filter the stories on Responsible Business; a story can have several.
+      security: *a23
+      responses:
+        '200':
+          description: The cause.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a24
+              examples:
+                causes:
+                  value:
+                    $ref: ../fixtures/responses/admin.causes.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags:
+        - Admin content
+      operationId: updateCause
+      summary: Update a cause
+      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
+      security: *a23
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CauseUpdate'
+      responses:
+        '200':
+          description: The updated cause.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a24
+              examples:
+                causes:
+                  value:
+                    $ref: ../fixtures/responses/admin.causes.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+        - Admin content
+      operationId: deleteCause
+      summary: Delete a cause
+      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
+      security: *a23
+      responses:
+        '204':
+          description: Moved to Trash.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/causes/{id}/publish:
+    post:
+      tags:
+        - Admin content
+      operationId: publishCause
+      summary: Publish a cause, now or at a time
+      description: 'Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.'
+      security: *a23
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: The published cause.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a24
+              examples:
+                causes:
+                  value:
+                    $ref: ../fixtures/responses/admin.causes.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/causes/{id}/draft:
+    delete:
+      tags:
+        - Admin content
+      operationId: discardCauseDraft
+      summary: Discard a cause's unpublished changes
+      description: Drops the saved changes, and any schedule with them. The live version is unchanged.
+      security: *a23
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The cause, as live.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a24
+              examples:
+                causes:
+                  value:
+                    $ref: ../fixtures/responses/admin.causes.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/causes/{id}/schedule:
+    delete:
+      tags:
+        - Admin content
+      operationId: cancelCauseSchedule
+      summary: Cancel a cause's scheduled publish
+      description: Keeps the saved changes; they simply no longer go live by themselves.
+      security: *a23
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The cause.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a24
+              examples:
+                causes:
+                  value:
+                    $ref: ../fixtures/responses/admin.causes.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/causes/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: listCauseVersions
+      summary: List the published versions of a cause
+      description: One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+      security: *a23
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/causes/{id}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags:
+        - Admin content
+      operationId: getCauseVersion
+      summary: Get one published version of a cause
+      description: The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+      security: *a23
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CauseVersion'
+              examples:
+                causes:
+                  value:
+                    $ref: ../fixtures/responses/admin.causes.version.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/causes/{id}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags:
+        - Admin content
+      operationId: restoreCauseVersion
+      summary: Restore a published version of a cause
+      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      security: *a23
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          description: The cause, with the version restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a24
+              examples:
+                causes:
+                  value:
+                    $ref: ../fixtures/responses/admin.causes.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/causes/{id}/unpublish:
+    post:
+      tags:
+        - Admin content
+      operationId: unpublishCause
+      summary: Unpublish a cause
+      description: Returns it to draft. The original `publishedAt` is kept.
+      security: *a23
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The unpublished cause.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a24
+              examples:
+                causes:
+                  value:
+                    $ref: ../fixtures/responses/admin.causes.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/partners:
+    get:
+      tags:
+        - Admin content
+      operationId: listPartnerAdmin
+      summary: List partners
+      description: |-
+        Every status, not just published.
+
+        Logos show in the Responsible Business partners strip, each linking to the website.
+      security: &a25
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminStatus'
+        - $ref: '#/components/parameters/AdminSearch'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of partners in their editable shape.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items: &a26
+                      $ref: '#/components/schemas/PartnerAdmin'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+              examples:
+                partners:
+                  value:
+                    $ref: ../fixtures/responses/admin.partners.list.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+        - Admin content
+      operationId: createPartner
+      summary: Create a partner
+      description: |-
+        A slug is generated when none is given.
+
+        Logos show in the Responsible Business partners strip, each linking to the website.
+      security: *a25
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartnerCreate'
+      responses:
+        '201':
+          description: The created partner.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a26
+              examples:
+                partners:
+                  value:
+                    $ref: ../fixtures/responses/admin.partners.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/partners/reorder:
+    patch:
+      tags:
+        - Admin content
+      operationId: reorderPartner
+      summary: Reorder partners
+      description: Sets `order` from each id’s position. Ids not listed keep their order.
+      security: *a25
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderRequest'
+      responses:
+        '204':
+          description: Reordered.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/partners/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: getPartnerAdmin
+      summary: Get one partner in its editable shape
+      description: |-
+        References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
+
+        Logos show in the Responsible Business partners strip, each linking to the website.
+      security: *a25
+      responses:
+        '200':
+          description: The partner.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a26
+              examples:
+                partners:
+                  value:
+                    $ref: ../fixtures/responses/admin.partners.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags:
+        - Admin content
+      operationId: updatePartner
+      summary: Update a partner
+      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
+      security: *a25
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartnerUpdate'
+      responses:
+        '200':
+          description: The updated partner.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a26
+              examples:
+                partners:
+                  value:
+                    $ref: ../fixtures/responses/admin.partners.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+        - Admin content
+      operationId: deletePartner
+      summary: Delete a partner
+      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
+      security: *a25
+      responses:
+        '204':
+          description: Moved to Trash.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/partners/{id}/publish:
+    post:
+      tags:
+        - Admin content
+      operationId: publishPartner
+      summary: Publish a partner, now or at a time
+      description: 'Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.'
+      security: *a25
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: The published partner.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a26
+              examples:
+                partners:
+                  value:
+                    $ref: ../fixtures/responses/admin.partners.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/partners/{id}/draft:
+    delete:
+      tags:
+        - Admin content
+      operationId: discardPartnerDraft
+      summary: Discard a partner's unpublished changes
+      description: Drops the saved changes, and any schedule with them. The live version is unchanged.
+      security: *a25
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The partner, as live.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a26
+              examples:
+                partners:
+                  value:
+                    $ref: ../fixtures/responses/admin.partners.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/partners/{id}/schedule:
+    delete:
+      tags:
+        - Admin content
+      operationId: cancelPartnerSchedule
+      summary: Cancel a partner's scheduled publish
+      description: Keeps the saved changes; they simply no longer go live by themselves.
+      security: *a25
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The partner.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a26
+              examples:
+                partners:
+                  value:
+                    $ref: ../fixtures/responses/admin.partners.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/partners/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: listPartnerVersions
+      summary: List the published versions of a partner
+      description: One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+      security: *a25
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/partners/{id}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags:
+        - Admin content
+      operationId: getPartnerVersion
+      summary: Get one published version of a partner
+      description: The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+      security: *a25
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PartnerVersion'
+              examples:
+                partners:
+                  value:
+                    $ref: ../fixtures/responses/admin.partners.version.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/partners/{id}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags:
+        - Admin content
+      operationId: restorePartnerVersion
+      summary: Restore a published version of a partner
+      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      security: *a25
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          description: The partner, with the version restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a26
+              examples:
+                partners:
+                  value:
+                    $ref: ../fixtures/responses/admin.partners.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/partners/{id}/unpublish:
+    post:
+      tags:
+        - Admin content
+      operationId: unpublishPartner
+      summary: Unpublish a partner
+      description: Returns it to draft. The original `publishedAt` is kept.
+      security: *a25
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The unpublished partner.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a26
+              examples:
+                partners:
+                  value:
+                    $ref: ../fixtures/responses/admin.partners.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/pro-bono:
+    get:
+      tags:
+        - Admin content
+      operationId: listProBonoHighlightAdmin
+      summary: List pro bono highlights
+      description: |-
+        Every status, not just published.
+
+        Clients are never named: a title, summary or beneficiary that looks like a name is a 400 naming what was found (ADR-122).
+      security: &a27
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminStatus'
+        - $ref: '#/components/parameters/AdminSearch'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of pro bono highlights in their editable shape.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items: &a28
+                      $ref: '#/components/schemas/ProBonoHighlightAdmin'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+              examples:
+                pro-bono:
+                  value:
+                    $ref: ../fixtures/responses/admin.pro-bono.list.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+        - Admin content
+      operationId: createProBonoHighlight
+      summary: Create a pro bono highlight
+      description: |-
+        A slug is generated when none is given.
+
+        Clients are never named: a title, summary or beneficiary that looks like a name is a 400 naming what was found (ADR-122).
+      security: *a27
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProBonoHighlightCreate'
+      responses:
+        '201':
+          description: The created pro bono highlight.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a28
+              examples:
+                pro-bono:
+                  value:
+                    $ref: ../fixtures/responses/admin.pro-bono.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/pro-bono/reorder:
+    patch:
+      tags:
+        - Admin content
+      operationId: reorderProBonoHighlight
+      summary: Reorder pro bono highlights
+      description: Sets `order` from each id’s position. Ids not listed keep their order.
+      security: *a27
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderRequest'
+      responses:
+        '204':
+          description: Reordered.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/pro-bono/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: getProBonoHighlightAdmin
+      summary: Get one pro bono highlight in its editable shape
+      description: |-
+        References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
+
+        Clients are never named: a title, summary or beneficiary that looks like a name is a 400 naming what was found (ADR-122).
+      security: *a27
+      responses:
+        '200':
+          description: The pro bono highlight.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a28
+              examples:
+                pro-bono:
+                  value:
+                    $ref: ../fixtures/responses/admin.pro-bono.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags:
+        - Admin content
+      operationId: updateProBonoHighlight
+      summary: Update a pro bono highlight
+      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
+      security: *a27
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProBonoHighlightUpdate'
+      responses:
+        '200':
+          description: The updated pro bono highlight.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a28
+              examples:
+                pro-bono:
+                  value:
+                    $ref: ../fixtures/responses/admin.pro-bono.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+        - Admin content
+      operationId: deleteProBonoHighlight
+      summary: Delete a pro bono highlight
+      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
+      security: *a27
+      responses:
+        '204':
+          description: Moved to Trash.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/pro-bono/{id}/publish:
+    post:
+      tags:
+        - Admin content
+      operationId: publishProBonoHighlight
+      summary: Publish a pro bono highlight, now or at a time
+      description: 'Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.'
+      security: *a27
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: The published pro bono highlight.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a28
+              examples:
+                pro-bono:
+                  value:
+                    $ref: ../fixtures/responses/admin.pro-bono.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/pro-bono/{id}/draft:
+    delete:
+      tags:
+        - Admin content
+      operationId: discardProBonoHighlightDraft
+      summary: Discard a pro bono highlight's unpublished changes
+      description: Drops the saved changes, and any schedule with them. The live version is unchanged.
+      security: *a27
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The pro bono highlight, as live.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a28
+              examples:
+                pro-bono:
+                  value:
+                    $ref: ../fixtures/responses/admin.pro-bono.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/pro-bono/{id}/schedule:
+    delete:
+      tags:
+        - Admin content
+      operationId: cancelProBonoHighlightSchedule
+      summary: Cancel a pro bono highlight's scheduled publish
+      description: Keeps the saved changes; they simply no longer go live by themselves.
+      security: *a27
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The pro bono highlight.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a28
+              examples:
+                pro-bono:
+                  value:
+                    $ref: ../fixtures/responses/admin.pro-bono.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/pro-bono/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: listProBonoHighlightVersions
+      summary: List the published versions of a pro bono highlight
+      description: One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+      security: *a27
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/pro-bono/{id}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags:
+        - Admin content
+      operationId: getProBonoHighlightVersion
+      summary: Get one published version of a pro bono highlight
+      description: The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+      security: *a27
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProBonoHighlightVersion'
+              examples:
+                pro-bono:
+                  value:
+                    $ref: ../fixtures/responses/admin.pro-bono.version.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/pro-bono/{id}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags:
+        - Admin content
+      operationId: restoreProBonoHighlightVersion
+      summary: Restore a published version of a pro bono highlight
+      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      security: *a27
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          description: The pro bono highlight, with the version restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a28
+              examples:
+                pro-bono:
+                  value:
+                    $ref: ../fixtures/responses/admin.pro-bono.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/pro-bono/{id}/unpublish:
+    post:
+      tags:
+        - Admin content
+      operationId: unpublishProBonoHighlight
+      summary: Unpublish a pro bono highlight
+      description: Returns it to draft. The original `publishedAt` is kept.
+      security: *a27
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The unpublished pro bono highlight.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a28
+              examples:
+                pro-bono:
+                  value:
+                    $ref: ../fixtures/responses/admin.pro-bono.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
   # --- END GENERATED admin content paths ---
 
   /api/v1/admin/content/practice-areas/{id}/duplicate:
@@ -10619,6 +12651,167 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/admin/stories/tag:
+    post:
+      tags: [Admin Responsible Business]
+      operationId: tagStories
+      summary: Tag stories with a cause or a partner
+      description: |
+        "Tag 2 stories" on a cause and "Shows on" on a partner (designs S5-3, S6-2, ADR-124).
+        Adds exactly one of `cause` and `partner` to each story; their existing ones stay. Live
+        stories change at once, and a saved draft holding the same list gets it too. An unknown
+        story, cause or partner is a 404.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [stories]
+              properties:
+                stories:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: { $ref: '#/components/schemas/ObjectId' }
+                cause: { $ref: '#/components/schemas/ObjectId' }
+                partner: { $ref: '#/components/schemas/ObjectId' }
+            example:
+              stories: [665f00000000000000000201]
+              cause: 665f00000000000000000105
+      responses:
+        '200':
+          description: How many stories changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [updated]
+                    properties:
+                      updated: { type: integer, minimum: 0 }
+              example:
+                data: { updated: 2 }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/stories/move-candidates:
+    get:
+      tags: [Admin Responsible Business]
+      operationId: listStoryMoveCandidates
+      summary: Older Insights posts that look like CSR
+      description: |
+        "Move from Insights" (design S11, ADR-124): posts in the pro bono category or with CSR
+        words in the title or summary, newest first, leaving out any already moved.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The posts to offer.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/StoryMoveCandidate' }
+              example:
+                data:
+                  - id: 665f00000000000000000201
+                    title: Lagos Food Bank outreach
+                    type: gallery
+                    status: draft
+                    publishedAt: null
+                    path: /insights/lagos-food-bank-outreach
+                    photos: 9
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/stories/move-from-insight/{id}:
+    post:
+      tags: [Admin Responsible Business]
+      operationId: moveInsightToStory
+      summary: Move an Insights post into a story
+      description: |
+        The post becomes a story with the same text, photos, videos, date and slug (design S11,
+        ADR-124), tagged with the causes and partners given. A live post becomes a live story;
+        then `redirect` sends the old address to `/responsible-business/{slug}` (301) and
+        `removeFromInsights` unpublishes the post. The post is kept, so publishing it again moves
+        it back and drops the redirect. A post already moved is a 409.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                causes:
+                  type: array
+                  maxItems: 10
+                  default: []
+                  items: { $ref: '#/components/schemas/ObjectId' }
+                partners:
+                  type: array
+                  maxItems: 20
+                  default: []
+                  items: { $ref: '#/components/schemas/ObjectId' }
+                redirect: { type: boolean, default: true }
+                removeFromInsights: { type: boolean, default: true }
+            example:
+              causes: [665f00000000000000000105]
+              partners: [665f00000000000000000106]
+              redirect: true
+              removeFromInsights: true
+      responses:
+        '201':
+          description: The new story.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/StoryAdmin' }
+              examples:
+                stories:
+                  value:
+                    $ref: '../fixtures/responses/admin.stories.detail.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/v1/admin/insights/bulk:
     post:
       tags: [Admin insights]
@@ -11702,6 +13895,26 @@ components:
       schema:
         type: string
         enum: [in_review, changes_requested, approved]
+    AdminStoryCause:
+      name: cause
+      in: query
+      required: false
+      description: Stories only. Stories tagged with this cause id (ADR-121).
+      schema: { $ref: '#/components/schemas/ObjectId' }
+    AdminStoryPartner:
+      name: partner
+      in: query
+      required: false
+      description: |
+        Stories only. Stories with this partner id; with `pageSize=1`, `meta.total` is the
+        partner's story count.
+      schema: { $ref: '#/components/schemas/ObjectId' }
+    AdminStoryYear:
+      name: year
+      in: query
+      required: false
+      description: Stories only. Stories that started in this year.
+      schema: { type: integer, minimum: 1967, maximum: 2200 }
     AdminSearch:
       name: q
       in: query
@@ -13315,8 +15528,16 @@ components:
         - publications
         - recognition
         - recentPublications
+        - community
       description: The attorney profile. Email is public, shown on the profile.
       properties:
+        community:
+          type: array
+          maxItems: 12
+          description: |
+            Live Responsible Business stories this person was involved in, newest first, shown
+            under Community (ADR-121).
+          items: { $ref: '#/components/schemas/StoryCard' }
         id:
           $ref: '#/components/schemas/ObjectId'
         slug:
@@ -14417,8 +16638,16 @@ components:
         - whyChooseUs
         - insightsSection
         - latestInsights
+        - featuredStory
         - seo
       properties:
+        featuredStory:
+          oneOf:
+            - $ref: '#/components/schemas/StoryCard'
+            - type: 'null'
+          description: |
+            The Responsible Business featured story for Pro Bono & Community, when the editor
+            chose to show it on Home too (ADR-123); otherwise null.
         sections:
           $ref: '#/components/schemas/LibrarySections'
         layout:
@@ -15344,14 +17573,275 @@ components:
         seo:
           $ref: '#/components/schemas/Seo'
 
+    CauseRef:
+      type: object
+      additionalProperties: false
+      required: [slug, name]
+      description: A cause as a chip on a story card (ADR-121).
+      properties:
+        slug: { $ref: '#/components/schemas/Slug' }
+        name: { type: string }
+
+    Cause:
+      type: object
+      additionalProperties: false
+      required: [slug, name, icon, description]
+      description: A cause, a filter for the stories (ADR-121). `slug` is the `cause` filter value.
+      properties:
+        slug: { $ref: '#/components/schemas/Slug' }
+        name: { type: string }
+        icon:
+          type: [string, 'null']
+          description: An icon key from the design's set, such as `leaf`.
+        description: { type: [string, 'null'] }
+
+    Partner:
+      type: object
+      additionalProperties: false
+      required: [slug, name, logo, website, description]
+      description: A partner organisation; its logo links to its website (ADR-121).
+      properties:
+        slug: { $ref: '#/components/schemas/Slug' }
+        name: { type: string }
+        logo: { $ref: '#/components/schemas/NullableImage' }
+        website: { type: [string, 'null'], format: uri }
+        description: { type: [string, 'null'] }
+
+    StoryCard:
+      type: object
+      additionalProperties: false
+      required: [slug, title, startDate, endDate, location, summary, cover, causes]
+      description: A story in the grid, the featured slot, Home or a profile (ADR-121).
+      properties:
+        slug:
+          $ref: '#/components/schemas/Slug'
+          description: The story page is `/responsible-business/{slug}`.
+        title: { type: string }
+        startDate: { type: [string, 'null'], format: date }
+        endDate:
+          type: [string, 'null']
+          format: date
+          description: Set for a story over several days.
+        location: { type: [string, 'null'] }
+        summary: { type: [string, 'null'] }
+        cover:
+          $ref: '#/components/schemas/NullableImage'
+          description: The cover image or, without one, the first gallery photo.
+        causes:
+          type: array
+          items: { $ref: '#/components/schemas/CauseRef' }
+
+    StoryDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - slug
+        - title
+        - startDate
+        - endDate
+        - location
+        - summary
+        - cover
+        - causes
+        - body
+        - gallery
+        - videos
+        - links
+        - partners
+        - impact
+        - people
+        - downloads
+        - seo
+      description: A story page and its sections (ADR-121). An empty section is hidden.
+      properties:
+        slug: { $ref: '#/components/schemas/Slug' }
+        title: { type: string }
+        startDate: { type: [string, 'null'], format: date }
+        endDate: { type: [string, 'null'], format: date }
+        location: { type: [string, 'null'] }
+        summary: { type: [string, 'null'] }
+        cover: { $ref: '#/components/schemas/NullableImage' }
+        causes:
+          type: array
+          items: { $ref: '#/components/schemas/CauseRef' }
+        body:
+          type: [string, 'null']
+          description: The write-up, sanitised HTML. A `<blockquote>` is a pull quote.
+        gallery:
+          type: array
+          description: Photos in order, opened as a lightbox. The first is the cover.
+          items:
+            type: object
+            additionalProperties: false
+            required: [image, caption]
+            properties:
+              image: { $ref: '#/components/schemas/Image' }
+              caption: { type: [string, 'null'] }
+        videos:
+          type: array
+          description: |
+            Each plays on the page: an uploaded `video`, or a YouTube, Instagram, LinkedIn or
+            Facebook `url` to embed. Exactly one of the two is set.
+          items:
+            type: object
+            additionalProperties: false
+            required: [video, url, poster, caption]
+            properties:
+              video:
+                oneOf:
+                  - $ref: '#/components/schemas/Video'
+                  - type: 'null'
+              url: { type: [string, 'null'], format: uri }
+              poster:
+                $ref: '#/components/schemas/NullableImage'
+                description: Null uses the video's own `posterUrl`, its first frame.
+              caption: { type: [string, 'null'] }
+        links:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, url]
+            properties:
+              label: { type: string }
+              url: { type: string, format: uri }
+        partners:
+          type: array
+          items: { $ref: '#/components/schemas/Partner' }
+        impact:
+          type: array
+          description: This story's figures.
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, value]
+            properties:
+              label: { type: string }
+              value: { type: integer, minimum: 0 }
+        people:
+          type: array
+          description: People involved, live profiles only.
+          items: { $ref: '#/components/schemas/PersonSummary' }
+        downloads:
+          type: array
+          description: Reports to download; the link text is the document's `title`.
+          items: { $ref: '#/components/schemas/Document' }
+        seo:
+          $ref: '#/components/schemas/Seo'
+          description: The share image and text for LinkedIn and WhatsApp.
+
+    ProBonoHighlight:
+      type: object
+      additionalProperties: false
+      required: [title, practiceArea, summary, beneficiary, year]
+      description: A pro bono matter; the client is never named (ADR-122).
+      properties:
+        title: { type: string }
+        practiceArea:
+          oneOf:
+            - $ref: '#/components/schemas/PracticeAreaLink'
+            - type: 'null'
+        summary: { type: string }
+        beneficiary:
+          type: [string, 'null']
+          description: Who benefited, described rather than named.
+        year: { type: integer }
+
+    StoryMoveCandidate:
+      type: object
+      additionalProperties: false
+      required: [id, title, type, status, publishedAt, path, photos]
+      description: An Insights post that looks like CSR (ADR-124).
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        title: { type: string }
+        type: { $ref: '#/components/schemas/InsightType' }
+        status: { type: string, enum: [draft, published] }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        path:
+          type: string
+          description: The old address, `/insights/{slug}`.
+        photos:
+          type: integer
+          minimum: 0
+          description: Photos and videos in its gallery.
+
+    ImpactTotal:
+      type: object
+      additionalProperties: false
+      required: [label, total]
+      properties:
+        label: { type: string }
+        total:
+          type: integer
+          description: The figures with this label summed over every live story.
+
     ResponsibleBusinessPage:
       type: object
       additionalProperties: false
-      required: [key, layout, sections, title, images, backLink, seo]
+      required:
+        - key
+        - layout
+        - sections
+        - title
+        - images
+        - backLink
+        - seo
+        - intro
+        - impactSummary
+        - causes
+        - featuredStory
+        - proBono
+        - partners
+        - partnerWithUs
       description: |
-        The CSR page. Its grid is `GET /insights?category=pro_bono`, 9 per page. The nav
-        highlights Practice Areas while it is open.
+        The CSR page. Its stories grid is `GET /stories` (ADR-121), filtered by `causes` and
+        year; `GET /insights?category=pro_bono` still answers for the posts not yet moved. The
+        nav highlights Practice Areas while it is open.
       properties:
+        intro:
+          type: [string, 'null']
+          description: The page header's intro (ADR-123).
+        impactSummary:
+          type: object
+          additionalProperties: false
+          required: [items]
+          description: The stat cards, each a label totalled over the live stories (ADR-123).
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/ImpactTotal' }
+        causes:
+          type: array
+          description: Live causes in order, the stories filter.
+          items: { $ref: '#/components/schemas/Cause' }
+        featuredStory:
+          oneOf:
+            - $ref: '#/components/schemas/StoryCard'
+            - type: 'null'
+          description: The story leading the page; null when none is picked or it is not live.
+        proBono:
+          type: array
+          description: Live pro bono highlights in order (ADR-122).
+          items: { $ref: '#/components/schemas/ProBonoHighlight' }
+        partners:
+          type: array
+          description: The partners strip, in order.
+          items: { $ref: '#/components/schemas/Partner' }
+        partnerWithUs:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [headline, text, cta]
+              properties:
+                headline: { type: string }
+                text: { type: [string, 'null'] }
+                cta:
+                  oneOf:
+                    - $ref: '#/components/schemas/Link'
+                    - type: 'null'
+            - type: 'null'
+          description: The "Partner with us" band; null until the firm writes it.
         sections:
           $ref: '#/components/schemas/LibrarySections'
         layout:
@@ -17272,6 +19762,277 @@ components:
         applyUrl: { type: [string, 'null'], format: uri }
         _expanded: { $ref: '#/components/schemas/Expanded' }
 
+    StoryAdmin:
+      type: object
+      additionalProperties: false
+      description: |
+        A Responsible Business story at `/responsible-business/{slug}` (ADR-121), with the design's
+        ten sections. Empty sections stay hidden on the site.
+      required:
+        - id
+        - slug
+        - status
+        - publishedAt
+        - order
+        - revision
+        - createdAt
+        - updatedAt
+        - title
+        - startDate
+        - endDate
+        - location
+        - causes
+        - coverImage
+        - summary
+        - body
+        - gallery
+        - videos
+        - links
+        - partners
+        - impact
+        - people
+        - downloads
+        - seo
+        - _expanded
+        - draftState
+      properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
+        id: { $ref: '#/components/schemas/ObjectId' }
+        slug: { $ref: '#/components/schemas/Slug' }
+        status: { type: string, enum: [draft, published] }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        order: { type: integer }
+        revision: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        title: { type: string, maxLength: 200 }
+        startDate:
+          type: [string, 'null']
+          format: date
+          description: The day it happened, or the first of several. Stories list newest first by it.
+        endDate:
+          type: [string, 'null']
+          format: date
+          description: The last day, for a story over several days; not before `startDate`.
+        location: { type: [string, 'null'], maxLength: 120 }
+        causes:
+          type: array
+          maxItems: 10
+          description: Ids from `/admin/content/causes`.
+          items: { $ref: '#/components/schemas/ObjectId' }
+        coverImage:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: The card and page-top picture. When null, the first gallery photo is the cover.
+        summary:
+          type: [string, 'null']
+          maxLength: 300
+          description: The one-line summary for cards.
+        body:
+          type: [string, 'null']
+          description: The write-up, sanitised HTML. A pull quote is a `<blockquote>`.
+        gallery:
+          type: array
+          maxItems: 60
+          description: Photos in display order, opened as a lightbox.
+          items:
+            type: object
+            additionalProperties: false
+            required: [image, caption]
+            properties:
+              image: { $ref: '#/components/schemas/ObjectId' }
+              caption: { type: [string, 'null'], maxLength: 300 }
+        videos:
+          type: array
+          maxItems: 20
+          description: |
+            Each is an uploaded MP4 (`video`) or a YouTube, Instagram, LinkedIn or Facebook link
+            (`url`), exactly one of the two.
+          items:
+            type: object
+            additionalProperties: false
+            required: [video, url, poster, caption]
+            properties:
+              video:
+                oneOf:
+                  - $ref: '#/components/schemas/ObjectId'
+                  - type: 'null'
+              url: { type: [string, 'null'], format: uri }
+              poster:
+                oneOf:
+                  - $ref: '#/components/schemas/ObjectId'
+                  - type: 'null'
+                description: An image; null uses the video's first frame.
+              caption: { type: [string, 'null'], maxLength: 300 }
+        links:
+          type: array
+          maxItems: 20
+          description: The partner's website, press coverage or social posts.
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, url]
+            properties:
+              label: { type: string, maxLength: 120 }
+              url: { type: string, format: uri }
+        partners:
+          type: array
+          maxItems: 20
+          description: Ids from `/admin/content/partners`; their logo and website come with them.
+          items: { $ref: '#/components/schemas/ObjectId' }
+        impact:
+          type: array
+          maxItems: 12
+          description: |
+            Impact figures. Labels come from the Responsible Business page's
+            `impactSummary.measures`, so the page totals add up.
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, value]
+            properties:
+              label: { type: string, maxLength: 80 }
+              value: { type: integer, minimum: 0 }
+        people:
+          type: array
+          maxItems: 40
+          description: People involved; the story shows under Community on each live profile.
+          items: { $ref: '#/components/schemas/ObjectId' }
+        downloads:
+          type: array
+          maxItems: 10
+          description: Reports to download; the link text is the document's title.
+          items:
+            type: object
+            additionalProperties: false
+            required: [document]
+            properties:
+              document:
+                $ref: '#/components/schemas/ObjectId'
+                description: A PDF from the media library.
+        seo: { $ref: '#/components/schemas/InsightSeoWrite' }
+        _expanded: { $ref: '#/components/schemas/Expanded' }
+
+    CauseAdmin:
+      type: object
+      additionalProperties: false
+      description: A cause stories are tagged and filtered by (ADR-121).
+      required:
+        - id
+        - slug
+        - status
+        - publishedAt
+        - order
+        - revision
+        - createdAt
+        - updatedAt
+        - name
+        - icon
+        - description
+        - _expanded
+        - draftState
+      properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
+        id: { $ref: '#/components/schemas/ObjectId' }
+        slug: { $ref: '#/components/schemas/Slug' }
+        status: { type: string, enum: [draft, published] }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        order: { type: integer }
+        revision: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        name: { type: string, maxLength: 80 }
+        icon:
+          type: [string, 'null']
+          maxLength: 40
+          description: An icon key from the dashboard's set, such as `leaf`. Causes have no colour.
+        description: { type: [string, 'null'], maxLength: 300 }
+        _expanded: { $ref: '#/components/schemas/Expanded' }
+
+    PartnerAdmin:
+      type: object
+      additionalProperties: false
+      description: A partner organisation in the logo strip, picked on stories (ADR-121).
+      required:
+        - id
+        - slug
+        - status
+        - publishedAt
+        - order
+        - revision
+        - createdAt
+        - updatedAt
+        - name
+        - logo
+        - website
+        - description
+        - _expanded
+        - draftState
+      properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
+        id: { $ref: '#/components/schemas/ObjectId' }
+        slug: { $ref: '#/components/schemas/Slug' }
+        status: { type: string, enum: [draft, published] }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        order: { type: integer }
+        revision: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        name: { type: string, maxLength: 160 }
+        logo:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+        website: { type: [string, 'null'], format: uri }
+        description: { type: [string, 'null'], maxLength: 300 }
+        _expanded: { $ref: '#/components/schemas/Expanded' }
+
+    ProBonoHighlightAdmin:
+      type: object
+      additionalProperties: false
+      description: |
+        A pro bono highlight (ADR-122). It never names the client: a write whose title, summary or
+        beneficiary looks like a name ("Mrs Bello") is a 400 saying what was found.
+      required:
+        - id
+        - slug
+        - status
+        - publishedAt
+        - order
+        - revision
+        - createdAt
+        - updatedAt
+        - title
+        - practiceArea
+        - summary
+        - beneficiary
+        - year
+        - _expanded
+        - draftState
+      properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
+        id: { $ref: '#/components/schemas/ObjectId' }
+        slug: { $ref: '#/components/schemas/Slug' }
+        status: { type: string, enum: [draft, published] }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        order: { type: integer }
+        revision: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        title: { type: string, maxLength: 200 }
+        practiceArea:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+        summary: { type: string, maxLength: 600 }
+        beneficiary:
+          type: [string, 'null']
+          maxLength: 200
+          description: Who benefited, described ("a widow"), never named.
+        year: { type: integer, minimum: 1967, maximum: 2200 }
+        _expanded: { $ref: '#/components/schemas/Expanded' }
+
     # --- BEGIN GENERATED admin content schemas (npm run spec:gen) ---
     PracticeAreaCreate:
       type: object
@@ -18156,6 +20917,384 @@ components:
             - 'null'
         data:
           $ref: '#/components/schemas/CustomPageAdmin'
+    StoryCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - title
+      description: Creates a story. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back.
+      properties: &a11
+        slug:
+          $ref: '#/components/schemas/Slug'
+        title:
+          type: string
+          maxLength: 200
+        startDate:
+          type:
+            - string
+            - 'null'
+          format: date
+          description: The day it happened, or the first of several. Stories list newest first by it.
+        endDate:
+          type:
+            - string
+            - 'null'
+          format: date
+          description: The last day, for a story over several days; not before `startDate`.
+        location:
+          type:
+            - string
+            - 'null'
+          maxLength: 120
+        causes:
+          type: array
+          maxItems: 10
+          description: Ids from `/admin/content/causes`.
+          items:
+            $ref: '#/components/schemas/ObjectId'
+        coverImage:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: The card and page-top picture. When null, the first gallery photo is the cover.
+        summary:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+          description: The one-line summary for cards.
+        body:
+          type:
+            - string
+            - 'null'
+          description: The write-up, sanitised HTML. A pull quote is a `<blockquote>`.
+        gallery:
+          type: array
+          maxItems: 60
+          description: Photos in display order, opened as a lightbox.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - image
+              - caption
+            properties:
+              image:
+                $ref: '#/components/schemas/ObjectId'
+              caption:
+                type:
+                  - string
+                  - 'null'
+                maxLength: 300
+        videos:
+          type: array
+          maxItems: 20
+          description: |
+            Each is an uploaded MP4 (`video`) or a YouTube, Instagram, LinkedIn or Facebook link
+            (`url`), exactly one of the two.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - video
+              - url
+              - poster
+              - caption
+            properties:
+              video:
+                oneOf:
+                  - $ref: '#/components/schemas/ObjectId'
+                  - type: 'null'
+              url:
+                type:
+                  - string
+                  - 'null'
+                format: uri
+              poster:
+                oneOf:
+                  - $ref: '#/components/schemas/ObjectId'
+                  - type: 'null'
+                description: An image; null uses the video's first frame.
+              caption:
+                type:
+                  - string
+                  - 'null'
+                maxLength: 300
+        links:
+          type: array
+          maxItems: 20
+          description: The partner's website, press coverage or social posts.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - label
+              - url
+            properties:
+              label:
+                type: string
+                maxLength: 120
+              url:
+                type: string
+                format: uri
+        partners:
+          type: array
+          maxItems: 20
+          description: Ids from `/admin/content/partners`; their logo and website come with them.
+          items:
+            $ref: '#/components/schemas/ObjectId'
+        impact:
+          type: array
+          maxItems: 12
+          description: |
+            Impact figures. Labels come from the Responsible Business page's
+            `impactSummary.measures`, so the page totals add up.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - label
+              - value
+            properties:
+              label:
+                type: string
+                maxLength: 80
+              value:
+                type: integer
+                minimum: 0
+        people:
+          type: array
+          maxItems: 40
+          description: People involved; the story shows under Community on each live profile.
+          items:
+            $ref: '#/components/schemas/ObjectId'
+        downloads:
+          type: array
+          maxItems: 10
+          description: Reports to download; the link text is the document's title.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - document
+            properties:
+              document:
+                $ref: '#/components/schemas/ObjectId'
+                description: A PDF from the media library.
+        seo:
+          $ref: '#/components/schemas/InsightSeoWrite'
+    StoryUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: Any subset of the story fields. Requires `If-Match`.
+      properties: *a11
+    StoryVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - publishedAt
+        - publishedBy
+        - note
+        - data
+      description: One publish of a story, with its content as published (ADR-076).
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note:
+          type:
+            - string
+            - 'null'
+        data:
+          $ref: '#/components/schemas/StoryAdmin'
+    CauseCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      description: Creates a cause. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back.
+      properties: &a12
+        slug:
+          $ref: '#/components/schemas/Slug'
+        name:
+          type: string
+          maxLength: 80
+        icon:
+          type:
+            - string
+            - 'null'
+          maxLength: 40
+          description: An icon key from the dashboard's set, such as `leaf`. Causes have no colour.
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+    CauseUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: Any subset of the cause fields. Requires `If-Match`.
+      properties: *a12
+    CauseVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - publishedAt
+        - publishedBy
+        - note
+        - data
+      description: One publish of a cause, with its content as published (ADR-076).
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note:
+          type:
+            - string
+            - 'null'
+        data:
+          $ref: '#/components/schemas/CauseAdmin'
+    PartnerCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      description: Creates a partner. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back.
+      properties: &a13
+        slug:
+          $ref: '#/components/schemas/Slug'
+        name:
+          type: string
+          maxLength: 160
+        logo:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+        website:
+          type:
+            - string
+            - 'null'
+          format: uri
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+    PartnerUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: Any subset of the partner fields. Requires `If-Match`.
+      properties: *a13
+    PartnerVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - publishedAt
+        - publishedBy
+        - note
+        - data
+      description: One publish of a partner, with its content as published (ADR-076).
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note:
+          type:
+            - string
+            - 'null'
+        data:
+          $ref: '#/components/schemas/PartnerAdmin'
+    ProBonoHighlightCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - title
+        - summary
+        - year
+      description: Creates a pro bono highlight. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back.
+      properties: &a14
+        slug:
+          $ref: '#/components/schemas/Slug'
+        title:
+          type: string
+          maxLength: 200
+        practiceArea:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+        summary:
+          type: string
+          maxLength: 600
+        beneficiary:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+          description: Who benefited, described ("a widow"), never named.
+        year:
+          type: integer
+          minimum: 1967
+          maximum: 2200
+    ProBonoHighlightUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: Any subset of the pro bono highlight fields. Requires `If-Match`.
+      properties: *a14
+    ProBonoHighlightVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - publishedAt
+        - publishedBy
+        - note
+        - data
+      description: One publish of a pro bono highlight, with its content as published (ADR-076).
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note:
+          type:
+            - string
+            - 'null'
+        data:
+          $ref: '#/components/schemas/ProBonoHighlightAdmin'
     # --- END GENERATED admin content schemas ---
 
     ReorderRequest:

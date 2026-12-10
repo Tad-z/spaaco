@@ -4,7 +4,9 @@ import { Person } from '../models/index.js';
 import { findPracticeAreaId } from './practice-area-lookup.service.js';
 import { NotFoundError } from '../core/errors.js';
 import { listInsightsByAuthor } from './insight.service.js';
+import { listStoriesForPerson } from './story.service.js';
 import type {
+  IStoryCardDoc,
   IInsightDoc,
   IPersonDetailDoc,
   IPersonWithPhoto,
@@ -123,7 +125,7 @@ export async function listPeople(
 export async function getPersonBySlug(
   slug: string,
   options: PreviewOptions = {}
-): Promise<{ person: IPersonDetailDoc; insights: IInsightDoc[] }> {
+): Promise<{ person: IPersonDetailDoc; insights: IInsightDoc[]; community: IStoryCardDoc[] }> {
   const person = await Person.findOne({ slug, ...publishedFilter(options) })
     .populate(personCardFields(options))
     .populate(publishedPopulate('office', options))
@@ -134,9 +136,13 @@ export async function getPersonBySlug(
   if (!person) throw new NotFoundError('Attorney');
 
   // Loaded here rather than by the controller, which calls one service method.
-  const insights = await listInsightsByAuthor(person._id, options);
+  const [insights, community] = await Promise.all([
+    listInsightsByAuthor(person._id, options),
+    // Stories they were involved in, under Community (ADR-121).
+    listStoriesForPerson(person._id, options),
+  ]);
 
-  return { person, insights };
+  return { person, insights, community };
 }
 
 /** Picked people (Home's Our People row), in the order given (ADR-084). */

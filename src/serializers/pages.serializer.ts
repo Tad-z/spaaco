@@ -37,6 +37,7 @@ import {
 import { visibleSections } from '../helpers/page-layout.helper.js';
 import { toEventFeature, toHomeHero } from './home.serializer.js';
 import { toLibrarySections } from './section-library.serializer.js';
+import { toCause, toPartner, toProBono, toStoryCard } from './story.serializer.js';
 
 /**
  * One composer per page key.
@@ -71,6 +72,7 @@ function composeHome({
   leadership,
   insights,
   awards,
+  homeStory,
   now,
 }: IPageSources): Composed<HomePage> {
   const hero = required(page.hero ? toHomeHero(page.hero, now) : null, 'home', 'hero');
@@ -121,6 +123,7 @@ function composeHome({
     },
     insightsSection: toSectionHeader(required(page.insightsSection, 'home', 'insightsSection')),
     latestInsights: insights.map(insightCard),
+    featuredStory: homeStory ? toStoryCard(homeStory) : null,
     seo: toSeo(page.seo),
   };
 }
@@ -329,8 +332,12 @@ function composeRecognition({ page }: IPageSources): Composed<RecognitionPage> {
   };
 }
 
-function composeResponsibleBusiness({ page }: IPageSources): Composed<ResponsibleBusinessPage> {
+function composeResponsibleBusiness({
+  page,
+  responsibleBusiness,
+}: IPageSources): Composed<ResponsibleBusinessPage> {
   const backLink = required(toLink(page.backLink), 'responsible-business', 'backLink');
+  const partnerWithUs = page.partnerWithUs;
 
   return {
     key: 'responsible-business',
@@ -338,6 +345,22 @@ function composeResponsibleBusiness({ page }: IPageSources): Composed<Responsibl
     images: toImages(page.images),
     backLink,
     seo: toSeo(page.seo),
+    // ADR-123.
+    intro: page.intro ?? null,
+    impactSummary: { items: responsibleBusiness?.impactTotals ?? [] },
+    causes: (responsibleBusiness?.causes ?? []).map(toCause),
+    featuredStory: responsibleBusiness?.featuredStory
+      ? toStoryCard(responsibleBusiness.featuredStory)
+      : null,
+    proBono: (responsibleBusiness?.proBono ?? []).map(toProBono),
+    partners: (responsibleBusiness?.partners ?? []).map(toPartner),
+    partnerWithUs: partnerWithUs
+      ? {
+          headline: partnerWithUs.headline,
+          text: partnerWithUs.text ?? null,
+          cta: toLink(partnerWithUs.cta),
+        }
+      : null,
   };
 }
 

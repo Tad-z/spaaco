@@ -1,0 +1,59 @@
+{
+  "data": {
+    "id": "665f1a2b3c4d5e6f70819293",
+    "slug": "example",
+    "status": "published",
+    "publishedAt": "2026-06-01T00:00:00.000Z",
+    "order": 0,
+    "revision": 3,
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "updatedAt": "2026-06-01T00:00:00.000Z",
+    "title": "Lagos Food Bank outreach",
+    "startDate": "2024-12-06",
+    "endDate": null,
+    "location": "Lagos",
+    "causes": ["665f00000000000000000105"],
+    "coverImage": "665f00000000000000000101",
+    "summary": "[PENDING FROM FIRM]",
+    "body": "<p>[PENDING FROM FIRM]</p>",
+    "gallery": [
+      {
+        "image": "665f00000000000000000101",
+        "caption": null
+      }
+    ],
+    "videos": [],
+    "links": [
+      {
+        "label": "Visit Website",
+        "url": "https://lagosfoodbank.org"
+      }
+    ],
+    "partners": ["665f00000000000000000106"],
+    "impact": [],
+    "people": ["665f00000000000000000102"],
+    "downloads": [],
+    "seo": {
+      "title": null,
+      "description": null,
+      "ogImage": null
+    },
+    "draftState": {
+      "hasDraft": false,
+      "savedAt": null,
+      "savedBy": null,
+      "scheduledFor": null
+    },
+    "_expanded": {
+      "665f00000000000000000101": {
+        "kind": "media",
+        "url": "https://placehold.co/1200x900?text=Example",
+        "alt": "A placeholder image, replaced when the firm uploads the real one"
+      },
+      "665f00000000000000000102": {
+        "kind": "person",
+        "displayName": "Dr. Babatunde Ajibade, SAN"
+      }
+    }
+  }
+}

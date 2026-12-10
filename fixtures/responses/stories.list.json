@@ -1,0 +1,39 @@
+{
+  "data": [
+    {
+      "slug": "lagos-food-bank-outreach",
+      "title": "Lagos Food Bank outreach",
+      "startDate": "2024-12-06",
+      "endDate": null,
+      "location": "Lagos",
+      "summary": "[PENDING FROM FIRM]",
+      "cover": {
+        "url": "https://placehold.co/1200x800?text=Lagos%20Food%20Bank%20outreach",
+        "alt": "Lagos Food Bank outreach (placeholder)",
+        "width": 1200,
+        "height": 800,
+        "sizes": {
+          "sm": "https://placehold.co/480x320?text=Lagos%20Food%20Bank%20outreach",
+          "md": "https://placehold.co/960x640?text=Lagos%20Food%20Bank%20outreach",
+          "lg": "https://placehold.co/1200x800?text=Lagos%20Food%20Bank%20outreach"
+        },
+        "focalPoint": {
+          "x": 0.5,
+          "y": 0.5
+        }
+      },
+      "causes": [
+        {
+          "slug": "food-security",
+          "name": "Food security"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 9,
+    "total": 1,
+    "totalPages": 1
+  }
+}

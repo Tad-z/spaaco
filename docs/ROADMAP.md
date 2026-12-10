@@ -228,6 +228,10 @@ Folders, tags, bulk upload with an unsupported-files list, SVG (sanitised) and t
 
 Stories as their own pages with ten sections (header, write-up with pull quotes, gallery, videos by upload or social link, links, partners, impact figures with page totals, people involved, downloads, sharing), causes, partners, pro bono highlights, featured story, and moving the pro bono insights across.
 
+- [x] **A5.1 Stories, causes, partners and pro bono highlights (ADR-121, ADR-122).** Four content collections with the ten story sections, public `GET /stories` and `/stories/{slug}`, Community on profiles, and the client-name check. "Email me when it is live" not built.
+- [x] **A5.2 Landing and featured story (ADR-123).** Intro, impact totals from the stories, causes, featured story (also on Home), pro bono, partners and Partner with us on `GET /pages/responsible-business`.
+- [x] **A5.3 Tagging and moving from Insights (ADR-124).** Tag stories with a cause or partner, the move list and move with a redirect, and `npm run db:move-csr-insights` (deploy step).
+
 ### Phase A6: Inbox and site settings
 
 Messages (reply from the admin, forward to an office, statuses), subscribers (filters, export, removal with a fingerprint, logged requests), and Site settings (general, search defaults, notifications by office, contact email directory, privacy tool to find, export or erase one person's data, retention, backup and export).

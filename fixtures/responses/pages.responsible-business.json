@@ -1,7 +1,15 @@
 {
   "data": {
     "key": "responsible-business",
-    "layout": ["title", "images", "backLink"],
+    "layout": [
+      "title",
+      "images",
+      "intro",
+      "impactSummary",
+      "featuredStory",
+      "partnerWithUs",
+      "backLink"
+    ],
     "title": "RESPONSIBLE BUSINESS",
     "images": [
       {
@@ -60,6 +68,15 @@
       "description": null,
       "ogImage": null
     },
-    "sections": []
+    "sections": [],
+    "intro": null,
+    "impactSummary": {
+      "items": []
+    },
+    "causes": [],
+    "featuredStory": null,
+    "proBono": [],
+    "partners": [],
+    "partnerWithUs": null
   }
 }

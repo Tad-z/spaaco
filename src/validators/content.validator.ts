@@ -25,13 +25,14 @@ import {
   slug,
 } from './common.validator.js';
 import { categoryKey } from './insight-category.validator.js';
+import { findClientName } from '../helpers/client-name.helper.js';
 import type { InsightFormat, InsightType } from '../types/api.js';
 import { librarySections } from './section-library.validator.js';
 import { ADMIN_COLLECTIONS } from '../constants/content-collections.js';
 import type { AdminCollection } from '../constants/content-collections.js';
 
 /**
- * Write schemas for the nine content collections.
+ * Write schemas for the content collections.
  *
  * Rich text is sanitised here, as part of validation, so a service never sees
  * unsanitised HTML and no write path can forget to call the sanitiser.
@@ -432,12 +433,113 @@ const customPageCreate = z
   })
   .strict();
 
+/** A calendar day, `YYYY-MM-DD`. */
+const day = z.string().date();
+
+const storyVideo = z
+  .object({
+    video: objectIdRef.optional(),
+    url: safeUrl.nullable().optional(),
+    poster: objectIdRef.optional(),
+    caption: optionalText(300).optional(),
+  })
+  .strict()
+  .refine((value) => Boolean(value.video) !== Boolean(value.url), {
+    message: 'a video is either an uploaded file or a link, not both or neither',
+  });
+
+/** A Responsible Business story and its ten sections (ADR-121). */
+const storyCreate = z
+  .object({
+    slug: slug.optional(),
+    title: text(200),
+    startDate: day.nullable().optional(),
+    endDate: day.nullable().optional(),
+    location: optionalText(120).optional(),
+    causes: z.array(objectId).max(10).optional(),
+    coverImage: objectIdRef.optional(),
+    summary: optionalText(300).optional(),
+    body: nullableRichText.optional(),
+    gallery: z
+      .array(z.object({ image: objectId, caption: optionalText(300).optional() }).strict())
+      .max(60)
+      .optional(),
+    videos: z.array(storyVideo).max(20).optional(),
+    links: z
+      .array(z.object({ label: text(120), url: safeUrl }).strict())
+      .max(20)
+      .optional(),
+    partners: z.array(objectId).max(20).optional(),
+    impact: z
+      .array(z.object({ label: text(80), value: z.number().int().min(0) }).strict())
+      .max(12)
+      .optional(),
+    people: z.array(objectId).max(40).optional(),
+    downloads: z
+      .array(z.object({ document: objectId }).strict())
+      .max(10)
+      .optional(),
+    seo: seo.strict().optional(),
+  })
+  .strict();
+
 const DROPDOWN_PARENT_ISSUE = {
   message: 'a page in a dropdown names the menu item it sits under',
   path: ['menuParent'],
 };
 const hasParent = (value: { menuPlacement?: string; menuParent?: string | null }): boolean =>
   value.menuPlacement !== 'dropdown' || Boolean(value.menuParent);
+
+const endsAfterStart = (value: { startDate?: string | null; endDate?: string | null }): boolean =>
+  !value.startDate || !value.endDate || value.endDate >= value.startDate;
+
+const END_DATE_ISSUE = { path: ['endDate'], message: 'endDate must not be before startDate' };
+
+const causeCreate = z
+  .object({
+    slug: slug.optional(),
+    name: text(80),
+    icon: optionalText(40).optional(),
+    description: optionalText(300).optional(),
+  })
+  .strict();
+
+const partnerCreate = z
+  .object({
+    slug: slug.optional(),
+    name: text(160),
+    logo: objectIdRef.optional(),
+    website: safeUrl.nullable().optional(),
+    description: optionalText(300).optional(),
+  })
+  .strict();
+
+const proBonoBase = z
+  .object({
+    slug: slug.optional(),
+    title: text(200),
+    practiceArea: objectIdRef.optional(),
+    summary: text(600),
+    beneficiary: optionalText(200).optional(),
+    year: z.number().int().min(1967).max(2200),
+  })
+  .strict();
+
+/** Pro bono highlights never name the client (ADR-122): each text is checked. */
+const noClientNames = (value: Record<string, unknown>, ctx: z.RefinementCtx): void => {
+  for (const field of ['title', 'summary', 'beneficiary']) {
+    const name = findClientName(value[field] as string | null | undefined);
+    if (name !== null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [field],
+        message: `This looks like a name: “${name}”. Pro bono highlights never name clients; describe who was helped instead.`,
+      });
+    }
+  }
+};
+
+const proBonoCreate = proBonoBase.superRefine(noClientNames);
 
 /** Partial of the base, with the same cross-field rule reapplied. */
 const insightUpdate = insightBase
@@ -461,6 +563,10 @@ export const CONTENT_CREATE_SCHEMAS: Record<AdminCollection, ZodTypeAny> = {
   faqs: faqCreate,
   jobs: jobCreate,
   'custom-pages': customPageCreate.refine(hasParent, DROPDOWN_PARENT_ISSUE),
+  stories: storyCreate.refine(endsAfterStart, END_DATE_ISSUE),
+  causes: causeCreate,
+  partners: partnerCreate,
+  'pro-bono': proBonoCreate,
 };
 
 /**
@@ -489,6 +595,10 @@ export const CONTENT_UPDATE_SCHEMAS: Record<AdminCollection, ZodTypeAny> = {
   'custom-pages': nonEmpty(
     customPageCreate.partial().strict().refine(hasParent, DROPDOWN_PARENT_ISSUE)
   ),
+  stories: nonEmpty(storyCreate.partial().strict().refine(endsAfterStart, END_DATE_ISSUE)),
+  causes: nonEmpty(causeCreate.partial().strict()),
+  partners: nonEmpty(partnerCreate.partial().strict()),
+  'pro-bono': nonEmpty(proBonoBase.partial().strict().superRefine(noClientNames)),
 };
 
 /**
@@ -510,6 +620,10 @@ export const CONTENT_RESTORE_FIELDS: Record<AdminCollection, readonly string[]> 
   faqs: restorable(faqCreate.shape),
   jobs: restorable(jobCreate.shape),
   'custom-pages': restorable(customPageCreate.shape),
+  stories: restorable(storyCreate.shape),
+  causes: restorable(causeCreate.shape),
+  partners: restorable(partnerCreate.shape),
+  'pro-bono': restorable(proBonoBase.shape),
 };
 
 export const adminCollectionParams = z.object({ collection: z.enum(ADMIN_COLLECTIONS) });
@@ -522,6 +636,10 @@ export const listContentQuery = pagination.extend({
   // Insights only (ADR-092, ADR-093); other collections ignore them.
   category: categoryKey.optional(),
   review: z.enum(['in_review', 'changes_requested', 'approved']).optional(),
+  // Stories only (ADR-121); other collections ignore them.
+  cause: objectId.optional(),
+  partner: objectId.optional(),
+  year: z.coerce.number().int().min(1967).max(2200).optional(),
 });
 
 export const reorderBody = z.object({ ids: z.array(objectId).min(1).max(500) });

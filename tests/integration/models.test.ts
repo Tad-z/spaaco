@@ -323,6 +323,7 @@ describe('media reference registry', () => {
       'Insight.document',
       'Page.story.profileDownload.document',
       'Person.publications.document',
+      'Story.downloads.document',
     ]);
   });
 

@@ -6,6 +6,7 @@ import type {
   PersonSummary,
   PracticeAreaLead,
   PracticeAreaLink,
+  StoryCard,
 } from '../types/api.js';
 import type { IEducation, IPerson, IPersonRecognition } from '../interfaces/person.interface.js';
 import type { IMedia } from '../interfaces/media.interface.js';
@@ -168,7 +169,8 @@ const toPublications = (
 
 export function toDetail(
   person: PersonDetailSource,
-  recentPublications: InsightCard[] = []
+  recentPublications: InsightCard[] = [],
+  community: StoryCard[] = []
 ): PersonDetail {
   return {
     ...toSummary(person),
@@ -200,6 +202,7 @@ export function toDetail(
       year: item.year ?? null,
     })),
     recentPublications,
+    community,
   };
 }
 

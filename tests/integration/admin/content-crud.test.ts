@@ -815,6 +815,7 @@ describe('every collection', () => {
     'recognition-directories': '/api/v1/recognitions',
     jobs: '/api/v1/jobs',
     'custom-pages': '/api/v1/custom-pages',
+    stories: '/api/v1/stories',
   };
 
   /** An award needs a directory, which only exists once the seed has run. */
@@ -850,6 +851,10 @@ describe('every collection', () => {
         workMode: 'hybrid',
       },
       'custom-pages': { name: 'Smoke Page', template: 'landing' },
+      stories: { title: 'Smoke Story', startDate: '2026-12-12' },
+      causes: { name: 'Smoke cause', icon: 'leaf' },
+      partners: { name: 'Smoke Partner', website: 'https://example.org' },
+      'pro-bono': { title: 'Help for a smoke cooperative', summary: 'A summary.', year: 2026 },
     };
     return bodies[collection] ?? {};
   };

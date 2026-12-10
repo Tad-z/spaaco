@@ -2,7 +2,7 @@
 /**
  * Generates the admin content paths and write schemas in `openapi/openapi.yaml`.
  *
- * The nine content collections are served by one CRUD factory, but the
+ * The content collections are served by one CRUD factory, but the
  * *contract* lists them explicitly: the dashboard needs a concrete request and
  * response type per collection, not a union it has to narrow (ADR-033). Writing
  * 63 operations by hand would guarantee they drift, so they are generated from
@@ -83,6 +83,8 @@ const MEDIA_ID = '665f00000000000000000101';
 const PERSON_ID = '665f00000000000000000102';
 const INDUSTRY_ID = '665f00000000000000000103';
 const DIRECTORY_ID = '665f00000000000000000104';
+const CAUSE_ID = '665f00000000000000000105';
+const PARTNER_ID = '665f00000000000000000106';
 
 const MEDIA_PREVIEW = {
   [MEDIA_ID]: {
@@ -370,6 +372,76 @@ const COLLECTIONS: readonly CollectionSpec[] = [
       seo: { title: null, description: null, ogImage: null },
     },
     expanded: { ...MEDIA_PREVIEW, ...PERSON_PREVIEW },
+  },
+  {
+    slug: 'stories',
+    name: 'Story',
+    label: 'story',
+    plural: 'Responsible Business stories',
+    requiredOnCreate: ['title'],
+    listParams: ['AdminStoryCause', 'AdminStoryPartner', 'AdminStoryYear'],
+    note:
+      'Each story is a page at `/responsible-business/{slug}` (ADR-121); renaming it redirects ' +
+      'the old address. Impact figures with the same label add up to the page totals.',
+    sample: {
+      title: 'Lagos Food Bank outreach',
+      startDate: '2024-12-06',
+      endDate: null,
+      location: 'Lagos',
+      causes: [CAUSE_ID],
+      coverImage: MEDIA_ID,
+      summary: '[PENDING FROM FIRM]',
+      body: '<p>[PENDING FROM FIRM]</p>',
+      gallery: [{ image: MEDIA_ID, caption: null }],
+      videos: [],
+      links: [{ label: 'Visit Website', url: 'https://lagosfoodbank.org' }],
+      partners: [PARTNER_ID],
+      impact: [],
+      people: [PERSON_ID],
+      downloads: [],
+      seo: { title: null, description: null, ogImage: null },
+    },
+    expanded: { ...MEDIA_PREVIEW, ...PERSON_PREVIEW },
+  },
+  {
+    slug: 'causes',
+    name: 'Cause',
+    label: 'cause',
+    plural: 'causes',
+    requiredOnCreate: ['name'],
+    note: 'Causes filter the stories on Responsible Business; a story can have several.',
+    sample: { name: 'Food security', icon: null, description: '[PENDING FROM FIRM]' },
+  },
+  {
+    slug: 'partners',
+    name: 'Partner',
+    label: 'partner',
+    plural: 'partners',
+    requiredOnCreate: ['name'],
+    note: 'Logos show in the Responsible Business partners strip, each linking to the website.',
+    sample: {
+      name: 'Lagos Food Bank Initiative',
+      logo: null,
+      website: 'https://lagosfoodbank.org',
+      description: null,
+    },
+  },
+  {
+    slug: 'pro-bono',
+    name: 'ProBonoHighlight',
+    label: 'pro bono highlight',
+    plural: 'pro bono highlights',
+    requiredOnCreate: ['title', 'summary', 'year'],
+    note:
+      'Clients are never named: a title, summary or beneficiary that looks like a name is a ' +
+      '400 naming what was found (ADR-122).',
+    sample: {
+      title: '[PENDING FROM FIRM]',
+      practiceArea: null,
+      summary: '[PENDING FROM FIRM]',
+      beneficiary: null,
+      year: 2026,
+    },
   },
 ];
 

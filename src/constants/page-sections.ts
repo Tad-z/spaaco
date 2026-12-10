@@ -29,7 +29,15 @@ export const PAGE_SECTIONS: Readonly<Record<PageKey, readonly string[]>> = {
   faq: ['hero'],
   offices: ['hero', 'officesSection', 'contactsSection'],
   recognition: ['directoryPage'],
-  'responsible-business': ['title', 'images', 'backLink'],
+  'responsible-business': [
+    'title',
+    'images',
+    'intro',
+    'impactSummary',
+    'featuredStory',
+    'partnerWithUs',
+    'backLink',
+  ],
 };
 
 /** Page document fields that are not sections a layout lists. */

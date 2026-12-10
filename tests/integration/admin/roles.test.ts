@@ -172,6 +172,10 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
 
   // Custom pages: unpublishing with a redirect choice takes a page off the site (ADR-103).
   '/api/v1/admin/content/custom-pages/:id/archive': ['publish_pages'],
+  // Responsible Business (ADR-124).
+  '/api/v1/admin/stories/tag': ['publish_pages'],
+  '/api/v1/admin/stories/move-candidates': ['edit_pages'],
+  '/api/v1/admin/stories/move-from-insight/:id': ['publish_pages'],
 
   // Every signed-in account has its own bell and preferences (ADR-081).
   '/api/v1/admin/notifications': 'signed_in',

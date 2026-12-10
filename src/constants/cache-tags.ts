@@ -24,6 +24,8 @@ export const TAGS = {
   industries: 'industries',
   customPages: 'custom-pages',
   customPage: (slug: string): string => `custom-page:${slug}`,
+  stories: 'stories',
+  story: (slug: string): string => `story:${slug}`,
   legal: (key: string): string => `legal:${key}`,
   media: (id: string): string => `media:${id}`,
 } as const;
@@ -40,6 +42,8 @@ export type CacheEntity =
   | 'recognitionDirectory'
   | 'award'
   | 'industry'
+  | 'story'
+  | 'responsibleBusiness'
   | 'legalPage'
   | 'customPage'
   | 'page';
@@ -133,6 +137,19 @@ export function tagsFor(entity: CacheEntity, slugOrKey?: string): string[] {
         TAGS.customPages,
         ...(slugOrKey === undefined ? [] : [TAGS.customPage(slugOrKey)]),
       ];
+    case 'story':
+      // The landing lists stories and totals their impact, Home may show the
+      // featured one, and each person involved lists it under Community.
+      return [
+        TAGS.stories,
+        TAGS.people,
+        TAGS.page('responsible-business'),
+        TAGS.page('home'),
+        ...(slugOrKey === undefined ? [] : [TAGS.story(slugOrKey)]),
+      ];
+    case 'responsibleBusiness':
+      // Causes, partners and pro bono highlights: the landing and story pages.
+      return [TAGS.stories, TAGS.page('responsible-business'), TAGS.page('home')];
     case 'legalPage':
       return slugOrKey === undefined ? [] : [TAGS.legal(slugOrKey)];
     case 'page':
@@ -141,6 +158,8 @@ export function tagsFor(entity: CacheEntity, slugOrKey?: string): string[] {
       if (slugOrKey === 'recognition') return [TAGS.page(slugOrKey), TAGS.recognitions];
       // The About sections name the About Us menu in the shell (ADR-085).
       if (slugOrKey === 'about') return [TAGS.page(slugOrKey), TAGS.site];
+      // Home may show the Responsible Business featured story (ADR-123).
+      if (slugOrKey === 'responsible-business') return [TAGS.page(slugOrKey), TAGS.page('home')];
       // The insights page holds the category covers, which stand in on every
       // insight card without one of its own (ADR-063).
       if (slugOrKey === 'insights') {

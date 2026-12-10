@@ -19,7 +19,7 @@ import type { KeyContactsBefore } from './key-contacts.service.js';
 import type { ErrorDetail } from '../types/api.js';
 
 /**
- * One implementation of CRUD for all nine content collections.
+ * One implementation of CRUD for all the content collections.
  *
  * Everything that differs between them lives in
  * `constants/content-collections.ts`, so behaviour that must be identical —
@@ -39,6 +39,10 @@ export interface ListOptions {
   /** Insights only: one category, or one stage of review. */
   readonly category?: string;
   readonly review?: 'in_review' | 'changes_requested' | 'approved';
+  /** Stories only (ADR-121): the list's cause and year filters, and partner for its story count. */
+  readonly cause?: string;
+  readonly partner?: string;
+  readonly year?: number;
   readonly page: number;
   readonly pageSize: number;
 }
@@ -76,6 +80,17 @@ export async function listContent(
   if (collection === 'insights') {
     if (options.category !== undefined) filter.categories = options.category;
     if (options.review !== undefined) filter['review.state'] = options.review;
+  }
+
+  if (collection === 'stories') {
+    if (options.cause !== undefined) filter.causes = options.cause;
+    if (options.partner !== undefined) filter.partners = options.partner;
+    if (options.year !== undefined) {
+      filter.startDate = {
+        $gte: new Date(Date.UTC(options.year, 0, 1)),
+        $lt: new Date(Date.UTC(options.year + 1, 0, 1)),
+      };
+    }
   }
 
   if (options.q !== undefined && options.q !== '') {

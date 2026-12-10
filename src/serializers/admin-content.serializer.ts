@@ -3,6 +3,7 @@ import { toDraftState } from './draft-state.serializer.js';
 import type {
   AwardAdmin,
   CustomPageAdmin,
+  CauseAdmin,
   Expanded,
   FaqAdmin,
   IndustryAdmin,
@@ -10,8 +11,11 @@ import type {
   JobAdmin,
   OfficeAdmin,
   PersonAdmin,
+  PartnerAdmin,
   PracticeAreaAdmin,
+  ProBonoHighlightAdmin,
   RecognitionDirectoryAdmin,
+  StoryAdmin,
 } from '../types/api.js';
 import type { AdminCollection } from '../constants/content-collections.js';
 import { CONTENT_COLLECTIONS } from '../constants/content-collections.js';
@@ -89,6 +93,11 @@ function meta(doc: StoredDoc): Record<string, unknown> {
     draftState: toDraftState(doc),
   };
 }
+
+/** A stored date as the calendar day it stands for, `YYYY-MM-DD`. */
+const dayOrNull = (value: unknown): string | null => ISO(value)?.slice(0, 10) ?? null;
+
+const textOrNull = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
 /** Which ids in this document need a preview, and of what kind. */
 export interface ExpandTargets {
@@ -372,6 +381,59 @@ const shapers: Record<AdminCollection, (doc: StoredDoc) => Record<string, unknow
     sections: toPlainJson(doc.sections ?? []),
     seo: toPlainJson(doc.seo ?? { title: null, description: null, ogImage: null }),
   }),
+  stories: (doc) => {
+    const seo = (doc.seo ?? {}) as Record<string, unknown>;
+    return {
+      title: doc.title,
+      startDate: dayOrNull(doc.startDate),
+      endDate: dayOrNull(doc.endDate),
+      location: textOrNull(doc.location),
+      causes: idList(doc.causes),
+      coverImage: idOrNull(doc.coverImage),
+      summary: textOrNull(doc.summary),
+      body: textOrNull(doc.body),
+      gallery: plainList(doc.gallery, (photo) => ({
+        image: idOrNull(photo.image),
+        caption: textOrNull(photo.caption),
+      })),
+      videos: plainList(doc.videos, (video) => ({
+        video: idOrNull(video.video),
+        url: textOrNull(video.url),
+        poster: idOrNull(video.poster),
+        caption: textOrNull(video.caption),
+      })),
+      links: plainList(doc.links, (link) => ({ label: link.label, url: link.url })),
+      partners: idList(doc.partners),
+      impact: plainList(doc.impact, (figure) => ({ label: figure.label, value: figure.value })),
+      people: idList(doc.people),
+      downloads: plainList(doc.downloads, (download) => ({
+        document: idOrNull(download.document),
+      })),
+      seo: {
+        title: textOrNull(seo.title),
+        description: textOrNull(seo.description),
+        ogImage: idOrNull(seo.ogImage),
+      },
+    };
+  },
+  causes: (doc) => ({
+    name: doc.name,
+    icon: textOrNull(doc.icon),
+    description: textOrNull(doc.description),
+  }),
+  partners: (doc) => ({
+    name: doc.name,
+    logo: idOrNull(doc.logo),
+    website: textOrNull(doc.website),
+    description: textOrNull(doc.description),
+  }),
+  'pro-bono': (doc) => ({
+    title: doc.title,
+    practiceArea: idOrNull(doc.practiceArea),
+    summary: doc.summary,
+    beneficiary: textOrNull(doc.beneficiary),
+    year: doc.year,
+  }),
 };
 
 /**
@@ -392,6 +454,10 @@ export interface AdminShapeByCollection {
   faqs: FaqAdmin;
   jobs: JobAdmin;
   'custom-pages': CustomPageAdmin;
+  stories: StoryAdmin;
+  causes: CauseAdmin;
+  partners: PartnerAdmin;
+  'pro-bono': ProBonoHighlightAdmin;
 }
 
 export function toAdminContent<C extends AdminCollection>(

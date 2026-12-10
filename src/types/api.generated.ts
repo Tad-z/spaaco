@@ -384,6 +384,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Responsible Business stories
+         * @description The landing's stories grid, newest first by `startDate` (ADR-121). Filter by a cause's
+         *     slug and by year; an unknown cause lists nothing.
+         */
+        get: operations["listStories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stories/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Story detail
+         * @description One story, the page at `/responsible-business/{slug}` (ADR-121). Empty sections come back
+         *     as empty lists or null, and the page hides them.
+         */
+        get: operations["getStory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search": {
         parameters: {
             query?: never;
@@ -3394,6 +3436,942 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/content/stories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Responsible Business stories
+         * @description Every status, not just published.
+         *
+         *     Each story is a page at `/responsible-business/{slug}` (ADR-121); renaming it redirects the old address. Impact figures with the same label add up to the page totals.
+         */
+        get: operations["listStoryAdmin"];
+        put?: never;
+        /**
+         * Create a story
+         * @description A slug is generated when none is given.
+         *
+         *     Each story is a page at `/responsible-business/{slug}` (ADR-121); renaming it redirects the old address. Impact figures with the same label add up to the page totals.
+         */
+        post: operations["createStory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/stories/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Reorder Responsible Business stories
+         * @description Sets `order` from each id’s position. Ids not listed keep their order.
+         */
+        patch: operations["reorderStory"];
+        trace?: never;
+    };
+    "/api/v1/admin/content/stories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get one story in its editable shape
+         * @description References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
+         *
+         *     Each story is a page at `/responsible-business/{slug}` (ADR-121); renaming it redirects the old address. Impact figures with the same label add up to the page totals.
+         */
+        get: operations["getStoryAdmin"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a story
+         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
+         */
+        delete: operations["deleteStory"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a story
+         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
+         */
+        patch: operations["updateStory"];
+        trace?: never;
+    };
+    "/api/v1/admin/content/stories/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a story, now or at a time
+         * @description Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.
+         */
+        post: operations["publishStory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/stories/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard a story's unpublished changes
+         * @description Drops the saved changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardStoryDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/stories/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a story's scheduled publish
+         * @description Keeps the saved changes; they simply no longer go live by themselves.
+         */
+        delete: operations["cancelStorySchedule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/stories/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the published versions of a story
+         * @description One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+         */
+        get: operations["listStoryVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/stories/{id}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get one published version of a story
+         * @description The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+         */
+        get: operations["getStoryVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/stories/{id}/versions/{number}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a published version of a story
+         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         */
+        post: operations["restoreStoryVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/stories/{id}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unpublish a story
+         * @description Returns it to draft. The original `publishedAt` is kept.
+         */
+        post: operations["unpublishStory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/causes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List causes
+         * @description Every status, not just published.
+         *
+         *     Causes filter the stories on Responsible Business; a story can have several.
+         */
+        get: operations["listCauseAdmin"];
+        put?: never;
+        /**
+         * Create a cause
+         * @description A slug is generated when none is given.
+         *
+         *     Causes filter the stories on Responsible Business; a story can have several.
+         */
+        post: operations["createCause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/causes/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Reorder causes
+         * @description Sets `order` from each id’s position. Ids not listed keep their order.
+         */
+        patch: operations["reorderCause"];
+        trace?: never;
+    };
+    "/api/v1/admin/content/causes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get one cause in its editable shape
+         * @description References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
+         *
+         *     Causes filter the stories on Responsible Business; a story can have several.
+         */
+        get: operations["getCauseAdmin"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a cause
+         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
+         */
+        delete: operations["deleteCause"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a cause
+         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
+         */
+        patch: operations["updateCause"];
+        trace?: never;
+    };
+    "/api/v1/admin/content/causes/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a cause, now or at a time
+         * @description Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.
+         */
+        post: operations["publishCause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/causes/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard a cause's unpublished changes
+         * @description Drops the saved changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardCauseDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/causes/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a cause's scheduled publish
+         * @description Keeps the saved changes; they simply no longer go live by themselves.
+         */
+        delete: operations["cancelCauseSchedule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/causes/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the published versions of a cause
+         * @description One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+         */
+        get: operations["listCauseVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/causes/{id}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get one published version of a cause
+         * @description The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+         */
+        get: operations["getCauseVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/causes/{id}/versions/{number}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a published version of a cause
+         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         */
+        post: operations["restoreCauseVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/causes/{id}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unpublish a cause
+         * @description Returns it to draft. The original `publishedAt` is kept.
+         */
+        post: operations["unpublishCause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/partners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List partners
+         * @description Every status, not just published.
+         *
+         *     Logos show in the Responsible Business partners strip, each linking to the website.
+         */
+        get: operations["listPartnerAdmin"];
+        put?: never;
+        /**
+         * Create a partner
+         * @description A slug is generated when none is given.
+         *
+         *     Logos show in the Responsible Business partners strip, each linking to the website.
+         */
+        post: operations["createPartner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/partners/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Reorder partners
+         * @description Sets `order` from each id’s position. Ids not listed keep their order.
+         */
+        patch: operations["reorderPartner"];
+        trace?: never;
+    };
+    "/api/v1/admin/content/partners/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get one partner in its editable shape
+         * @description References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
+         *
+         *     Logos show in the Responsible Business partners strip, each linking to the website.
+         */
+        get: operations["getPartnerAdmin"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a partner
+         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
+         */
+        delete: operations["deletePartner"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a partner
+         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
+         */
+        patch: operations["updatePartner"];
+        trace?: never;
+    };
+    "/api/v1/admin/content/partners/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a partner, now or at a time
+         * @description Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.
+         */
+        post: operations["publishPartner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/partners/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard a partner's unpublished changes
+         * @description Drops the saved changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardPartnerDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/partners/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a partner's scheduled publish
+         * @description Keeps the saved changes; they simply no longer go live by themselves.
+         */
+        delete: operations["cancelPartnerSchedule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/partners/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the published versions of a partner
+         * @description One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+         */
+        get: operations["listPartnerVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/partners/{id}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get one published version of a partner
+         * @description The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+         */
+        get: operations["getPartnerVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/partners/{id}/versions/{number}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a published version of a partner
+         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         */
+        post: operations["restorePartnerVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/partners/{id}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unpublish a partner
+         * @description Returns it to draft. The original `publishedAt` is kept.
+         */
+        post: operations["unpublishPartner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/pro-bono": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List pro bono highlights
+         * @description Every status, not just published.
+         *
+         *     Clients are never named: a title, summary or beneficiary that looks like a name is a 400 naming what was found (ADR-122).
+         */
+        get: operations["listProBonoHighlightAdmin"];
+        put?: never;
+        /**
+         * Create a pro bono highlight
+         * @description A slug is generated when none is given.
+         *
+         *     Clients are never named: a title, summary or beneficiary that looks like a name is a 400 naming what was found (ADR-122).
+         */
+        post: operations["createProBonoHighlight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/pro-bono/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Reorder pro bono highlights
+         * @description Sets `order` from each id’s position. Ids not listed keep their order.
+         */
+        patch: operations["reorderProBonoHighlight"];
+        trace?: never;
+    };
+    "/api/v1/admin/content/pro-bono/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get one pro bono highlight in its editable shape
+         * @description References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
+         *
+         *     Clients are never named: a title, summary or beneficiary that looks like a name is a 400 naming what was found (ADR-122).
+         */
+        get: operations["getProBonoHighlightAdmin"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a pro bono highlight
+         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
+         */
+        delete: operations["deleteProBonoHighlight"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a pro bono highlight
+         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
+         */
+        patch: operations["updateProBonoHighlight"];
+        trace?: never;
+    };
+    "/api/v1/admin/content/pro-bono/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a pro bono highlight, now or at a time
+         * @description Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.
+         */
+        post: operations["publishProBonoHighlight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/pro-bono/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard a pro bono highlight's unpublished changes
+         * @description Drops the saved changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardProBonoHighlightDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/pro-bono/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a pro bono highlight's scheduled publish
+         * @description Keeps the saved changes; they simply no longer go live by themselves.
+         */
+        delete: operations["cancelProBonoHighlightSchedule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/pro-bono/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the published versions of a pro bono highlight
+         * @description One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+         */
+        get: operations["listProBonoHighlightVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/pro-bono/{id}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get one published version of a pro bono highlight
+         * @description The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+         */
+        get: operations["getProBonoHighlightVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/pro-bono/{id}/versions/{number}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a published version of a pro bono highlight
+         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         */
+        post: operations["restoreProBonoHighlightVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/pro-bono/{id}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unpublish a pro bono highlight
+         * @description Returns it to draft. The original `publishedAt` is kept.
+         */
+        post: operations["unpublishProBonoHighlight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/content/practice-areas/{id}/duplicate": {
         parameters: {
             query?: never;
@@ -5303,6 +6281,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/stories/tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tag stories with a cause or a partner
+         * @description "Tag 2 stories" on a cause and "Shows on" on a partner (designs S5-3, S6-2, ADR-124).
+         *     Adds exactly one of `cause` and `partner` to each story; their existing ones stay. Live
+         *     stories change at once, and a saved draft holding the same list gets it too. An unknown
+         *     story, cause or partner is a 404.
+         */
+        post: operations["tagStories"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stories/move-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Older Insights posts that look like CSR
+         * @description "Move from Insights" (design S11, ADR-124): posts in the pro bono category or with CSR
+         *     words in the title or summary, newest first, leaving out any already moved.
+         */
+        get: operations["listStoryMoveCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stories/move-from-insight/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move an Insights post into a story
+         * @description The post becomes a story with the same text, photos, videos, date and slug (design S11,
+         *     ADR-124), tagged with the causes and partners given. A live post becomes a live story;
+         *     then `redirect` sends the old address to `/responsible-business/{slug}` (301) and
+         *     `removeFromInsights` unpublishes the post. The post is kept, so publishing it again moves
+         *     it back and drops the redirect. A post already moved is a 409.
+         */
+        post: operations["moveInsightToStory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/insights/bulk": {
         parameters: {
             query?: never;
@@ -6457,6 +7503,11 @@ export interface components {
         };
         /** @description The attorney profile. Email is public, shown on the profile. */
         PersonDetail: {
+            /**
+             * @description Live Responsible Business stories this person was involved in, newest first, shown
+             *     under Community (ADR-121).
+             */
+            community: components["schemas"]["StoryCard"][];
             id: components["schemas"]["ObjectId"];
             slug: components["schemas"]["Slug"];
             displayName: string;
@@ -6966,6 +8017,11 @@ export interface components {
             cta: components["schemas"]["NullableLink"];
         };
         HomePage: {
+            /**
+             * @description The Responsible Business featured story for Pro Bono & Community, when the editor
+             *     chose to show it on Home too (ADR-123); otherwise null.
+             */
+            featuredStory: components["schemas"]["StoryCard"] | null;
             sections: components["schemas"]["LibrarySections"];
             layout: components["schemas"]["PageLayout"];
             /**
@@ -7529,11 +8585,149 @@ export interface components {
             directoryPage: components["schemas"]["RecognitionDirectoryLabels"];
             seo: components["schemas"]["Seo"];
         };
+        /** @description A cause as a chip on a story card (ADR-121). */
+        CauseRef: {
+            slug: components["schemas"]["Slug"];
+            name: string;
+        };
+        /** @description A cause, a filter for the stories (ADR-121). `slug` is the `cause` filter value. */
+        Cause: {
+            slug: components["schemas"]["Slug"];
+            name: string;
+            /** @description An icon key from the design's set, such as `leaf`. */
+            icon: string | null;
+            description: string | null;
+        };
+        /** @description A partner organisation; its logo links to its website (ADR-121). */
+        Partner: {
+            slug: components["schemas"]["Slug"];
+            name: string;
+            logo: components["schemas"]["NullableImage"];
+            /** Format: uri */
+            website: string | null;
+            description: string | null;
+        };
+        /** @description A story in the grid, the featured slot, Home or a profile (ADR-121). */
+        StoryCard: {
+            /** @description The story page is `/responsible-business/{slug}`. */
+            slug: components["schemas"]["Slug"];
+            title: string;
+            /** Format: date */
+            startDate: string | null;
+            /**
+             * Format: date
+             * @description Set for a story over several days.
+             */
+            endDate: string | null;
+            location: string | null;
+            summary: string | null;
+            /** @description The cover image or, without one, the first gallery photo. */
+            cover: components["schemas"]["NullableImage"];
+            causes: components["schemas"]["CauseRef"][];
+        };
+        /** @description A story page and its sections (ADR-121). An empty section is hidden. */
+        StoryDetail: {
+            slug: components["schemas"]["Slug"];
+            title: string;
+            /** Format: date */
+            startDate: string | null;
+            /** Format: date */
+            endDate: string | null;
+            location: string | null;
+            summary: string | null;
+            cover: components["schemas"]["NullableImage"];
+            causes: components["schemas"]["CauseRef"][];
+            /** @description The write-up, sanitised HTML. A `<blockquote>` is a pull quote. */
+            body: string | null;
+            /** @description Photos in order, opened as a lightbox. The first is the cover. */
+            gallery: {
+                image: components["schemas"]["Image"];
+                caption: string | null;
+            }[];
+            /**
+             * @description Each plays on the page: an uploaded `video`, or a YouTube, Instagram, LinkedIn or
+             *     Facebook `url` to embed. Exactly one of the two is set.
+             */
+            videos: {
+                video: components["schemas"]["Video"] | null;
+                /** Format: uri */
+                url: string | null;
+                /** @description Null uses the video's own `posterUrl`, its first frame. */
+                poster: components["schemas"]["NullableImage"];
+                caption: string | null;
+            }[];
+            links: {
+                label: string;
+                /** Format: uri */
+                url: string;
+            }[];
+            partners: components["schemas"]["Partner"][];
+            /** @description This story's figures. */
+            impact: {
+                label: string;
+                value: number;
+            }[];
+            /** @description People involved, live profiles only. */
+            people: components["schemas"]["PersonSummary"][];
+            /** @description Reports to download; the link text is the document's `title`. */
+            downloads: components["schemas"]["Document"][];
+            /** @description The share image and text for LinkedIn and WhatsApp. */
+            seo: components["schemas"]["Seo"];
+        };
+        /** @description A pro bono matter; the client is never named (ADR-122). */
+        ProBonoHighlight: {
+            title: string;
+            practiceArea: components["schemas"]["PracticeAreaLink"] | null;
+            summary: string;
+            /** @description Who benefited, described rather than named. */
+            beneficiary: string | null;
+            year: number;
+        };
+        /** @description An Insights post that looks like CSR (ADR-124). */
+        StoryMoveCandidate: {
+            id: components["schemas"]["ObjectId"];
+            title: string;
+            type: components["schemas"]["InsightType"];
+            /** @enum {string} */
+            status: "draft" | "published";
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** @description The old address, `/insights/{slug}`. */
+            path: string;
+            /** @description Photos and videos in its gallery. */
+            photos: number;
+        };
+        ImpactTotal: {
+            label: string;
+            /** @description The figures with this label summed over every live story. */
+            total: number;
+        };
         /**
-         * @description The CSR page. Its grid is `GET /insights?category=pro_bono`, 9 per page. The nav
-         *     highlights Practice Areas while it is open.
+         * @description The CSR page. Its stories grid is `GET /stories` (ADR-121), filtered by `causes` and
+         *     year; `GET /insights?category=pro_bono` still answers for the posts not yet moved. The
+         *     nav highlights Practice Areas while it is open.
          */
         ResponsibleBusinessPage: {
+            /** @description The page header's intro (ADR-123). */
+            intro: string | null;
+            /** @description The stat cards, each a label totalled over the live stories (ADR-123). */
+            impactSummary: {
+                items: components["schemas"]["ImpactTotal"][];
+            };
+            /** @description Live causes in order, the stories filter. */
+            causes: components["schemas"]["Cause"][];
+            /** @description The story leading the page; null when none is picked or it is not live. */
+            featuredStory: components["schemas"]["StoryCard"] | null;
+            /** @description Live pro bono highlights in order (ADR-122). */
+            proBono: components["schemas"]["ProBonoHighlight"][];
+            /** @description The partners strip, in order. */
+            partners: components["schemas"]["Partner"][];
+            /** @description The "Partner with us" band; null until the firm writes it. */
+            partnerWithUs: {
+                headline: string;
+                text: string | null;
+                cta: components["schemas"]["Link"] | null;
+            } | null;
             sections: components["schemas"]["LibrarySections"];
             layout: components["schemas"]["PageLayout"];
             /**
@@ -8532,6 +9726,156 @@ export interface components {
             applyUrl: string | null;
             _expanded: components["schemas"]["Expanded"];
         };
+        /**
+         * @description A Responsible Business story at `/responsible-business/{slug}` (ADR-121), with the design's
+         *     ten sections. Empty sections stay hidden on the site.
+         */
+        StoryAdmin: {
+            draftState: components["schemas"]["DraftState"];
+            id: components["schemas"]["ObjectId"];
+            slug: components["schemas"]["Slug"];
+            /** @enum {string} */
+            status: "draft" | "published";
+            /** Format: date-time */
+            publishedAt: string | null;
+            order: number;
+            revision: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            title: string;
+            /**
+             * Format: date
+             * @description The day it happened, or the first of several. Stories list newest first by it.
+             */
+            startDate: string | null;
+            /**
+             * Format: date
+             * @description The last day, for a story over several days; not before `startDate`.
+             */
+            endDate: string | null;
+            location: string | null;
+            /** @description Ids from `/admin/content/causes`. */
+            causes: components["schemas"]["ObjectId"][];
+            /** @description The card and page-top picture. When null, the first gallery photo is the cover. */
+            coverImage: components["schemas"]["ObjectId"] | null;
+            /** @description The one-line summary for cards. */
+            summary: string | null;
+            /** @description The write-up, sanitised HTML. A pull quote is a `<blockquote>`. */
+            body: string | null;
+            /** @description Photos in display order, opened as a lightbox. */
+            gallery: {
+                image: components["schemas"]["ObjectId"];
+                caption: string | null;
+            }[];
+            /**
+             * @description Each is an uploaded MP4 (`video`) or a YouTube, Instagram, LinkedIn or Facebook link
+             *     (`url`), exactly one of the two.
+             */
+            videos: {
+                video: components["schemas"]["ObjectId"] | null;
+                /** Format: uri */
+                url: string | null;
+                /** @description An image; null uses the video's first frame. */
+                poster: components["schemas"]["ObjectId"] | null;
+                caption: string | null;
+            }[];
+            /** @description The partner's website, press coverage or social posts. */
+            links: {
+                label: string;
+                /** Format: uri */
+                url: string;
+            }[];
+            /** @description Ids from `/admin/content/partners`; their logo and website come with them. */
+            partners: components["schemas"]["ObjectId"][];
+            /**
+             * @description Impact figures. Labels come from the Responsible Business page's
+             *     `impactSummary.measures`, so the page totals add up.
+             */
+            impact: {
+                label: string;
+                value: number;
+            }[];
+            /** @description People involved; the story shows under Community on each live profile. */
+            people: components["schemas"]["ObjectId"][];
+            /** @description Reports to download; the link text is the document's title. */
+            downloads: {
+                /** @description A PDF from the media library. */
+                document: components["schemas"]["ObjectId"];
+            }[];
+            seo: components["schemas"]["InsightSeoWrite"];
+            _expanded: components["schemas"]["Expanded"];
+        };
+        /** @description A cause stories are tagged and filtered by (ADR-121). */
+        CauseAdmin: {
+            draftState: components["schemas"]["DraftState"];
+            id: components["schemas"]["ObjectId"];
+            slug: components["schemas"]["Slug"];
+            /** @enum {string} */
+            status: "draft" | "published";
+            /** Format: date-time */
+            publishedAt: string | null;
+            order: number;
+            revision: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            name: string;
+            /** @description An icon key from the dashboard's set, such as `leaf`. Causes have no colour. */
+            icon: string | null;
+            description: string | null;
+            _expanded: components["schemas"]["Expanded"];
+        };
+        /** @description A partner organisation in the logo strip, picked on stories (ADR-121). */
+        PartnerAdmin: {
+            draftState: components["schemas"]["DraftState"];
+            id: components["schemas"]["ObjectId"];
+            slug: components["schemas"]["Slug"];
+            /** @enum {string} */
+            status: "draft" | "published";
+            /** Format: date-time */
+            publishedAt: string | null;
+            order: number;
+            revision: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            name: string;
+            logo: components["schemas"]["ObjectId"] | null;
+            /** Format: uri */
+            website: string | null;
+            description: string | null;
+            _expanded: components["schemas"]["Expanded"];
+        };
+        /**
+         * @description A pro bono highlight (ADR-122). It never names the client: a write whose title, summary or
+         *     beneficiary looks like a name ("Mrs Bello") is a 400 saying what was found.
+         */
+        ProBonoHighlightAdmin: {
+            draftState: components["schemas"]["DraftState"];
+            id: components["schemas"]["ObjectId"];
+            slug: components["schemas"]["Slug"];
+            /** @enum {string} */
+            status: "draft" | "published";
+            /** Format: date-time */
+            publishedAt: string | null;
+            order: number;
+            revision: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            title: string;
+            practiceArea: components["schemas"]["ObjectId"] | null;
+            summary: string;
+            /** @description Who benefited, described ("a widow"), never named. */
+            beneficiary: string | null;
+            year: number;
+            _expanded: components["schemas"]["Expanded"];
+        };
         /** @description Creates a practice area. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back. */
         PracticeAreaCreate: {
             slug?: components["schemas"]["Slug"];
@@ -9091,6 +10435,226 @@ export interface components {
             publishedBy: components["schemas"]["AuditActor"] | null;
             note: string | null;
             data: components["schemas"]["CustomPageAdmin"];
+        };
+        /** @description Creates a story. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back. */
+        StoryCreate: {
+            slug?: components["schemas"]["Slug"];
+            title: string;
+            /**
+             * Format: date
+             * @description The day it happened, or the first of several. Stories list newest first by it.
+             */
+            startDate?: string | null;
+            /**
+             * Format: date
+             * @description The last day, for a story over several days; not before `startDate`.
+             */
+            endDate?: string | null;
+            location?: string | null;
+            /** @description Ids from `/admin/content/causes`. */
+            causes?: components["schemas"]["ObjectId"][];
+            /** @description The card and page-top picture. When null, the first gallery photo is the cover. */
+            coverImage?: components["schemas"]["ObjectId"] | null;
+            /** @description The one-line summary for cards. */
+            summary?: string | null;
+            /** @description The write-up, sanitised HTML. A pull quote is a `<blockquote>`. */
+            body?: string | null;
+            /** @description Photos in display order, opened as a lightbox. */
+            gallery?: {
+                image: components["schemas"]["ObjectId"];
+                caption: string | null;
+            }[];
+            /**
+             * @description Each is an uploaded MP4 (`video`) or a YouTube, Instagram, LinkedIn or Facebook link
+             *     (`url`), exactly one of the two.
+             */
+            videos?: {
+                video: components["schemas"]["ObjectId"] | null;
+                /** Format: uri */
+                url: string | null;
+                /** @description An image; null uses the video's first frame. */
+                poster: components["schemas"]["ObjectId"] | null;
+                caption: string | null;
+            }[];
+            /** @description The partner's website, press coverage or social posts. */
+            links?: {
+                label: string;
+                /** Format: uri */
+                url: string;
+            }[];
+            /** @description Ids from `/admin/content/partners`; their logo and website come with them. */
+            partners?: components["schemas"]["ObjectId"][];
+            /**
+             * @description Impact figures. Labels come from the Responsible Business page's
+             *     `impactSummary.measures`, so the page totals add up.
+             */
+            impact?: {
+                label: string;
+                value: number;
+            }[];
+            /** @description People involved; the story shows under Community on each live profile. */
+            people?: components["schemas"]["ObjectId"][];
+            /** @description Reports to download; the link text is the document's title. */
+            downloads?: {
+                /** @description A PDF from the media library. */
+                document: components["schemas"]["ObjectId"];
+            }[];
+            seo?: components["schemas"]["InsightSeoWrite"];
+        };
+        /** @description Any subset of the story fields. Requires `If-Match`. */
+        StoryUpdate: {
+            slug?: components["schemas"]["Slug"];
+            title?: string;
+            /**
+             * Format: date
+             * @description The day it happened, or the first of several. Stories list newest first by it.
+             */
+            startDate?: string | null;
+            /**
+             * Format: date
+             * @description The last day, for a story over several days; not before `startDate`.
+             */
+            endDate?: string | null;
+            location?: string | null;
+            /** @description Ids from `/admin/content/causes`. */
+            causes?: components["schemas"]["ObjectId"][];
+            /** @description The card and page-top picture. When null, the first gallery photo is the cover. */
+            coverImage?: components["schemas"]["ObjectId"] | null;
+            /** @description The one-line summary for cards. */
+            summary?: string | null;
+            /** @description The write-up, sanitised HTML. A pull quote is a `<blockquote>`. */
+            body?: string | null;
+            /** @description Photos in display order, opened as a lightbox. */
+            gallery?: {
+                image: components["schemas"]["ObjectId"];
+                caption: string | null;
+            }[];
+            /**
+             * @description Each is an uploaded MP4 (`video`) or a YouTube, Instagram, LinkedIn or Facebook link
+             *     (`url`), exactly one of the two.
+             */
+            videos?: {
+                video: components["schemas"]["ObjectId"] | null;
+                /** Format: uri */
+                url: string | null;
+                /** @description An image; null uses the video's first frame. */
+                poster: components["schemas"]["ObjectId"] | null;
+                caption: string | null;
+            }[];
+            /** @description The partner's website, press coverage or social posts. */
+            links?: {
+                label: string;
+                /** Format: uri */
+                url: string;
+            }[];
+            /** @description Ids from `/admin/content/partners`; their logo and website come with them. */
+            partners?: components["schemas"]["ObjectId"][];
+            /**
+             * @description Impact figures. Labels come from the Responsible Business page's
+             *     `impactSummary.measures`, so the page totals add up.
+             */
+            impact?: {
+                label: string;
+                value: number;
+            }[];
+            /** @description People involved; the story shows under Community on each live profile. */
+            people?: components["schemas"]["ObjectId"][];
+            /** @description Reports to download; the link text is the document's title. */
+            downloads?: {
+                /** @description A PDF from the media library. */
+                document: components["schemas"]["ObjectId"];
+            }[];
+            seo?: components["schemas"]["InsightSeoWrite"];
+        };
+        /** @description One publish of a story, with its content as published (ADR-076). */
+        StoryVersion: {
+            number: number;
+            /** Format: date-time */
+            publishedAt: string;
+            publishedBy: components["schemas"]["AuditActor"] | null;
+            note: string | null;
+            data: components["schemas"]["StoryAdmin"];
+        };
+        /** @description Creates a cause. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back. */
+        CauseCreate: {
+            slug?: components["schemas"]["Slug"];
+            name: string;
+            /** @description An icon key from the dashboard's set, such as `leaf`. Causes have no colour. */
+            icon?: string | null;
+            description?: string | null;
+        };
+        /** @description Any subset of the cause fields. Requires `If-Match`. */
+        CauseUpdate: {
+            slug?: components["schemas"]["Slug"];
+            name?: string;
+            /** @description An icon key from the dashboard's set, such as `leaf`. Causes have no colour. */
+            icon?: string | null;
+            description?: string | null;
+        };
+        /** @description One publish of a cause, with its content as published (ADR-076). */
+        CauseVersion: {
+            number: number;
+            /** Format: date-time */
+            publishedAt: string;
+            publishedBy: components["schemas"]["AuditActor"] | null;
+            note: string | null;
+            data: components["schemas"]["CauseAdmin"];
+        };
+        /** @description Creates a partner. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back. */
+        PartnerCreate: {
+            slug?: components["schemas"]["Slug"];
+            name: string;
+            logo?: components["schemas"]["ObjectId"] | null;
+            /** Format: uri */
+            website?: string | null;
+            description?: string | null;
+        };
+        /** @description Any subset of the partner fields. Requires `If-Match`. */
+        PartnerUpdate: {
+            slug?: components["schemas"]["Slug"];
+            name?: string;
+            logo?: components["schemas"]["ObjectId"] | null;
+            /** Format: uri */
+            website?: string | null;
+            description?: string | null;
+        };
+        /** @description One publish of a partner, with its content as published (ADR-076). */
+        PartnerVersion: {
+            number: number;
+            /** Format: date-time */
+            publishedAt: string;
+            publishedBy: components["schemas"]["AuditActor"] | null;
+            note: string | null;
+            data: components["schemas"]["PartnerAdmin"];
+        };
+        /** @description Creates a pro bono highlight. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back. */
+        ProBonoHighlightCreate: {
+            slug?: components["schemas"]["Slug"];
+            title: string;
+            practiceArea?: components["schemas"]["ObjectId"] | null;
+            summary: string;
+            /** @description Who benefited, described ("a widow"), never named. */
+            beneficiary?: string | null;
+            year: number;
+        };
+        /** @description Any subset of the pro bono highlight fields. Requires `If-Match`. */
+        ProBonoHighlightUpdate: {
+            slug?: components["schemas"]["Slug"];
+            title?: string;
+            practiceArea?: components["schemas"]["ObjectId"] | null;
+            summary?: string;
+            /** @description Who benefited, described ("a widow"), never named. */
+            beneficiary?: string | null;
+            year?: number;
+        };
+        /** @description One publish of a pro bono highlight, with its content as published (ADR-076). */
+        ProBonoHighlightVersion: {
+            number: number;
+            /** Format: date-time */
+            publishedAt: string;
+            publishedBy: components["schemas"]["AuditActor"] | null;
+            note: string | null;
+            data: components["schemas"]["ProBonoHighlightAdmin"];
         };
         ReorderRequest: {
             ids: components["schemas"]["ObjectId"][];
@@ -10702,6 +12266,15 @@ export interface components {
         AdminStatus: "draft" | "published";
         /** @description Insights only. Posts at this stage of review (ADR-093). */
         AdminInsightReview: "in_review" | "changes_requested" | "approved";
+        /** @description Stories only. Stories tagged with this cause id (ADR-121). */
+        AdminStoryCause: components["schemas"]["ObjectId"];
+        /**
+         * @description Stories only. Stories with this partner id; with `pageSize=1`, `meta.total` is the
+         *     partner's story count.
+         */
+        AdminStoryPartner: components["schemas"]["ObjectId"];
+        /** @description Stories only. Stories that started in this year. */
+        AdminStoryYear: number;
         /** @description Free-text filter over the collection's searchable fields. */
         AdminSearch: string;
         /** @description Filter by status. Omit for every status. */
@@ -11315,6 +12888,78 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listStories: {
+        parameters: {
+            query?: {
+                /** @description A cause's slug, from the landing's `causes`. */
+                cause?: components["schemas"]["Slug"];
+                /** @description Stories that started in this year. */
+                year?: number;
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+                /** @description Include draft content. Ignored unless the request also carries a valid admin bearer token. */
+                preview?: components["parameters"]["Preview"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of stories. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoryCard"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getStory: {
+        parameters: {
+            query?: {
+                /** @description Include draft content. Ignored unless the request also carries a valid admin bearer token. */
+                preview?: components["parameters"]["Preview"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The resource slug.
+                 * @example dispute-resolution-arbitration
+                 */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The story. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoryDetail"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
@@ -16887,6 +18532,1663 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    listStoryAdmin: {
+        parameters: {
+            query?: {
+                /** @description Filter by status. Omit for every status, which is the admin default. */
+                status?: components["parameters"]["AdminStatus"];
+                /** @description Stories only. Stories tagged with this cause id (ADR-121). */
+                cause?: components["parameters"]["AdminStoryCause"];
+                /**
+                 * @description Stories only. Stories with this partner id; with `pageSize=1`, `meta.total` is the
+                 *     partner's story count.
+                 */
+                partner?: components["parameters"]["AdminStoryPartner"];
+                /** @description Stories only. Stories that started in this year. */
+                year?: components["parameters"]["AdminStoryYear"];
+                /** @description Free-text filter over the collection's searchable fields. */
+                q?: components["parameters"]["AdminSearch"];
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of Responsible Business stories in their editable shape. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoryAdmin"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createStory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryCreate"];
+            };
+        };
+        responses: {
+            /** @description The created story. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoryAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    reorderStory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description Reordered. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getStoryAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The story. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoryAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteStory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Moved to Trash. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateStory: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The `revision` read from the GET. A stale value returns 409 with the
+                 *     current revision, so two editors cannot silently overwrite each other.
+                 */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description The updated story. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoryAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    publishStory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
+        responses: {
+            /** @description The published story. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoryAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardStoryDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The story, as live. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoryAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelStorySchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The story. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoryAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listStoryVersions: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AdminVersionList"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getStoryVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The version. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoryVersion"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    restoreStoryVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VersionRestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description The story, with the version restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoryAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    unpublishStory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The unpublished story. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoryAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listCauseAdmin: {
+        parameters: {
+            query?: {
+                /** @description Filter by status. Omit for every status, which is the admin default. */
+                status?: components["parameters"]["AdminStatus"];
+                /** @description Free-text filter over the collection's searchable fields. */
+                q?: components["parameters"]["AdminSearch"];
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of causes in their editable shape. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CauseAdmin"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createCause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CauseCreate"];
+            };
+        };
+        responses: {
+            /** @description The created cause. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CauseAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    reorderCause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description Reordered. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getCauseAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cause. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CauseAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteCause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Moved to Trash. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateCause: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The `revision` read from the GET. A stale value returns 409 with the
+                 *     current revision, so two editors cannot silently overwrite each other.
+                 */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CauseUpdate"];
+            };
+        };
+        responses: {
+            /** @description The updated cause. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CauseAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    publishCause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
+        responses: {
+            /** @description The published cause. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CauseAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardCauseDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cause, as live. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CauseAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelCauseSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cause. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CauseAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listCauseVersions: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AdminVersionList"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getCauseVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The version. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CauseVersion"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    restoreCauseVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VersionRestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description The cause, with the version restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CauseAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    unpublishCause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The unpublished cause. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CauseAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listPartnerAdmin: {
+        parameters: {
+            query?: {
+                /** @description Filter by status. Omit for every status, which is the admin default. */
+                status?: components["parameters"]["AdminStatus"];
+                /** @description Free-text filter over the collection's searchable fields. */
+                q?: components["parameters"]["AdminSearch"];
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of partners in their editable shape. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PartnerAdmin"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerCreate"];
+            };
+        };
+        responses: {
+            /** @description The created partner. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PartnerAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    reorderPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description Reordered. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getPartnerAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The partner. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PartnerAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deletePartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Moved to Trash. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updatePartner: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The `revision` read from the GET. A stale value returns 409 with the
+                 *     current revision, so two editors cannot silently overwrite each other.
+                 */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerUpdate"];
+            };
+        };
+        responses: {
+            /** @description The updated partner. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PartnerAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    publishPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
+        responses: {
+            /** @description The published partner. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PartnerAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardPartnerDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The partner, as live. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PartnerAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelPartnerSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The partner. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PartnerAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listPartnerVersions: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AdminVersionList"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getPartnerVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The version. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PartnerVersion"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    restorePartnerVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VersionRestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description The partner, with the version restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PartnerAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    unpublishPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The unpublished partner. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PartnerAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listProBonoHighlightAdmin: {
+        parameters: {
+            query?: {
+                /** @description Filter by status. Omit for every status, which is the admin default. */
+                status?: components["parameters"]["AdminStatus"];
+                /** @description Free-text filter over the collection's searchable fields. */
+                q?: components["parameters"]["AdminSearch"];
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of pro bono highlights in their editable shape. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProBonoHighlightAdmin"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createProBonoHighlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProBonoHighlightCreate"];
+            };
+        };
+        responses: {
+            /** @description The created pro bono highlight. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProBonoHighlightAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    reorderProBonoHighlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description Reordered. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getProBonoHighlightAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pro bono highlight. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProBonoHighlightAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteProBonoHighlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Moved to Trash. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateProBonoHighlight: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The `revision` read from the GET. A stale value returns 409 with the
+                 *     current revision, so two editors cannot silently overwrite each other.
+                 */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProBonoHighlightUpdate"];
+            };
+        };
+        responses: {
+            /** @description The updated pro bono highlight. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProBonoHighlightAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    publishProBonoHighlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
+        responses: {
+            /** @description The published pro bono highlight. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProBonoHighlightAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardProBonoHighlightDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pro bono highlight, as live. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProBonoHighlightAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelProBonoHighlightSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pro bono highlight. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProBonoHighlightAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listProBonoHighlightVersions: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AdminVersionList"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getProBonoHighlightVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The version. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProBonoHighlightVersion"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    restoreProBonoHighlightVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VersionRestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description The pro bono highlight, with the version restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProBonoHighlightAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    unpublishProBonoHighlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The unpublished pro bono highlight. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProBonoHighlightAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     duplicatePracticeArea: {
         parameters: {
             query?: never;
@@ -19846,6 +23148,151 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    tagStories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "stories": [
+                 *         "665f00000000000000000201"
+                 *       ],
+                 *       "cause": "665f00000000000000000105"
+                 *     }
+                 */
+                "application/json": {
+                    stories: components["schemas"]["ObjectId"][];
+                    cause?: components["schemas"]["ObjectId"];
+                    partner?: components["schemas"]["ObjectId"];
+                };
+            };
+        };
+        responses: {
+            /** @description How many stories changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "updated": 2
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            updated: number;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listStoryMoveCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The posts to offer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "665f00000000000000000201",
+                     *           "title": "Lagos Food Bank outreach",
+                     *           "type": "gallery",
+                     *           "status": "draft",
+                     *           "publishedAt": null,
+                     *           "path": "/insights/lagos-food-bank-outreach",
+                     *           "photos": 9
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["StoryMoveCandidate"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    moveInsightToStory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "causes": [
+                 *         "665f00000000000000000105"
+                 *       ],
+                 *       "partners": [
+                 *         "665f00000000000000000106"
+                 *       ],
+                 *       "redirect": true,
+                 *       "removeFromInsights": true
+                 *     }
+                 */
+                "application/json": {
+                    /** @default [] */
+                    causes?: components["schemas"]["ObjectId"][];
+                    /** @default [] */
+                    partners?: components["schemas"]["ObjectId"][];
+                    /** @default true */
+                    redirect?: boolean;
+                    /** @default true */
+                    removeFromInsights?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The new story. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoryAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     bulkUpdateInsights: {

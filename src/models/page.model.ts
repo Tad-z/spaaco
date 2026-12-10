@@ -310,6 +310,29 @@ const listingSchema = new Schema(
   subSchema
 );
 
+// Responsible Business (ADR-123).
+const impactSummarySchema = new Schema(
+  { measures: { type: [{ type: String, trim: true, maxlength: 80 }], default: [] } },
+  subSchema
+);
+
+const featuredStorySchema = new Schema(
+  {
+    story: { type: Schema.Types.ObjectId, ref: 'Story', default: null },
+    showOnHome: { type: Boolean, required: true, default: false },
+  },
+  subSchema
+);
+
+const partnerWithUsSchema = new Schema(
+  {
+    headline: { type: String, required: true, trim: true, maxlength: 200 },
+    text: { type: String, default: null, trim: true, maxlength: 1000 },
+    cta: { type: linkSchema, default: null },
+  },
+  subSchema
+);
+
 // The order and visibility of the page's sections (ADR-078).
 const layoutItemSchema = new Schema(
   {
@@ -367,6 +390,10 @@ const pageSchema = new Schema<IPage>(
     title: { type: String, default: null, trim: true, maxlength: 200 },
     images: [{ type: Schema.Types.ObjectId, ref: 'Media' }],
     backLink: { type: linkSchema, default: null },
+    intro: { type: String, default: null, trim: true, maxlength: 600 },
+    impactSummary: { type: impactSummarySchema, default: null },
+    featuredStory: { type: featuredStorySchema, default: null },
+    partnerWithUs: { type: partnerWithUsSchema, default: null },
 
     // Sections from the library, each after one of the page's own (ADR-103).
     sections: { type: [librarySectionSchema], default: undefined },
