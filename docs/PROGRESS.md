@@ -110,3 +110,11 @@ never silently lost.
 - 2026-11-05 feat(people): a person's practice areas are one list with the primary first, in every public response (ADR-071).
 - 2026-12-08 feat(media): MP4 videos in the media library, and insights gain a `gallery` of photos and videos (ADR-072). feat(insights): an admin can set an insight's date, audited (ADR-073). Prompted by the frontend's bundled Lagos Food Bank story; the content sync for everything else the frontend changed on its side is in `database-extract/frontend-sync-2026-12/apply.mts`.
 - 2026-12-08 feat(admin)!: edits to live pages, settings, legal pages and content items are drafts until published, now or at a scheduled time; discard and cancel-schedule endpoints; `draftState` on admin reads; a job publishes due drafts every minute (ADR-075, roadmap A0.1).
+- 2026-12-09 feat(admin): version history with compare and restore for pages, settings, legal pages and content items (ADR-076, A0.2).
+- 2026-12-09 feat(admin): deleted content and media go to Trash for 30 days, restorable as draft or live; daily purge job (ADR-077, A0.3).
+- 2026-12-09 feat(pages): ordered section `layout` with hide and delete-to-Trash; public pages gain `layout` (ADR-078, A0.4).
+- 2026-12-09 feat(auth)!: permission-based access with the design's six roles and custom roles (ADR-079, A0.5). Deploy step: `npm run db:migrate-roles` once. `comms_editor` now reads applications and CVs (open question for the firm).
+- 2026-12-09 feat(auth)!: invitations, password resets and required two-step verification (ADR-080, A0.6). Breaking for the dashboard: login is two steps. Every account enrols an authenticator at its next sign-in; `ENCRYPTION_KEY` now encrypts those secrets, so it must not be rotated casually.
+- 2026-12-09 feat(notifications): admin bell, per-user preferences and routing by office through `notify()` (ADR-081, A0.7).
+- 2026-12-09 feat(admin): admin search, link picker, and redirects with visit counts, a public resolve endpoint and automatic 301s on slug changes (ADR-082, ADR-083, A0.8).
+- 2026-12-10 docs: A0 phase docs (FRONTEND_GUIDE admin section rewritten for individual accounts and 2FA; RUNBOOK accounts, migration step, lost-authenticator and `ENCRYPTION_KEY` warnings; API.md catalogue).

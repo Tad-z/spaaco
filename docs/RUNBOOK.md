@@ -48,7 +48,7 @@ value from `.env.example`.
 # JWT_ACCESS_SECRET — any long random string
 openssl rand -base64 48
 
-# ENCRYPTION_KEY — exactly 64 hex characters (32 bytes). Signs local CV links.
+# ENCRYPTION_KEY — exactly 64 hex characters (32 bytes). Encrypts 2FA secrets; signs CV links.
 openssl rand -hex 32
 
 # IP_HASH_SALT — any long random string
@@ -61,8 +61,11 @@ openssl rand -base64 32
 Store them in the platform's secret manager, never in the repository, never in
 a build argument, and never in a `.env` file inside the image.
 
-**`ENCRYPTION_KEY`** signs the local CV download links. Rotating it invalidates
-any link already issued, which is harmless — they last five minutes.
+**`ENCRYPTION_KEY`** encrypts every account's authenticator secret and keys
+their backup codes (ADR-080), and signs the local CV download links. **Do not
+rotate it casually:** a new key makes every enrolled authenticator and backup
+code unreadable, so nobody can complete sign-in until each account is reset
+and re-enrolled (see 6.5). Losing it has the same effect.
 
 ### 2.3 The CV bucket
 
@@ -141,6 +144,10 @@ API. Get it wrong and `req.ip` becomes whatever the caller puts in
 `X-Forwarded-For`: every rate limit is bypassable, and the hashed IP kept for
 abuse investigation is worthless. One load balancer means `1`.
 
+`ADMIN_DASHBOARD_URL` must be the dashboard's real address: invitation and
+password-reset emails link to it (ADR-080). Those emails are the only way in
+for a new user, so a working mailer is not optional either.
+
 ---
 
 ## 3. Deploying
@@ -187,10 +194,11 @@ docker run -p 4000:4000 --env-file .env spa-ajibade-api:<git-sha>
 Three things are done from a shell, not over HTTP. They are compiled into the
 build, so they run with plain `node` and need no dev dependencies.
 
-| Task                    | Command                                              |
-| ----------------------- | ---------------------------------------------------- |
-| Apply database indexes  | `node dist/scripts/sync-indexes.js`                  |
-| Load the launch content | `node dist/scripts/load-launch-content.js --confirm` |
+| Task                                  | Command                                              |
+| ------------------------------------- | ---------------------------------------------------- |
+| Apply database indexes                | `node dist/scripts/sync-indexes.js`                  |
+| Load the launch content               | `node dist/scripts/load-launch-content.js --confirm` |
+| Move accounts to the new roles (once) | `node dist/scripts/migrate-roles.js`                 |
 
 Render's Shell tab is a paid feature, so on the free plan run them **from your
 own machine instead** — they reach the database over the network and do not
@@ -200,6 +208,7 @@ and use the npm scripts, which load it:
 ```bash
 npm run db:sync-indexes
 npm run load-launch-content -- --confirm
+npm run db:migrate-roles
 ```
 
 Mind which database that `.env` points at: these are the same commands you
@@ -218,8 +227,12 @@ empty until somebody publishes. Before there is anyone at the firm doing that,
 the frontend needs real payloads to build against:
 
 ```bash
-ADMIN_PASSWORD=… API_URL=https://spaaco.onrender.com npm run publish-all -- --confirm
+ADMIN_PASSWORD=… ADMIN_TOTP_SECRET=… API_URL=https://spaaco-m9cs.onrender.com npm run publish-all -- --confirm
 ```
+
+Sign-in needs a second step now (ADR-080): set `ADMIN_TOTP_CODE` to the six
+digits the `admin` account's authenticator shows, or `ADMIN_TOTP_SECRET` to its
+base32 secret. The same applies to every script that signs in over HTTP.
 
 This one goes over HTTP, not to the database, so each publish is audited and
 the page cache is invalidated.
@@ -248,9 +261,13 @@ docker run --rm --env-file .env spa-ajibade-api:<sha>   node dist/scripts/sync-i
    ```
    Safe to run repeatedly; it creates what is missing and leaves the rest.
 2. **Deploy.**
-3. **Watch the health check.** `GET /api/v1/health` answers without touching
+3. **Run the release's one-off steps, if any.** For the admin dashboard
+   foundations (A0, December 2026): `npm run db:migrate-roles` once, right after
+   the deploy. Until it runs, the old role names grant nothing, so the four
+   accounts can sign in but see nothing. It is idempotent.
+4. **Watch the health check.** `GET /api/v1/health` answers without touching
    the database, so a slow Atlas connection does not read as a dead service.
-4. **Confirm.** `GET /api/v1/site` should return the firm's settings, and
+5. **Confirm.** `GET /api/v1/site` should return the firm's settings, and
    `GET /api/v1/pages/home` the composed home page.
 
 ### 3.5 Rolling back
@@ -269,37 +286,41 @@ it will `SIGKILL` an editor's save mid-write.
 
 ---
 
-## 4. The four accounts
+## 4. Accounts
 
-There is no sign-up and no first-administrator step. Four accounts exist, one
-per role, and the API creates any that are missing when it starts (ADR-043).
-Each takes its password from the environment:
+Every person at the firm gets their own account (ADR-079, ADR-080). A super
+admin invites them from the dashboard; they choose a password from the emailed
+link and enrol an authenticator app at their first sign-in. Access is by role:
+`super_admin`, `comms_editor`, `reviewer`, `author`, `intake`, `hr`, plus any
+custom roles, each granting the permissions in the design's table
+(`src/constants/permissions.ts`).
 
-| Username       | Password variable | Role           | Sees                             |
-| -------------- | ----------------- | -------------- | -------------------------------- |
-| `admin`        | `ADMIN_PASSWORD`  | `admin`        | Everything.                      |
-| `editor`       | `EDITOR_PASSWORD` | `editor`       | Content, pages, settings, media. |
-| `hr`           | `HR_PASSWORD`     | `hr`           | Jobs, applications and CVs.      |
-| `business_dev` | `BIZDEV_PASSWORD` | `business_dev` | Enquiries and messages.          |
+The four original accounts still exist and are still created at first boot
+from the environment, now holding the new roles:
 
-Sign in at the dashboard with the **username**, not an email address. There is
-no second factor.
+| Username       | Password variable | Role           |
+| -------------- | ----------------- | -------------- |
+| `admin`        | `ADMIN_PASSWORD`  | `super_admin`  |
+| `editor`       | `EDITOR_PASSWORD` | `comms_editor` |
+| `hr`           | `HR_PASSWORD`     | `hr`           |
+| `business_dev` | `BIZDEV_PASSWORD` | `intake`       |
 
-Three things worth knowing:
+They sign in by **username**; invited accounts sign in by **email**.
 
-- **An account whose password variable is unset is not created.** The API still
-  starts and logs which ones it skipped. Add the variable and restart.
-- **An account that already exists is never touched.** A restart cannot reset a
-  password the firm has changed, which is why rotating one is a two-step job —
-  see 6.5.
-- **Each holder sets their own email**, from the dashboard, with
-  `PATCH /admin/auth/me`. That address is where their role's notifications go:
-  enquiries and messages to `business_dev`, job applications to `hr`. Until one
-  is set, those notifications are skipped and the skip is logged.
+Worth knowing:
 
-Give people the narrowest account that covers their work. `business_dev` cannot
-read a CV and `hr` cannot read a client enquiry, which is the point of having
-four rather than one.
+- **Two-step verification is required for everyone.** Each of the four
+  enrols at its next sign-in after the A0 deploy; whoever signs in first owns
+  that authenticator, so do it deliberately. Store `admin`'s base32 secret
+  (shown at enrolment as "enter this key instead") in the firm's password
+  manager: the operator scripts need it as `ADMIN_TOTP_SECRET`.
+- **An account whose password variable is unset is not created**, and an
+  existing account is never touched by a restart.
+- **Form notifications** go through the notification routing in
+  `/admin/settings` (ADR-081), falling back to the first active `intake`
+  account (enquiries, messages) or `hr` account (applications). Each person
+  sets their notification email on My account.
+- Once people have their own accounts, consider deactivating the shared ones.
 
 ## 5. Loading the firm's launch content
 
@@ -341,40 +362,46 @@ immediately — every access token becomes unverifiable — which is exactly wha
 you want during an incident. Rotating `FRONTEND_REVALIDATE_SECRET` must be done
 on the site at the same time, or revalidation silently stops.
 
-### 6.2 A role password
+### 6.2 A password
 
-The API never overwrites an account that exists, so changing the environment
-variable alone does nothing. Two steps:
+People change their own password on My account, or use "Forgot password". A
+super admin can send someone a reset link
+(`POST /admin/users/:id/password-reset`). Every new password signs that account
+out everywhere.
 
-1. Change the password from the dashboard, as that account
-   (`POST /admin/auth/password` with the current and new password). This also
-   ends every session it holds.
-2. Update the matching environment variable, so a future rebuild from an empty
-   database creates it with the password now in use.
-
-If nobody can sign in to do step 1 — the password is lost — delete the account
-and restart; the API recreates it from the environment.
-
-```js
-db.users.deleteOne({ username: 'editor' });
-```
+For the four environment accounts, the API never overwrites an existing
+account, so changing the variable alone does nothing: change the password in
+the dashboard, then update the variable so a rebuild from an empty database
+matches.
 
 ### 6.3 Somebody has left the firm
 
-Change their role's password (6.2) and tell the others the new one. With one
-account per role rather than one per person, this is the departure procedure:
-there is no individual account to disable.
-
-This is the trade-off the firm accepted in ADR-043. Shared accounts mean the
-audit log answers "which role read this CV" rather than "which person", so
-where individual attribution matters, the answer has to come from who held the
-password at the time.
+Deactivate their account: `POST /admin/users/:id/deactivate`, optionally with
+`reassignTo` to hand their unpublished work to someone else. It ends every
+session and trusted device at once; their published work stays credited to
+them. If they knew a shared account's password, change that too (6.2).
 
 ### 6.4 `IP_HASH_SALT`
 
 Rotating it makes existing hashed IPs uncomparable with new ones. That is
 acceptable — they exist only for abuse investigation — but say so in the change
 record so nobody later reads the discontinuity as tampering.
+
+### 6.5 Someone lost their authenticator
+
+If they still have a backup code, they sign in with it and re-enrol from My
+account. If they have neither phone nor backup codes, there is deliberately no
+API for it: a super admin sends a reset link (6.2) and a developer clears the
+flag in the database, after confirming who is asking:
+
+```js
+db.users.updateOne(
+  { email: 'person@spaajibade.com' },
+  { $set: { twoFactorEnabled: false, totpSecret: null, totpPendingSecret: null, backupCodes: [] } }
+);
+```
+
+They enrol again at their next sign-in.
 
 ---
 
@@ -387,11 +414,12 @@ record so nobody later reads the discontinuity as tampering.
    tokens already issued, so a stolen bearer token stops working on its next
    request rather than at the end of its fifteen minutes. It needs no password
    and is audit-logged.
-2. **Deactivate the account.** `PATCH /admin/users/:id` with
-   `{ "isActive": false }`. This also takes effect on the next request: the API
-   reloads the user on every authenticated call. Do this if you are not yet
-   sure the account is safe to keep open.
-3. **Change that role's password** (6.2), since whoever had it still knows it.
+2. **Deactivate the account.** `POST /admin/users/:id/deactivate`. This also
+   takes effect on the next request: the API reloads the user on every
+   authenticated call. Do this if you are not yet sure the account is safe to
+   keep open.
+3. **Reset the password** (6.2), and if their authenticator may be compromised
+   too, have them re-enrol (6.5).
 4. **Read the audit log.** `GET /admin/audit-logs?actor=<id>` shows what they
    reached. Every read of a single submission, and every CV link issued, is
    recorded there with a timestamp.

@@ -4,16 +4,16 @@ The one place to start for phases A0–A7 (ROADMAP "Admin dashboard", ADR-074). 
 
 ## Status (update when a phase lands)
 
-| Phase                                                                                                                        | State                                                                                                                                               |
-| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A0 Foundations (drafts, versions, trash, layout, permissions, account security, notifications, search/link picker/redirects) | **Done**, on main at `ce15f20`. Full suite last green per lane; re-run once on main. Phase docs (FRONTEND_GUIDE, PROGRESS, RUNBOOK) still to write. |
-| A1 Pages and shared blocks                                                                                                   | Not started                                                                                                                                         |
-| A2 Legal pages                                                                                                               | Not started                                                                                                                                         |
-| A3 Insights editorial                                                                                                        | Not started                                                                                                                                         |
-| A4 Media library                                                                                                             | Not started                                                                                                                                         |
-| A5 Responsible Business                                                                                                      | Not started                                                                                                                                         |
-| A6 Inbox and site settings                                                                                                   | Not started                                                                                                                                         |
-| A7 Bookings                                                                                                                  | Not started                                                                                                                                         |
+| Phase                                                                                                                        | State                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A0 Foundations (drafts, versions, trash, layout, permissions, account security, notifications, search/link picker/redirects) | **Done**, on main at `ce15f20`. Full check green on main (2026-12-10). Phase docs written. |
+| A1 Pages and shared blocks                                                                                                   | Not started                                                                                |
+| A2 Legal pages                                                                                                               | Not started                                                                                |
+| A3 Insights editorial                                                                                                        | Not started                                                                                |
+| A4 Media library                                                                                                             | Not started                                                                                |
+| A5 Responsible Business                                                                                                      | Not started                                                                                |
+| A6 Inbox and site settings                                                                                                   | Not started                                                                                |
+| A7 Bookings                                                                                                                  | Not started                                                                                |
 
 **Deferred (ADR-074):** Microsoft 365 / Teams, SPAACO AI chat, newsletter sending, analytics/view counts, practice-management conflict search, SMS/WhatsApp, SSO, event RSVPs, content calendar, accessibility check, AI summaries.
 
@@ -146,11 +146,6 @@ Work is saved **uncommitted** in these worktrees, each branched from main `378bf
 1. Launch one general-purpose agent per worktree, without worktree isolation.
 2. Tell each: "continue the task in this worktree from its uncommitted work (`git status`, `git diff`); follow docs/ADMIN_BUILD.md; commit per task; rebase onto main; run the full pre-commit checks; report back".
 3. Then fast-forward main to each lane in turn and run the full check once.
-
-Also still owed:
-
-- The full check on main after the lane B merge (`ce15f20`) never completed.
-- The A0 phase docs (FRONTEND_GUIDE, PROGRESS, RUNBOOK: the `db:migrate-roles` step, `ENCRYPTION_KEY`, 2FA enrolment, always-on instance for scheduling).
 
 ## Lane plan from here
 

@@ -4,8 +4,8 @@ Everything you need to build the SPA Ajibade & Co. website against this backend.
 
 Written for the team building the public site and the admin dashboard. No prior knowledge of this codebase is assumed.
 
-**Live API:** `https://spaaco.onrender.com/api/v1`
-**Browsable reference:** https://spaaco.onrender.com/docs
+**Live API:** `https://spaaco-m9cs.onrender.com/api/v1`
+**Browsable reference:** https://spaaco-m9cs.onrender.com/docs
 
 This guide explains how to use the API. The `/docs` page lists every endpoint with real sample payloads. Use this to understand the shape of things; use `/docs` to look up a field.
 
@@ -289,71 +289,62 @@ Five submissions per form, per visitor, per ten minutes. If someone hits it they
 
 ## 9. The admin dashboard
 
-This is a private tool for four people at the firm. It is a completely separate app from the public site.
+A private tool for the firm's staff, completely separate from the public site. Every person has their own account (ADR-079, ADR-080).
 
-### There is no sign-up
+### Accounts: invitations, not sign-up
 
-Four accounts exist, created when the API was first deployed. Your login screen asks for a **username and password** — not an email address.
-
-| Username       | Who it is for          |
-| -------------- | ---------------------- |
-| `admin`        | full access            |
-| `editor`       | the website content    |
-| `hr`           | jobs and applications  |
-| `business_dev` | enquiries and messages |
-
-There is no registration, no "forgot password" email, and no two-factor step. Do not build screens for any of those.
-
-### Signing in
+There is no public registration. A super admin invites someone from **Users & roles**:
 
 ```
-POST /api/v1/admin/auth/login
-{ "username": "editor", "password": "..." }
+POST /api/v1/admin/users
+{ "email": "chinelo@spaajibade.com", "name": "Chinelo Okafor", "roles": ["comms_editor"], "person": null }
 ```
 
-You get back an **access token**, good for about 15 minutes, plus a **refresh cookie** the browser stores for you.
+They get an email with a link (7 days, single use) to your dashboard at `ADMIN_DASHBOARD_URL`. Your "accept invitation" screen reads the token from the link, can check it first with `POST /admin/auth/links/check`, and sends `POST /admin/auth/invitations/accept` with the token and their chosen password (at least 12 characters).
 
-Keep the access token in memory — a variable in your app state. Do not put it in `localStorage`. Send it on every admin request:
+"Forgot password" is `POST /admin/auth/password/forgot` with `{ email }`. It always answers 202, whether or not the address exists. The emailed link (30 minutes) leads to your reset screen, which calls `POST /admin/auth/password/reset`. Any new password signs that person out everywhere.
 
-```
-Authorization: Bearer <accessToken>
-```
+The four original accounts (`admin`, `editor`, `hr`, `business_dev`) still exist and still sign in by **username**. Everyone invited signs in by **email**.
 
-When a request comes back 401, the token has expired. Call:
+### Signing in is two steps
 
-```
-POST /api/v1/admin/auth/refresh
-```
+1. `POST /api/v1/admin/auth/login` with `{ email | username, password, keepSignedIn }`. You get a **challenge**, not a token: `{ step, challengeToken, expiresIn, setup }`.
+2. `POST /api/v1/admin/auth/login/verify` with `{ challengeToken, code | backupCode, trustDevice }`. This returns the access token and sets the refresh cookie.
 
-with `credentials: 'include'` so the browser sends the cookie, and you get a fresh access token. Retry the original request. Wrap this in your HTTP client once and forget about it.
+Every account must use an authenticator app. When `step` is `two_factor_setup`, the person has not enrolled yet: show `setup.otpauthUrl` as a QR code and `setup.secret` as "enter this key instead". Their first code enrols them, and the verify response carries ten **backup codes**, shown once only. Five wrong codes burn the challenge, so send them back to the password step.
 
-Signing out is `POST /api/v1/admin/auth/logout`, also with `credentials: 'include'`.
+`trustDevice: true` skips step 2 on that browser for 30 days (an httpOnly cookie; send requests with `credentials: 'include'`). `keepSignedIn: true` makes the session 30 days instead of 12 hours.
 
-One thing to be aware of: refresh tokens are single use. If the same one is ever presented twice, the backend assumes it was stolen and signs that account out everywhere. So make sure two requests refreshing at the same time do not both fire — queue them behind one refresh.
+Keep the access token (about 15 minutes) in memory, never `localStorage`, and send it as `Authorization: Bearer <accessToken>`. On a 401, call `POST /api/v1/admin/auth/refresh` with `credentials: 'include'` and retry. Refresh tokens are single use: if one is presented twice, the account is signed out everywhere, so queue concurrent requests behind one refresh. Signing out is `POST /api/v1/admin/auth/logout`.
 
-### Their profile
+### My account
 
-Each person sets their own notification email after logging in:
-
-```
-PATCH /api/v1/admin/auth/me
-{ "name": "Chinelo Okafor", "email": "chinelo@..." }
-```
-
-This email is **not** how they log in. It is where form notifications get sent — enquiries and messages go to whoever holds `business_dev`, job applications to whoever holds `hr`. Sending `"email": null` turns their notifications off.
-
-Changing a password is `PATCH /api/v1/admin/auth/password`. Doing so signs out every other session for that account.
+- `GET` / `PATCH /admin/auth/me`: name and notification email.
+- `POST /admin/auth/password`: change password (signs out other sessions).
+- `POST /admin/auth/two-factor/setup` then `…/enable`: move to a new phone.
+- `POST /admin/auth/two-factor/backup-codes`: a fresh set of ten.
+- `GET` / `PUT /admin/me/notification-preferences`: which notifications they get, in the bell and by email.
 
 ### Who can do what
 
-| Area                                         | admin | editor | hr        | business_dev |
-| -------------------------------------------- | ----- | ------ | --------- | ------------ |
-| Content, pages, settings, legal pages, media | yes   | yes    | jobs only | no           |
-| Enquiries and messages                       | yes   | no     | no        | yes          |
-| Job applications and CVs                     | yes   | no     | yes       | no           |
-| User accounts, audit log                     | yes   | no     | no        | no           |
+Access is by **permission**. The response to `GET /admin/auth/me` lists the person's `permissions`; show or hide screens by those, not by role name. The ten permissions and the six built-in roles follow the design's "Roles and permissions" table:
 
-Hide what a role cannot use. The backend will return 403 regardless, but nobody enjoys clicking a button that refuses them.
+| Permission             | Covers                                                              |
+| ---------------------- | ------------------------------------------------------------------- |
+| `edit_pages`           | pages, settings, legal pages and content collections (save drafts)  |
+| `publish_pages`        | publish, discard, schedule and unpublish those                      |
+| `write_insights`       | write insights (only their own, unless they also hold the next one) |
+| `approve_insights`     | publish, unpublish and delete any insight                           |
+| `edit_own_profile`     | drafts of the People profile linked to their account                |
+| `edit_any_profile`     | every People profile                                                |
+| `bookings_messages`    | enquiries, messages, the mailing list                               |
+| `careers`              | jobs, applications and CVs                                          |
+| `media_library`        | the media library                                                   |
+| `users_roles_settings` | users, roles, audit log, notification routing                       |
+
+Built-in roles: `super_admin` (everything), `comms_editor`, `reviewer`, `author`, `intake`, `hr`. Super admins can add custom roles under `/admin/roles`. Managing a user: `GET /admin/users/{id}`, `POST …/role` (with an optional note), `POST …/password-reset`, `POST …/deactivate` (optionally `reassignTo` for their unpublished work), `POST …/reactivate`, `POST …/invite` (resend), `GET …/activity`.
+
+The backend returns 403 regardless, but hide what a person cannot use.
 
 ### Editing content
 
@@ -398,19 +389,32 @@ This is the "Save draft" and "Publish" pair in every editor of the designs (ADR-
 - These exist for `/admin/pages/:key`, `/admin/settings`, `/admin/legal/:key` and every `/admin/content/:collection/:id`. `unpublish` still takes an item off the site at once.
 - One `revision` covers both: after a draft save, send back the revision the save returned.
 
+### History, Trash and page layout
+
+- **Versions** (ADR-076). Every publish keeps a snapshot. `GET …/versions` lists them (who, when, note); `GET …/versions/{number}` returns one, for a compare view; `POST …/versions/{number}/restore` brings it back as a draft, or with `{ "publish": true }` straight live. Available on `/admin/pages/{key}`, `/admin/settings`, `/admin/legal/{key}` and every content item.
+- **Trash** (ADR-077). Deleting a content item or a media file moves it to `GET /admin/trash` for 30 days. `POST /admin/trash/{id}/restore` brings it back with the same id (409 if its slug is now taken); `DELETE /admin/trash/{id}` purges it (super admin).
+- **Section layout** (ADR-078). Each page's admin document has `layout: [{ section, hidden }]`. Reorder or hide sections by editing it like any other field; `DELETE /admin/pages/{key}/sections/{section}` hides one and keeps its content in Trash. Public page responses gain `layout`: the shown sections in order. Render sections in that order.
+
+### Notifications, search, link picker and redirects
+
+- **The bell** (ADR-081): `GET /admin/notifications`, `POST …/{id}/read`, `POST …/read-all`. Who receives which event (by office for bookings) is the `notifications` section of `/admin/settings`.
+- **Admin search** (ADR-082): `GET /admin/search?q=` returns results grouped by people, practice areas, insights, jobs, FAQs and page sections.
+- **Link picker**: `GET /admin/link-targets?q=` lists everywhere a link can point, and flags live pages with no content yet.
+- **Redirects** (ADR-083): CRUD at `/admin/redirects`, each with its visits over the last 30 days. Changing a live item's slug adds a 301 automatically. **The public site** must call `GET /api/v1/redirects/resolve?path=/old/path` when a route would 404, and redirect if it gets an answer.
+
 ### The rest of the dashboard
 
-| What                                                                         | Where                        |
-| ---------------------------------------------------------------------------- | ---------------------------- |
-| Site settings (phone, email, socials, nav and footer links, newsletter copy) | `/api/v1/admin/settings`     |
-| Page copy (the ten pages)                                                    | `/api/v1/admin/pages/{key}`  |
-| Terms of Service, Privacy Policy                                             | `/api/v1/admin/legal/{key}`  |
-| Media library (images and PDFs)                                              | `/api/v1/admin/media`        |
-| Enquiries inbox                                                              | `/api/v1/admin/enquiries`    |
-| Messages inbox                                                               | `/api/v1/admin/messages`     |
-| Applications inbox                                                           | `/api/v1/admin/applications` |
-| Who changed what                                                             | `/api/v1/admin/audit-logs`   |
-| Accounts                                                                     | `/api/v1/admin/users`        |
+| What                                                                         | Where                                        |
+| ---------------------------------------------------------------------------- | -------------------------------------------- |
+| Site settings (phone, email, socials, nav and footer links, newsletter copy) | `/api/v1/admin/settings`                     |
+| Page copy (the ten pages)                                                    | `/api/v1/admin/pages/{key}`                  |
+| Terms of Service, Privacy Policy                                             | `/api/v1/admin/legal/{key}`                  |
+| Media library (images and PDFs)                                              | `/api/v1/admin/media`                        |
+| Enquiries inbox                                                              | `/api/v1/admin/enquiries`                    |
+| Messages inbox                                                               | `/api/v1/admin/messages`                     |
+| Applications inbox                                                           | `/api/v1/admin/applications`                 |
+| Who changed what                                                             | `/api/v1/admin/audit-logs`                   |
+| Accounts and roles                                                           | `/api/v1/admin/users`, `/api/v1/admin/roles` |
 
 Settings, pages and legal pages use `If-Match` too. A legal page is published or withdrawn by the `status` in its PUT body, since it has no publish button of its own.
 
@@ -467,16 +471,20 @@ You get back a URL that works for five minutes and then stops. Every single time
 
 | Method | Path                                                                            |
 | ------ | ------------------------------------------------------------------------------- |
-| POST   | `/admin/auth/login` · `/refresh` · `/logout`                                    |
-| PATCH  | `/admin/auth/me` · `/admin/auth/password`                                       |
+| POST   | `/admin/auth/login` · `/login/verify` · `/refresh` · `/logout`                  |
+| POST   | `/admin/auth/invitations/accept` · `/password/forgot` · `/password/reset`       |
+| —      | `/admin/auth/me` · `/admin/auth/password` · `/admin/auth/two-factor/…`          |
 | —      | `/admin/content/{collection}` and its `{id}`, `publish`, `unpublish`, `reorder` |
 | —      | `/admin/settings` · `/admin/pages/{key}` · `/admin/legal/{key}`                 |
+| —      | `…/draft` · `…/schedule` · `…/versions` on each of those                        |
+| —      | `/admin/trash` · `/admin/redirects` · `/admin/search` · `/admin/link-targets`   |
+| —      | `/admin/notifications` · `/admin/me/notification-preferences`                   |
 | —      | `/admin/media` and `/admin/media/{id}`                                          |
 | —      | `/admin/enquiries` · `/admin/messages` · `/admin/applications`                  |
 | GET    | `/admin/applications/{id}/cv`                                                   |
-| —      | `/admin/users` · `/admin/audit-logs`                                            |
+| —      | `/admin/users` · `/admin/roles` · `/admin/audit-logs`                           |
 
-Full parameters and sample payloads for all of these are at **https://spaaco.onrender.com/docs**.
+Full parameters and sample payloads for all of these are at **https://spaaco-m9cs.onrender.com/docs**.
 
 ---
 
