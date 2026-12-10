@@ -26,6 +26,7 @@ export function toJob(job: JobSource): Job {
         ? practiceAreaRef(job.practiceArea)
         : null,
     description: job.description,
+    requirements: job.requirements ?? null,
     experience: job.experience ?? null,
     employmentType: job.employmentType,
     employmentTypeLabel,
@@ -33,6 +34,12 @@ export function toJob(job: JobSource): Job {
     workModeLabel,
     office,
     closingDate: job.closingDate?.toISOString() ?? null,
+    apply: {
+      by: job.applyBy ?? 'email',
+      email: job.applyEmail ?? null,
+      subject: job.applySubject ?? null,
+      url: job.applyUrl ?? null,
+    },
     // The card chips, in display order. Built here so the frontend does not
     // re-derive the ordering or the labels.
     chips: [job.experience, employmentTypeLabel, workModeLabel, office?.name].filter(

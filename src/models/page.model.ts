@@ -141,6 +141,7 @@ const emptyStateSchema = new Schema(
     title: { type: String, required: true, trim: true, maxlength: 200 },
     body: { type: String, required: true, maxlength: 4000 },
     ctaLabel: { type: String, required: true, trim: true, maxlength: 60 },
+    email: { type: String, default: null, trim: true, lowercase: true, maxlength: 254 },
   },
   subSchema
 );

@@ -18,6 +18,8 @@ export const careersPageSchema = z
             title: z.string().trim().min(1).max(200),
             body: richText(4000),
             ctaLabel: z.string().trim().min(1).max(60),
+            // The HR address the Send your CV button writes to (ADR-088).
+            email: z.string().trim().toLowerCase().email().max(254).nullable().optional(),
           })
           .strict()
           .nullable(),

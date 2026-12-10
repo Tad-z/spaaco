@@ -441,7 +441,8 @@
       "emptyState": {
         "title": "No Open Roles at the Moment",
         "body": "<p>We're not actively hiring right now, but that doesn't mean we're not interested in hearing from strong candidates. If you'd like to be considered for future opportunities at the firm, send your CV to <a href=\"mailto:hr@spaajibade.com\">hr@spaajibade.com</a> along with a short note on the kind of work you're looking to do. We review every submission and will reach out directly when a suitable role opens up.</p>",
-        "ctaLabel": "Send your CV"
+        "ctaLabel": "Send your CV",
+        "email": "hr@spaajibade.com"
       }
     },
     "seo": {

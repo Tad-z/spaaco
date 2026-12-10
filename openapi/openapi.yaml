@@ -6100,7 +6100,7 @@ paths:
       description: |-
         Every status, not just published.
 
-        A vacancy leaves the public API when `isOpen` is false or `closingDate` has passed.
+        A vacancy leaves the public API when `isOpen` is false or, with `autoClose`, after 23:59 WAT on its `closingDate`.
       security: &a17
         - bearerAuth: []
       parameters:
@@ -6146,7 +6146,7 @@ paths:
       description: |-
         A slug is generated when none is given.
 
-        A vacancy leaves the public API when `isOpen` is false or `closingDate` has passed.
+        A vacancy leaves the public API when `isOpen` is false or, with `autoClose`, after 23:59 WAT on its `closingDate`.
       security: *a17
       requestBody:
         required: true
@@ -6218,7 +6218,7 @@ paths:
       description: |-
         References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
 
-        A vacancy leaves the public API when `isOpen` is false or `closingDate` has passed.
+        A vacancy leaves the public API when `isOpen` is false or, with `autoClose`, after 23:59 WAT on its `closingDate`.
       security: *a17
       responses:
         '200':
@@ -10958,6 +10958,8 @@ components:
         - office
         - closingDate
         - chips
+        - requirements
+        - apply
       properties:
         id:
           $ref: '#/components/schemas/ObjectId'
@@ -10972,6 +10974,11 @@ components:
         description:
           type: string
           description: Sanitised HTML.
+        requirements:
+          type: [string, 'null']
+          description: Sanitised HTML, "What we are looking for" (ADR-088).
+        apply:
+          $ref: '#/components/schemas/JobApply'
         experience:
           type: [string, 'null']
         employmentType:
@@ -10995,6 +11002,28 @@ components:
             The card chips, in display order: experience, type, mode, location.
           items:
             type: string
+
+    JobApplyBy:
+      type: string
+      enum: [email, form]
+      description: A CV by email, or a link to a form (ADR-088).
+
+    JobApply:
+      type: object
+      additionalProperties: false
+      required: [by, email, subject, url]
+      description: How to apply (ADR-088). `email` and `subject` go with `email`, `url` with `form`.
+      properties:
+        by:
+          $ref: '#/components/schemas/JobApplyBy'
+        email:
+          type: [string, 'null']
+          format: email
+        subject:
+          type: [string, 'null']
+        url:
+          type: [string, 'null']
+          format: uri
 
     Socials:
       type: object
@@ -11601,10 +11630,10 @@ components:
     CareersEmptyState:
       type: object
       additionalProperties: false
-      required: [title, body, ctaLabel]
+      required: [title, body, ctaLabel, email]
       description: |
-        Shown in place of the job cards when nothing is open. The CTA's behaviour is not
-        decided yet, so only its label is served.
+        Shown in place of the job cards when nothing is open. The Send your CV button
+        writes to `email`, the HR address (ADR-088).
       properties:
         title:
           type: string
@@ -11613,6 +11642,9 @@ components:
           description: Sanitised HTML, with a mailto link.
         ctaLabel:
           type: string
+        email:
+          type: [string, 'null']
+          format: email
 
     CareersJobsSection:
       type: object
@@ -13212,6 +13244,13 @@ components:
         - office
         - closingDate
         - isOpen
+        - requirements
+        - autoClose
+        - closed
+        - applyBy
+        - applyEmail
+        - applySubject
+        - applyUrl
         - _expanded
         - draftState
       properties:
@@ -13237,8 +13276,22 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'
             - type: 'null'
-        closingDate: { type: [string, 'null'], format: date-time }
-        isOpen: { type: boolean }
+        closingDate:
+          type: [string, 'null']
+          format: date-time
+          description: With `autoClose`, the role closes at 23:59 WAT on this date (ADR-088).
+        isOpen:
+          type: boolean
+          description: False once closed by hand ("Close role now"); true to reopen.
+        requirements: { type: [string, 'null'], description: 'Sanitised HTML.' }
+        autoClose: { type: boolean }
+        closed:
+          type: boolean
+          description: Closed by hand or past its closing date; computed at read.
+        applyBy: { $ref: '#/components/schemas/JobApplyBy' }
+        applyEmail: { type: [string, 'null'], format: email }
+        applySubject: { type: [string, 'null'] }
+        applyUrl: { type: [string, 'null'], format: uri }
         _expanded: { $ref: '#/components/schemas/Expanded' }
 
     # --- BEGIN GENERATED admin content schemas (npm run spec:gen) ---
@@ -13886,7 +13939,6 @@ components:
         - title
         - description
         - employmentType
-        - workMode
       description: Creates a job. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back.
       properties: &a9
         slug:
@@ -13916,8 +13968,33 @@ components:
             - string
             - 'null'
           format: date-time
+          description: With `autoClose`, the role closes at 23:59 WAT on this date (ADR-088).
         isOpen:
           type: boolean
+          description: False once closed by hand ("Close role now"); true to reopen.
+        requirements:
+          type:
+            - string
+            - 'null'
+          description: Sanitised HTML.
+        autoClose:
+          type: boolean
+        applyBy:
+          $ref: '#/components/schemas/JobApplyBy'
+        applyEmail:
+          type:
+            - string
+            - 'null'
+          format: email
+        applySubject:
+          type:
+            - string
+            - 'null'
+        applyUrl:
+          type:
+            - string
+            - 'null'
+          format: uri
     JobUpdate:
       type: object
       additionalProperties: false

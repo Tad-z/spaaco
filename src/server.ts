@@ -5,6 +5,7 @@ import { logger } from './core/logger.js';
 import { createServerLifecycle } from './core/lifecycle.js';
 import { startRetentionSweep } from './jobs/retention.job.js';
 import { startScheduledPublishing } from './jobs/publish-scheduled.job.js';
+import { startJobClosing } from './jobs/job-closing.job.js';
 import { startTrashPurge } from './jobs/trash-purge.job.js';
 import { ensureRoleAccounts } from './services/bootstrap.service.js';
 
@@ -49,6 +50,9 @@ async function start(): Promise<void> {
 
   // Scheduled publishes go live within a minute of their time (ADR-075).
   startScheduledPublishing();
+
+  // Roles that closed themselves at 23:59 WAT revalidate the Careers page (ADR-088).
+  startJobClosing();
 
   // Trash items are removed for good after 30 days (ADR-077).
   startTrashPurge();

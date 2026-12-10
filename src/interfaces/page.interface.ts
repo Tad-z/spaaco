@@ -112,6 +112,8 @@ export interface ICareersEmptyState {
   /** Sanitised HTML. */
   body: string;
   ctaLabel: string;
+  /** Where the Send your CV button writes to (ADR-088). */
+  email?: string | null;
 }
 
 export interface ICareersJobsSection {

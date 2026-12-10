@@ -240,7 +240,12 @@ function composeCareers({ page, jobs }: IPageSources): Composed<CareersPage> {
       // Stored always, served only when there is nothing open to show.
       emptyState:
         jobs.length === 0 && emptyState
-          ? { title: emptyState.title, body: emptyState.body, ctaLabel: emptyState.ctaLabel }
+          ? {
+              title: emptyState.title,
+              body: emptyState.body,
+              ctaLabel: emptyState.ctaLabel,
+              email: emptyState.email ?? null,
+            }
           : null,
     },
     jobs: jobs.map(toJob),

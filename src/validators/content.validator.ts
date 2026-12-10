@@ -4,6 +4,7 @@ import {
   EMPLOYMENT_TYPES,
   INSIGHT_CATEGORIES,
   INSIGHT_FORMATS,
+  JOB_APPLY_BY,
   LEGACY_SOURCES,
   PERSON_ROLES,
   WORK_MODES,
@@ -300,12 +301,19 @@ const jobCreate = z
     title: text(200),
     practiceArea: objectIdRef.optional(),
     description: richText,
+    requirements: nullableRichText.optional(),
     experience: optionalText(200).optional(),
     employmentType: z.enum(EMPLOYMENT_TYPES.values),
-    workMode: z.enum(WORK_MODES.values),
+    // The design's form has no work mode, so it defaults to onsite (ADR-088).
+    workMode: z.enum(WORK_MODES.values).optional(),
     office: objectIdRef.optional(),
     closingDate: z.string().datetime().nullable().optional(),
+    autoClose: z.boolean().optional(),
     isOpen: z.boolean().optional(),
+    applyBy: z.enum(JOB_APPLY_BY).optional(),
+    applyEmail: z.string().trim().toLowerCase().email().max(254).nullable().optional(),
+    applySubject: optionalText(200).optional(),
+    applyUrl: safeUrl.nullable().optional(),
   })
   .strict();
 

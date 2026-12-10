@@ -16,6 +16,7 @@ import type { AdminCollection } from '../constants/content-collections.js';
 import { CONTENT_COLLECTIONS } from '../constants/content-collections.js';
 import { LEGACY_SOURCES } from '../constants/enums.js';
 import { valuesAt } from '../helpers/path.helper.js';
+import { isJobClosed } from '../helpers/job-closing.helper.js';
 
 /**
  * The editable shape: references stay as ids, exactly as the dashboard must
@@ -31,6 +32,11 @@ export type StoredDoc = Record<string, unknown>;
 
 const ISO = (value: unknown): string | null =>
   value instanceof Date ? value.toISOString() : typeof value === 'string' ? value : null;
+
+const dateOrNull = (value: unknown): Date | null => {
+  const iso = ISO(value);
+  return iso === null ? null : new Date(iso);
+};
 
 /**
  * A reference as an id string, whether it arrived raw or populated.
@@ -259,12 +265,24 @@ const shapers: Record<AdminCollection, (doc: StoredDoc) => Record<string, unknow
     title: doc.title,
     practiceArea: idOrNull(doc.practiceArea),
     description: doc.description,
+    requirements: doc.requirements ?? null,
     experience: doc.experience ?? null,
     employmentType: doc.employmentType,
-    workMode: doc.workMode,
+    workMode: doc.workMode ?? 'onsite',
     office: idOrNull(doc.office),
     closingDate: ISO(doc.closingDate),
+    autoClose: doc.autoClose ?? true,
     isOpen: doc.isOpen ?? true,
+    // Computed, so the Open and Closed tabs need no job to flip a flag (ADR-088).
+    closed: isJobClosed({
+      isOpen: doc.isOpen !== false,
+      autoClose: doc.autoClose !== false,
+      closingDate: dateOrNull(doc.closingDate),
+    }),
+    applyBy: doc.applyBy ?? 'email',
+    applyEmail: doc.applyEmail ?? null,
+    applySubject: doc.applySubject ?? null,
+    applyUrl: doc.applyUrl ?? null,
   }),
 };
 

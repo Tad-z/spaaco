@@ -184,6 +184,9 @@ Home (per-slide text and buttons, carousel settings, event feature with show/hid
 - [x] **A1.4 Our People (ADR-087).** Directory groups renamed and ordered, card options, profile recognition quotes and publications (publisher or link, year, PDF), the leaver flow, and guest authors linkable to a profile.
   - **Accept:** the public People page follows the firm's groups; marking a leaver hides them, handles their posts as chosen, clears their slots and redirects; linking a guest moves their posts.
 
+- [x] **A1.5 Careers (ADR-088).** Roles as the design's form makes them (requirements, apply by email or form link, closing on its own at 23:59 WAT), the no-openings HR email, and revalidation when a role closes itself.
+  - **Accept:** a role past its closing date reads as closed in the admin and leaves the public list at 23:59 WAT; the no-openings state carries the HR email.
+
 ### Phase A2: Legal pages
 
 Numbered sections, sub-clauses, bullets, tables and glossary with automatic renumbering and cross-references; approval (send, approve, send back); versions with approver, compare and PDF download; new legal pages from the template; footer links; hidden from search engines.

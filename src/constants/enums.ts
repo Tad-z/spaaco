@@ -66,6 +66,9 @@ export const DIRECTORY_GROUPS = [
 /** What happens to a leaver's posts (ADR-087). */
 export const LEAVER_POSTS = ['keep_name', 'reassign', 'firm'] as const;
 
+/** How a role takes applications: a CV by email or a link to a form (ADR-088). */
+export const JOB_APPLY_BY = ['email', 'form'] as const;
+
 /** What `?role=` accepts on the directory: the Management tab plus every role (ADR-068). */
 export const PERSON_ROLE_FILTERS = [
   'management',

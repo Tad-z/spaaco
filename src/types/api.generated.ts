@@ -2912,7 +2912,7 @@ export interface paths {
          * List jobs
          * @description Every status, not just published.
          *
-         *     A vacancy leaves the public API when `isOpen` is false or `closingDate` has passed.
+         *     A vacancy leaves the public API when `isOpen` is false or, with `autoClose`, after 23:59 WAT on its `closingDate`.
          */
         get: operations["listJobAdmin"];
         put?: never;
@@ -2920,7 +2920,7 @@ export interface paths {
          * Create a job
          * @description A slug is generated when none is given.
          *
-         *     A vacancy leaves the public API when `isOpen` is false or `closingDate` has passed.
+         *     A vacancy leaves the public API when `isOpen` is false or, with `autoClose`, after 23:59 WAT on its `closingDate`.
          */
         post: operations["createJob"];
         delete?: never;
@@ -2963,7 +2963,7 @@ export interface paths {
          * Get one job in its editable shape
          * @description References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
          *
-         *     A vacancy leaves the public API when `isOpen` is false or `closingDate` has passed.
+         *     A vacancy leaves the public API when `isOpen` is false or, with `autoClose`, after 23:59 WAT on its `closingDate`.
          */
         get: operations["getJobAdmin"];
         put?: never;
@@ -5151,6 +5151,9 @@ export interface components {
             practiceArea: components["schemas"]["PracticeAreaRef"] | null;
             /** @description Sanitised HTML. */
             description: string;
+            /** @description Sanitised HTML, "What we are looking for" (ADR-088). */
+            requirements: string | null;
+            apply: components["schemas"]["JobApply"];
             experience: string | null;
             employmentType: components["schemas"]["EmploymentType"];
             employmentTypeLabel: string;
@@ -5161,6 +5164,20 @@ export interface components {
             closingDate: string | null;
             /** @description The card chips, in display order: experience, type, mode, location. */
             chips: string[];
+        };
+        /**
+         * @description A CV by email, or a link to a form (ADR-088).
+         * @enum {string}
+         */
+        JobApplyBy: "email" | "form";
+        /** @description How to apply (ADR-088). `email` and `subject` go with `email`, `url` with `form`. */
+        JobApply: {
+            by: components["schemas"]["JobApplyBy"];
+            /** Format: email */
+            email: string | null;
+            subject: string | null;
+            /** Format: uri */
+            url: string | null;
         };
         Socials: {
             instagram: string | null;
@@ -5444,14 +5461,16 @@ export interface components {
             seo: components["schemas"]["Seo"];
         };
         /**
-         * @description Shown in place of the job cards when nothing is open. The CTA's behaviour is not
-         *     decided yet, so only its label is served.
+         * @description Shown in place of the job cards when nothing is open. The Send your CV button
+         *     writes to `email`, the HR address (ADR-088).
          */
         CareersEmptyState: {
             title: string;
             /** @description Sanitised HTML, with a mailto link. */
             body: string;
             ctaLabel: string;
+            /** Format: email */
+            email: string | null;
         };
         CareersJobsSection: {
             eyebrow: string | null;
@@ -6287,9 +6306,24 @@ export interface components {
             employmentType: components["schemas"]["EmploymentType"];
             workMode: components["schemas"]["WorkMode"];
             office: components["schemas"]["ObjectId"] | null;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description With `autoClose`, the role closes at 23:59 WAT on this date (ADR-088).
+             */
             closingDate: string | null;
+            /** @description False once closed by hand ("Close role now"); true to reopen. */
             isOpen: boolean;
+            /** @description Sanitised HTML. */
+            requirements: string | null;
+            autoClose: boolean;
+            /** @description Closed by hand or past its closing date; computed at read. */
+            closed: boolean;
+            applyBy: components["schemas"]["JobApplyBy"];
+            /** Format: email */
+            applyEmail: string | null;
+            applySubject: string | null;
+            /** Format: uri */
+            applyUrl: string | null;
             _expanded: components["schemas"]["Expanded"];
         };
         /** @description Creates a practice area. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back. */
@@ -6672,11 +6706,24 @@ export interface components {
             description: string;
             experience?: string | null;
             employmentType: components["schemas"]["EmploymentType"];
-            workMode: components["schemas"]["WorkMode"];
+            workMode?: components["schemas"]["WorkMode"];
             office?: components["schemas"]["ObjectId"] | null;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description With `autoClose`, the role closes at 23:59 WAT on this date (ADR-088).
+             */
             closingDate?: string | null;
+            /** @description False once closed by hand ("Close role now"); true to reopen. */
             isOpen?: boolean;
+            /** @description Sanitised HTML. */
+            requirements?: string | null;
+            autoClose?: boolean;
+            applyBy?: components["schemas"]["JobApplyBy"];
+            /** Format: email */
+            applyEmail?: string | null;
+            applySubject?: string | null;
+            /** Format: uri */
+            applyUrl?: string | null;
         };
         /** @description Any subset of the job fields. Requires `If-Match`. */
         JobUpdate: {
@@ -6688,9 +6735,22 @@ export interface components {
             employmentType?: components["schemas"]["EmploymentType"];
             workMode?: components["schemas"]["WorkMode"];
             office?: components["schemas"]["ObjectId"] | null;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description With `autoClose`, the role closes at 23:59 WAT on this date (ADR-088).
+             */
             closingDate?: string | null;
+            /** @description False once closed by hand ("Close role now"); true to reopen. */
             isOpen?: boolean;
+            /** @description Sanitised HTML. */
+            requirements?: string | null;
+            autoClose?: boolean;
+            applyBy?: components["schemas"]["JobApplyBy"];
+            /** Format: email */
+            applyEmail?: string | null;
+            applySubject?: string | null;
+            /** Format: uri */
+            applyUrl?: string | null;
         };
         /** @description One publish of a job, with its content as published (ADR-076). */
         JobVersion: {

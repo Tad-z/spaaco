@@ -74,6 +74,7 @@ describe('the careers empty state', () => {
       title: 'No Open Roles at the Moment',
       body: expect.stringContaining('<a href="mailto:hr@spaajibade.com">') as unknown,
       ctaLabel: 'Send your CV',
+      email: 'hr@spaajibade.com',
     });
   });
 });
