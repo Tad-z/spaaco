@@ -77,6 +77,11 @@ export const PERSON_ROLE_FILTERS = [
   ...PERSON_ROLES.values,
 ] as const satisfies readonly PersonRoleFilter[];
 
+/**
+ * The categories every site starts with (ADR-092). Categories are an editable
+ * list now (`insightcategories`); these seed it, and stand in for it until the
+ * migration has run, so their labels are only a fallback.
+ */
 export const INSIGHT_CATEGORIES = {
   values: [
     'firm_news',
@@ -106,9 +111,16 @@ export const INSIGHT_CATEGORIES = {
  */
 export const EXCLUDED_FROM_MAIN_LISTING: readonly InsightCategory[] = ['pro_bono'];
 
-/** The listing tabs and the Insights & News nav dropdown: every category a listing shows. */
+/** The listing tabs and the Insights & News nav dropdown before categories are migrated. */
 export const PUBLIC_INSIGHT_CATEGORIES: readonly InsightCategory[] =
   INSIGHT_CATEGORIES.values.filter((category) => !EXCLUDED_FROM_MAIN_LISTING.includes(category));
+
+/** A category key: lowercase words joined by underscores (ADR-092). */
+export const CATEGORY_KEY_PATTERN = /^[a-z][a-z0-9_]{1,39}$/;
+
+/** A built-in category's label, or the key itself, when no stored name is at hand. */
+export const defaultCategoryLabel = (key: string): string =>
+  (INSIGHT_CATEGORIES.labels as Record<string, string>)[key] ?? key;
 
 /** Systems content may be imported from, recorded on each imported record (ADR-059). */
 export const LEGACY_SOURCES = {

@@ -204,6 +204,8 @@ Nine post types; categories as an editable list; review workflow with inline com
 
 - [x] **A3.1 Post types and share settings (ADR-091).** Nine post types with their own fields (event details, linked profile, newsletter issue, external publication with publisher and PDF permission, linked post), and search and share settings per post.
   - **Accept:** an event's type sets its format and the public post reads as past after its date, hiding registration when chosen; an external publication offers its PDF only when allowed.
+- [x] **A3.2 Categories as an editable list (ADR-092).** Add, rename, describe, show in the menu, reorder and remove categories; posts keep their keys; an idempotent migration stores the built-in six.
+  - **Accept:** a new category appears last in the Insights & News menu and posts can use it; a rename shows on every card; a category in use cannot be removed.
 
 ### Phase A4: Media library
 

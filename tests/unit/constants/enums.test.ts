@@ -4,6 +4,7 @@ import {
   BUTTON_STYLES,
   EMPLOYMENT_TYPES,
   INSIGHT_CATEGORIES,
+  INSIGHT_TYPES,
   INSIGHT_FORMATS,
   LINK_KINDS,
   MEDIA_KINDS,
@@ -38,7 +39,7 @@ const specEnum = (name: string): string[] => {
 
 const cases = [
   { name: 'PersonRole', constant: PERSON_ROLES },
-  { name: 'InsightCategory', constant: INSIGHT_CATEGORIES },
+  { name: 'InsightType', constant: INSIGHT_TYPES },
   { name: 'InsightFormat', constant: INSIGHT_FORMATS },
   { name: 'EmploymentType', constant: EMPLOYMENT_TYPES },
   { name: 'WorkMode', constant: WORK_MODES },

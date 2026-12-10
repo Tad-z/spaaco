@@ -25,7 +25,7 @@ import { toAwards, toDirectoryLink } from './recognition.serializer.js';
 import { toOffice } from './office.serializer.js';
 import { toJob } from './job.serializer.js';
 import {
-  CATEGORY_FILTERS,
+  toCategoryFilters,
   ROLE_FILTERS,
   toHero,
   toIconItem,
@@ -218,13 +218,18 @@ function composePeople({ page, filterAreas }: IPageSources): Composed<PeoplePage
   };
 }
 
-function composeInsights({ page, insights, filterAreas }: IPageSources): Composed<InsightsPage> {
+function composeInsights({
+  page,
+  insights,
+  filterAreas,
+  categories,
+}: IPageSources): Composed<InsightsPage> {
   return {
     key: 'insights',
     // Null by design: the page opens with the featured carousel.
     hero: toHero(page.hero),
     featured: insights.map(insightCard),
-    categoryFilters: [...CATEGORY_FILTERS],
+    categoryFilters: toCategoryFilters(categories),
     practiceAreaFilters: filterAreas.map(toFilterOption),
     listingSection: toSectionHeader(required(page.listingSection, 'insights', 'listingSection')),
     seo: toSeo(page.seo),

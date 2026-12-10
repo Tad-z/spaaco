@@ -36,3 +36,4 @@ export { Redirect } from './redirect.model.js';
 export { GuestAuthor } from './guest-author.model.js';
 export { MediaFolder } from './media-folder.model.js';
 export { LinkReport } from './link-report.model.js';
+export { InsightCategory } from './insight-category.model.js';

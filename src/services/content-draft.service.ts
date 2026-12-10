@@ -26,6 +26,7 @@ import {
 } from './draft.service.js';
 import type { DraftDoc } from './draft.service.js';
 import { recordVersion } from './version.service.js';
+import { assertCategoriesExist } from './insight-category.service.js';
 
 /**
  * Drafts for the nine content collections (ADR-075).
@@ -98,8 +99,10 @@ async function checkStagedEdit(
 ): Promise<Record<string, unknown>> {
   const model = modelFor(collection);
   await assertMediaKinds(CONTENT_COLLECTIONS[collection].model, changes);
-  if (collection === 'insights')
+  if (collection === 'insights') {
     await assertInsightExclusives(model, live._id.toHexString(), changes);
+    await assertCategoriesExist(changes.categories);
+  }
 
   const { input } = await applyPublishedAt(model, live._id.toHexString(), changes, context);
 

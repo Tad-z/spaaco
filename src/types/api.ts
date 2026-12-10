@@ -225,6 +225,7 @@ export type PracticeAreaCreate = Schemas['PracticeAreaCreate'];
 export type PracticeAreaUpdate = Schemas['PracticeAreaUpdate'];
 export type PersonAdmin = Schemas['PersonAdmin'];
 export type InsightAdmin = Schemas['InsightAdmin'];
+export type InsightCategoryAdmin = Schemas['InsightCategoryAdmin'];
 export type OfficeAdmin = Schemas['OfficeAdmin'];
 export type RecognitionDirectoryAdmin = Schemas['RecognitionDirectoryAdmin'];
 export type AwardAdmin = Schemas['AwardAdmin'];

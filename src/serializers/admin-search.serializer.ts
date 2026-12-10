@@ -1,7 +1,7 @@
 import {
   EMPLOYMENT_TYPES,
-  INSIGHT_CATEGORIES,
   PAGE_KEYS,
+  defaultCategoryLabel,
   PERSON_ROLES,
 } from '../constants/enums.js';
 import type {
@@ -52,7 +52,7 @@ const personSubtitle = (doc: Doc): string | null =>
 
 const firstCategory = (doc: Doc): string | null => {
   const [category] = Array.isArray(doc.categories) ? (doc.categories as InsightCategory[]) : [];
-  return category === undefined ? null : INSIGHT_CATEGORIES.labels[category];
+  return category === undefined ? null : defaultCategoryLabel(category);
 };
 
 export function toAdminSearchResults(sources: Sources): AdminSearchResults {

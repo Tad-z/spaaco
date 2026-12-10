@@ -2,7 +2,6 @@ import { z } from 'zod';
 import type { ZodTypeAny } from 'zod';
 import {
   EMPLOYMENT_TYPES,
-  INSIGHT_CATEGORIES,
   INSIGHT_FORMATS,
   INSIGHT_TYPES,
   JOB_APPLY_BY,
@@ -22,6 +21,7 @@ import {
   seoBasic,
   slug,
 } from './common.validator.js';
+import { categoryKey } from './insight-category.validator.js';
 import type { InsightFormat, InsightType } from '../types/api.js';
 import { ADMIN_COLLECTIONS } from '../constants/content-collections.js';
 import type { AdminCollection } from '../constants/content-collections.js';
@@ -233,7 +233,8 @@ const insightBase = z
     externalUrl: safeUrl.nullable().optional(),
     document: objectIdRef.optional(),
     // One category: an insight sits in one tab (ADR-069).
-    categories: z.array(z.enum(INSIGHT_CATEGORIES.values)).length(1),
+    // Must name a category that exists; the service checks (ADR-092).
+    categories: z.array(categoryKey).length(1),
     practiceAreas: z.array(objectId).max(30).optional(),
     author: objectIdRef.optional(),
     authorName: optionalText(120).optional(),

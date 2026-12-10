@@ -23,6 +23,7 @@ import { config } from '../src/config/env.js';
 import { IMAGE_SIZES } from '../src/config/constants.js';
 import { slugify } from '../src/helpers/slug.helper.js';
 import { legalPageWriteSchema } from '../src/validators/legal-page.validator.js';
+import { ensureDefaultCategories } from '../src/services/insight-category.service.js';
 import {
   Award,
   Faq,
@@ -409,6 +410,9 @@ export async function runSeed(options: SeedOptions = {}): Promise<SeedResult> {
     { key: settingsKey ?? 'site' },
     { key: settingsKey ?? 'site', ...settingsRest }
   );
+
+  // The built-in insight categories (ADR-092); existing ones are left alone.
+  await ensureDefaultCategories();
 
   return {
     media: await Media.countDocuments(),

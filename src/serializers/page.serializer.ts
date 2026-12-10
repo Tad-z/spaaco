@@ -10,7 +10,6 @@ import type {
 } from '../types/api.js';
 import type { IIconItem, ILink } from '../interfaces/common.interface.js';
 import type { IMedia } from '../interfaces/media.interface.js';
-import { INSIGHT_CATEGORIES, PUBLIC_INSIGHT_CATEGORIES } from '../constants/enums.js';
 import { resolveStatValue } from '../helpers/computed-stats.helper.js';
 import type { StatCounts } from '../helpers/computed-stats.helper.js';
 import { toImages, toNullableImage } from './image.serializer.js';
@@ -102,11 +101,14 @@ export const ROLE_FILTERS: readonly (FilterOption & { value: PersonRoleFilter })
   { value: 'consultant', label: 'Consultants' },
 ];
 
-/** The public tabs: `pro_bono` is the Responsible Business grid, not a tab (ADR-049). */
-export const CATEGORY_FILTERS: readonly FilterOption[] = [
+/**
+ * The public tabs, from the firm's categories in menu order (ADR-092).
+ * `pro_bono` is the Responsible Business grid, not a tab (ADR-049); the
+ * service passes only the categories shown in the menu.
+ */
+export const toCategoryFilters = (
+  categories: readonly { key: string; name: string }[]
+): FilterOption[] => [
   { value: '', label: 'All insights & news' },
-  ...PUBLIC_INSIGHT_CATEGORIES.map((value) => ({
-    value,
-    label: INSIGHT_CATEGORIES.labels[value],
-  })),
+  ...categories.map((category) => ({ value: category.key, label: category.name })),
 ];

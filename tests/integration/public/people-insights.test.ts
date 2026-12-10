@@ -518,11 +518,13 @@ describe('GET /api/v1/insights', () => {
     expect(res.body.data[0].cta).toEqual({ label: 'Watch Video', kind: 'watch_video' });
   });
 
-  it('returns 400 for a category outside the enum', async () => {
-    const res = await request(app).get('/api/v1/insights?category=gossip');
+  it('returns 400 for a category that is not a key, and nothing for an unknown one', async () => {
+    const res = await request(app).get('/api/v1/insights?category=Not%20A%20Key');
+    const unknown = await request(app).get('/api/v1/insights?category=gossip');
 
     expect(res.status).toBe(400);
     expectToMatchContract(res, 'get', '/api/v1/insights');
+    expect(unknown.body.meta.total).toBe(0);
   });
 
   it('excludes drafts', async () => {

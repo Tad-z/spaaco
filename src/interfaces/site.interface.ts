@@ -45,6 +45,8 @@ export interface ISiteSources {
   faqs: ISiteFaq[];
   /** The About page's layout and menu settings, for the About Us menu (ADR-085). */
   aboutPage: ISiteAboutPage | null;
+  /** The Insights & News dropdown: categories shown in the menu, in order (ADR-092). */
+  menuCategories: { key: string; name: string }[];
 }
 
 export interface ISiteAboutPage {

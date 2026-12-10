@@ -29,6 +29,7 @@ import { adminRedirectRoutes } from './admin/redirect.routes.js';
 import { adminPeopleRoutes } from './admin/people.routes.js';
 import { adminLegalRoutes } from './admin/legal.routes.js';
 import { adminPracticeAreaRoutes } from './admin/practice-area.routes.js';
+import { adminInsightRoutes } from './admin/insight.routes.js';
 
 /**
  * The one place routers are mounted.
@@ -77,3 +78,4 @@ apiRoutes.use('/admin', adminRedirectRoutes);
 apiRoutes.use('/admin', adminPeopleRoutes);
 apiRoutes.use('/admin', adminLegalRoutes);
 apiRoutes.use('/admin', adminPracticeAreaRoutes);
+apiRoutes.use('/admin', adminInsightRoutes);

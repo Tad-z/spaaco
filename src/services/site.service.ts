@@ -1,6 +1,7 @@
 import { Faq, Office, Page, PracticeArea, Settings } from '../models/index.js';
 import { ABOUT_MENU_SECTIONS } from '../constants/navigation.js';
 import { NotFoundError } from '../core/errors.js';
+import { listMenuCategories } from './insight-category.service.js';
 import { publishedFilter } from '../helpers/published-filter.helper.js';
 import type { PreviewOptions } from '../helpers/published-filter.helper.js';
 import type {
@@ -27,7 +28,7 @@ export async function getSite(options: PreviewOptions = {}): Promise<ISiteSource
     `${section}.showInMenu`,
   ]);
 
-  const [settings, practiceAreas, offices, faqs, aboutPage] = await Promise.all([
+  const [settings, practiceAreas, offices, faqs, aboutPage, menuCategories] = await Promise.all([
     Settings.findOne({ key: 'site' }).lean<ISettings | null>(),
     PracticeArea.find(filter)
       .select('slug title shortLabel showInFooter')
@@ -41,6 +42,7 @@ export async function getSite(options: PreviewOptions = {}): Promise<ISiteSource
     Page.findOne({ key: 'about' })
       .select(['layout', ...aboutMenuFields].join(' '))
       .lean<ISiteAboutPage | null>(),
+    listMenuCategories(),
   ]);
 
   if (!settings) {
@@ -49,5 +51,5 @@ export async function getSite(options: PreviewOptions = {}): Promise<ISiteSource
     throw new NotFoundError('Site settings');
   }
 
-  return { settings, practiceAreas, offices, faqs, aboutPage };
+  return { settings, practiceAreas, offices, faqs, aboutPage, menuCategories };
 }

@@ -10,7 +10,12 @@ import {
 import type { PreviewOptions } from '../helpers/published-filter.helper.js';
 import { toSkip } from '../helpers/pagination.helper.js';
 import { CONTENT_LIMITS } from '../config/constants.js';
-import { EXCLUDED_FROM_MAIN_LISTING, INSIGHT_CATEGORIES } from '../constants/enums.js';
+import {
+  EXCLUDED_FROM_MAIN_LISTING,
+  INSIGHT_CATEGORIES,
+  defaultCategoryLabel,
+} from '../constants/enums.js';
+import { categoryNames } from './insight-category.service.js';
 import { pickCategoryCover } from '../helpers/category-cover.helper.js';
 import { inIdOrder } from '../helpers/id-order.helper.js';
 import type { IMedia } from '../interfaces/media.interface.js';
@@ -67,19 +72,26 @@ async function loadCategoryCovers(): Promise<CategoryCovers> {
 }
 
 /**
- * Give every insight without a cover its category's card (ADR-063). A cover of
- * its own always wins. One read of the Insights page however many insights.
+ * Give every insight its categories' current names (ADR-092), and every one
+ * without a cover its category's card (ADR-063). A cover of its own always
+ * wins. One read of the categories and at most one of the Insights page,
+ * however many insights.
  */
 export async function withCategoryCovers<T extends IInsightDoc>(insights: T[]): Promise<T[]> {
-  if (insights.every((insight) => insight.coverImage)) return insights;
+  if (insights.length === 0) return insights;
 
-  const covers = await loadCategoryCovers();
+  const [names, covers] = await Promise.all([
+    categoryNames(),
+    insights.every((insight) => insight.coverImage) ? {} : loadCategoryCovers(),
+  ]);
 
-  return insights.map((insight) =>
-    insight.coverImage
-      ? insight
-      : { ...insight, coverImage: pickCategoryCover(insight.categories, covers) }
-  );
+  return insights.map((insight) => ({
+    ...insight,
+    categoryLabels: insight.categories.map(
+      (category) => names.get(category) ?? defaultCategoryLabel(category)
+    ),
+    coverImage: insight.coverImage ?? pickCategoryCover(insight.categories, covers),
+  }));
 }
 
 /**

@@ -15,6 +15,7 @@ import {
 } from '../practice-area.service.js';
 import { listLeadership, listPeopleByIds } from '../person.service.js';
 import { listFeaturedInsights, listInsightsByIds, listLatestInsights } from '../insight.service.js';
+import { listMenuCategories } from '../insight-category.service.js';
 import { listOffices } from '../office.service.js';
 import { listJobs } from '../job.service.js';
 import { listAwardsByIds, listDirectories, listFeaturedAwards } from '../recognition.service.js';
@@ -112,6 +113,7 @@ async function loadFor(
     jobs,
     officeCount,
     practiceAreaCount,
+    categories,
   ] = await Promise.all([
     key === 'home'
       ? homeAreas(page, options)
@@ -133,6 +135,7 @@ async function loadFor(
     key === 'careers' ? listJobs(options) : none<IJobDoc>(),
     needsCounts ? Office.countDocuments(publishedFilter(options)) : Promise.resolve(0),
     needsCounts ? PracticeArea.countDocuments(publishedFilter(options)) : Promise.resolve(0),
+    key === 'insights' ? listMenuCategories() : Promise.resolve([]),
   ]);
 
   return {
@@ -145,6 +148,7 @@ async function loadFor(
     directories,
     offices,
     jobs,
+    categories,
     counts: { officeCount, practiceAreaCount },
     now: new Date(),
   };

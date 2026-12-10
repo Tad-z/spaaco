@@ -231,7 +231,8 @@ const shapers: Record<AdminCollection, (doc: StoredDoc) => Record<string, unknow
     format: doc.format,
     videoUrl: doc.videoUrl ?? null,
     // Saved before post types: its format says which (ADR-091).
-    type: doc.type ?? (doc.format === 'video' ? 'video' : 'article'),
+    // A video is always one, even if an upsert defaulted its type.
+    type: doc.format === 'video' ? 'video' : (doc.type ?? 'article'),
     event: objectOrNull(doc.event, (event) => ({
       startsAt: ISO(event.startsAt),
       endsAt: ISO(event.endsAt),

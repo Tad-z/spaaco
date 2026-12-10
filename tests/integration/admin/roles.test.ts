@@ -35,7 +35,8 @@ type Method = 'get' | 'post' | 'patch' | 'delete' | 'put';
 
 /**
  * The permissions that open each route pattern (any one is enough), for the
- * concrete values below — so the content rows are the `jobs` collection's.
+ * concrete values below — so the content rows are the `jobs` collection's. A
+ * key may name the method (`post /api/...`) where one path's methods differ.
  */
 const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/users': ['users_roles_settings'],
@@ -138,6 +139,12 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   // Practice areas: a copy is a new draft; archiving takes a page off the site (ADR-086).
   '/api/v1/admin/content/practice-areas/:id/duplicate': ['edit_pages'],
   '/api/v1/admin/content/practice-areas/:id/archive': ['publish_pages'],
+  // Insights editorial (ADR-092 to ADR-094): anyone on insights reads the
+  // categories; changing them, like anything live, is approve_insights.
+  'get /api/v1/admin/insight-categories': ['write_insights', 'approve_insights'],
+  'post /api/v1/admin/insight-categories': ['approve_insights'],
+  '/api/v1/admin/insight-categories/order': ['approve_insights'],
+  '/api/v1/admin/insight-categories/:id': ['approve_insights'],
 
   // Every signed-in account has its own bell and preferences (ADR-081).
   '/api/v1/admin/notifications': 'signed_in',
@@ -146,8 +153,17 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/me/notification-preferences': 'signed_in',
 };
 
-const grants = (role: (typeof BUILT_IN_ROLES.values)[number], route: string): boolean => {
-  const needed = MATRIX[route] ?? [];
+const matrixEntry = (route: {
+  method: string;
+  path: string;
+}): readonly Permission[] | 'signed_in' | undefined =>
+  MATRIX[`${route.method} ${route.path}`] ?? MATRIX[route.path];
+
+const grants = (
+  role: (typeof BUILT_IN_ROLES.values)[number],
+  route: { method: string; path: string }
+): boolean => {
+  const needed = matrixEntry(route) ?? [];
   return (
     needed === 'signed_in' ||
     needed.some((permission) => ROLE_PERMISSIONS[role].includes(permission))
@@ -210,6 +226,9 @@ const BODIES: Record<string, Record<string, unknown>> = {
   'post /api/v1/admin/guest-authors': { name: 'Role check' },
   'patch /api/v1/admin/guest-authors/:id': { name: 'Renamed' },
   'post /api/v1/admin/guest-authors/:id/link': { person: '665f1a2b3c4d5e6f70819293' },
+  'post /api/v1/admin/insight-categories': { name: 'Role check' },
+  'put /api/v1/admin/insight-categories/order': { ids: ['665f1a2b3c4d5e6f70819293'] },
+  'patch /api/v1/admin/insight-categories/:id': { name: 'Renamed' },
   'put /api/v1/admin/legal/:key': {
     status: 'published',
     title: 'Terms of Service',
@@ -260,13 +279,15 @@ describe('the route inventory', () => {
     roleGoverned.map((route) => ({ name: `${route.method.toUpperCase()} ${route.path}`, route }))
   )('$name appears in the permission matrix', ({ route }) => {
     expect(
-      Object.keys(MATRIX),
+      matrixEntry(route),
       `${route.path} is not in the matrix. Add it, with the permissions docs/API.md grants.`
-    ).toContain(route.path);
+    ).toBeDefined();
   });
 
   it('has no matrix entry for a route that no longer exists', () => {
-    const live = new Set(roleGoverned.map((route) => route.path));
+    const live = new Set(
+      roleGoverned.flatMap((route) => [route.path, `${route.method} ${route.path}`])
+    );
     const stale = Object.keys(MATRIX).filter((path) => !live.has(path));
 
     expect(stale).toEqual([]);
@@ -312,7 +333,7 @@ describe('permission matrix', () => {
       name: `${route.method.toUpperCase()} ${route.path} as ${role}`,
       route,
       role,
-      permitted: grants(role, route.path),
+      permitted: grants(role, route),
     }))
   );
 

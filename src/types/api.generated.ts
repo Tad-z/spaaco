@@ -4813,6 +4813,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/insight-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List insight categories
+         * @description Every category in menu order, with how many posts it has and the public address of its
+         *     listing (ADR-092).
+         */
+        get: operations["listInsightCategories"];
+        put?: never;
+        /**
+         * Add a category
+         * @description Goes live at once, last in the menu. The `key`, which posts and the public `category`
+         *     filter use, is made from the name and never changes. A name already in use is a 409.
+         */
+        post: operations["createInsightCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/insight-categories/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder the categories
+         * @description The menu and the listing tabs follow this order. Categories not listed keep theirs.
+         */
+        put: operations["reorderInsightCategories"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/insight-categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a category
+         * @description Only a category no post uses, and never a built-in one (`system`); otherwise a 409. Move
+         *     its posts first with the bulk "change category".
+         */
+        delete: operations["deleteInsightCategory"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a category
+         * @description Rename it, change its description, or show or hide it in the menu. Live at once.
+         */
+        patch: operations["updateInsightCategory"];
+        trace?: never;
+    };
     "/api/v1/redirects/resolve": {
         parameters: {
             query?: never;
@@ -5022,12 +5096,50 @@ export interface components {
          */
         PersonRoleFilter: "management" | "managing_partner" | "partner" | "executive" | "associate_partner" | "senior_associate" | "associate" | "trainee_associate" | "consultant";
         /**
-         * @description `pro_bono` ("Pro Bono & Community Commitment") is not a listing tab: those insights are
-         *     the Responsible Business page's stories, and appear in a listing only when
-         *     `category=pro_bono` is asked for explicitly.
-         * @enum {string}
+         * @description A category's `key` (ADR-092). Categories are an editable list
+         *     (`/admin/insight-categories`), so the firm may add keys; it starts with `firm_news`,
+         *     `articles`, `insights`, `regulatory_updates`, `events` and `pro_bono`. `pro_bono` ("Pro
+         *     Bono & Community Commitment") is not a listing tab: those insights are the Responsible
+         *     Business page's stories, and appear in a listing only when `category=pro_bono` is asked
+         *     for explicitly. An unknown key in the `category` filter gives an empty list.
+         * @example firm_news
+         * @example articles
+         * @example insights
+         * @example regulatory_updates
+         * @example events
+         * @example pro_bono
          */
-        InsightCategory: "firm_news" | "articles" | "insights" | "regulatory_updates" | "events" | "pro_bono";
+        InsightCategory: string;
+        InsightCategoryAdmin: {
+            id: components["schemas"]["ObjectId"];
+            key: components["schemas"]["InsightCategory"];
+            /** @example Client alerts */
+            name: string;
+            description: string | null;
+            /** @description Listed under Insights & News in the site menu and as a listing tab. */
+            showInMenu: boolean;
+            order: number;
+            /** @description Built in (`pro_bono`, the Responsible Business stories); it cannot be removed. */
+            system: boolean;
+            /** @description Posts in it, live or not. */
+            postCount: number;
+            /**
+             * @description Where its posts are listed on the site.
+             * @example /insights?category=client_alerts
+             */
+            path: string;
+        };
+        InsightCategoryCreate: {
+            name: string;
+            description?: string | null;
+            /** @default true */
+            showInMenu: boolean;
+        };
+        InsightCategoryUpdate: {
+            name?: string;
+            description?: string | null;
+            showInMenu?: boolean;
+        };
         /**
          * @description Controls whether the card reads "Read More" or "Watch Video". Follows `type` (ADR-091):
          *     `video` for a video post, `article` for every other type.
@@ -8434,6 +8546,17 @@ export interface components {
             content: {
                 "application/json": {
                     data: components["schemas"]["NotificationPreferences"];
+                };
+            };
+        };
+        /** @description The category. */
+        InsightCategory: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["InsightCategoryAdmin"];
                 };
             };
         };
@@ -17015,6 +17138,138 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listInsightCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The categories, in order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InsightCategoryAdmin"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createInsightCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Regulatory updates",
+                 *       "description": "Short alerts on new laws, rules and circulars.",
+                 *       "showInMenu": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["InsightCategoryCreate"];
+            };
+        };
+        responses: {
+            201: components["responses"]["InsightCategory"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    reorderInsightCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description Reordered. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteInsightCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateInsightCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightCategoryUpdate"];
+            };
+        };
+        responses: {
+            200: components["responses"]["InsightCategory"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
         };
     };

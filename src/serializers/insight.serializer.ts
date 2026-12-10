@@ -20,7 +20,7 @@ import type {
   IInsightPublication,
 } from '../interfaces/insight.interface.js';
 import type { IMedia } from '../interfaces/media.interface.js';
-import { EXCLUDED_FROM_MAIN_LISTING, INSIGHT_CATEGORIES } from '../constants/enums.js';
+import { EXCLUDED_FROM_MAIN_LISTING, defaultCategoryLabel } from '../constants/enums.js';
 import { toGallery, toNullableDocument, toNullableImage } from './image.serializer.js';
 import { toRef as practiceAreaRef } from './practice-area.serializer.js';
 import type { PracticeAreaRefSource } from './practice-area.serializer.js';
@@ -46,6 +46,8 @@ export interface InsightCardSource {
   type?: InsightType | null;
   event?: IInsightEvent | null;
   categories: IInsight['categories'];
+  /** The categories' current names, in the same order, when the service has them (ADR-092). */
+  categoryLabels?: readonly string[];
   publishedAt?: Date | null;
   featured: boolean;
   practiceAreas?: PracticeAreaRefSource[];
@@ -157,7 +159,7 @@ export function toCoAuthors(coAuthors: readonly InsightCoAuthorSource[] = []): I
 export const typeOf = (insight: {
   type?: InsightType | null;
   format: IInsight['format'];
-}): InsightType => insight.type ?? (insight.format === 'video' ? 'video' : 'article');
+}): InsightType => (insight.format === 'video' ? 'video' : (insight.type ?? 'article'));
 
 /**
  * An event's details, with `isPast` worked out now: the end, or the start when
@@ -199,14 +201,18 @@ export function toCta(format: IInsight['format']): InsightCta {
  * no practice area there is one label, never a second category (ADR-069).
  */
 export function toChips(insight: InsightCardSource): string[] {
-  const [category] = insight.categories;
+  const [category] = toCategoryLabels(insight);
   if (category === undefined) return [];
 
   const firstArea = insight.practiceAreas?.[0];
-  return firstArea
-    ? [INSIGHT_CATEGORIES.labels[category], firstArea.title]
-    : [INSIGHT_CATEGORIES.labels[category]];
+  return firstArea ? [category, firstArea.title] : [category];
 }
+
+/** Each category's name as the firm has it, or the built-in label (ADR-092). */
+const toCategoryLabels = (insight: InsightCardSource): string[] =>
+  insight.categories.map(
+    (category, index) => insight.categoryLabels?.[index] ?? defaultCategoryLabel(category)
+  );
 
 export function toCard(insight: InsightCardSource): InsightCard {
   return {
@@ -218,7 +224,7 @@ export function toCard(insight: InsightCardSource): InsightCard {
     type: typeOf(insight),
     event: toEventOf(insight),
     categories: insight.categories,
-    categoryLabels: insight.categories.map((category) => INSIGHT_CATEGORIES.labels[category]),
+    categoryLabels: toCategoryLabels(insight),
     practiceAreas: (insight.practiceAreas ?? []).map(practiceAreaRef),
     chips: toChips(insight),
     author: toAuthor(insight.author, insight.authorName, insight.authorPhoto),

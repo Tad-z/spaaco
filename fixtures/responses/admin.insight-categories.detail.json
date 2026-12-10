@@ -1,0 +1,13 @@
+{
+  "data": {
+    "id": "665f00000000000000000301",
+    "key": "regulatory_updates",
+    "name": "Regulatory Updates",
+    "description": "Short alerts on new laws, rules and circulars.",
+    "showInMenu": true,
+    "order": 3,
+    "system": false,
+    "postCount": 0,
+    "path": "/insights?category=regulatory_updates"
+  }
+}

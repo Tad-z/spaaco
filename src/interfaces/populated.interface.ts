@@ -91,6 +91,8 @@ export type IInsightDoc = Omit<
   linkedPerson?: IPersonWithPhoto | null;
   /** Populated only on the detail read; null when the post is not live. */
   linkedPost?: IInsightRefDoc | null;
+  /** The categories' current names, attached by the service (ADR-092). */
+  categoryLabels?: string[];
   /** Live posts linking to this one; loaded only on the detail read. */
   linkedFrom?: IInsightRefDoc[];
   seo?: { title?: string | null; description?: string | null; ogImage?: IMedia | null } | null;
@@ -201,6 +203,8 @@ export interface IPageSources {
   filterAreas: IPracticeAreaRefDoc[];
   leadership: IPersonWithPhoto[];
   insights: IInsightDoc[];
+  /** The Insights page's category tabs, in menu order (ADR-092). */
+  categories: { key: string; name: string }[];
   /** The awards flagged for Home, in order. */
   awards: IAwardDoc[];
   /** Every published recognition directory, in order: the About awards list. */

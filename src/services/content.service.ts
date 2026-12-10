@@ -10,6 +10,7 @@ import { assertMediaKinds } from './media.service.js';
 import { deleteDraft, findDraft } from './draft.service.js';
 import { contentLabel, moveToTrash } from './trash.service.js';
 import { clearAutoRedirectFrom, redirectOnRename } from './redirect.service.js';
+import { assertCategoriesExist } from './insight-category.service.js';
 import { publicPathFor } from '../helpers/redirect-path.helper.js';
 import { applyPracticeAreaTemplate } from '../helpers/practice-area-template.helper.js';
 import { readBeforeSync, syncAfterWrite } from './key-contacts.service.js';
@@ -218,6 +219,7 @@ export async function createContent(
   const model = modelFor(collection);
   const templated = collection === 'practice-areas' ? applyPracticeAreaTemplate(input) : input;
   await assertMediaKinds(config(collection).model, templated);
+  if (collection === 'insights') await assertCategoriesExist(input.categories);
   const dated = await applyPublishedAt(model, undefined, templated, context);
   const { input: data, legacy } = applyLegacyImport(dated.input, context);
 
@@ -259,7 +261,10 @@ export async function writeContentLive(
 ): Promise<ContentDoc> {
   const model = modelFor(collection);
   await assertMediaKinds(config(collection).model, input);
-  if (collection === 'insights') await assertInsightExclusives(model, id, input);
+  if (collection === 'insights') {
+    await assertInsightExclusives(model, id, input);
+    await assertCategoriesExist(input.categories);
+  }
   const dated = await applyPublishedAt(model, id, input, context);
   const { input: data, legacy } = applyLegacyImport(dated.input, context);
   const before = await addressBefore(model, collection, id, data);

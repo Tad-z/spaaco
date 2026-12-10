@@ -80,9 +80,9 @@ describe('validation rules', () => {
     ).rejects.toThrow(/at least one category/);
   });
 
-  it('rejects an insight category outside the enum', async () => {
+  it('rejects an insight category that is not a key (ADR-092)', async () => {
     await expect(
-      Insight.create({ title: 'x', format: 'article', categories: ['gossip'] as never })
+      Insight.create({ title: 'x', format: 'article', categories: ['Not A Key'] as never })
     ).rejects.toThrow();
   });
 

@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { INSIGHT_CATEGORIES } from '../constants/enums.js';
+import { categoryKey } from './insight-category.validator.js';
 import { pagination, slug } from './common.validator.js';
 
 export const listInsightsQuery = pagination.extend({
-  category: z.enum(INSIGHT_CATEGORIES.values).optional(),
+  category: categoryKey.optional(),
   practiceArea: slug.optional(),
   sort: z.enum(['newest', 'oldest']).default('newest'),
 });

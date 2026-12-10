@@ -5,6 +5,7 @@ import { buildTestApp } from '../../support/build-app.js';
 import { setupTestDb } from '../../support/setup-db.js';
 import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
+import { runSeed } from '../../../scripts/seed.js';
 import {
   makeDocumentMedia,
   makeInsightDoc,
@@ -162,5 +163,103 @@ describe('post types (ADR-091)', () => {
     expect(back.body.data.linkedFrom).toEqual([
       expect.objectContaining({ slug: gallery.slug, type: 'gallery' }),
     ]);
+  });
+});
+
+describe('categories (ADR-092)', () => {
+  const categories = (): request.Test => admin('get', '/insight-categories');
+
+  it('lists the built-in categories with counts and public paths', async () => {
+    await livePost({ categories: ['events'] });
+
+    const res = await categories();
+
+    expectToMatchContract(res, 'get', '/api/v1/admin/insight-categories');
+    expect(res.body.data.map((c: { key: string }) => c.key)).toEqual([
+      'firm_news',
+      'articles',
+      'insights',
+      'regulatory_updates',
+      'events',
+      'pro_bono',
+    ]);
+    expect(res.body.data[4]).toMatchObject({ postCount: 1, path: '/insights?category=events' });
+    expect(res.body.data[5]).toMatchObject({ system: true, showInMenu: false });
+  });
+
+  it('adds a category that posts can use and the menu shows last', async () => {
+    await runSeed();
+    const created = await admin('post', '/insight-categories').send({
+      name: 'Client alerts',
+      description: 'Short alerts on new laws.',
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    expectToMatchContract(created, 'post', '/api/v1/admin/insight-categories');
+    expect(created.body.data).toMatchObject({ key: 'client_alerts', showInMenu: true });
+
+    const post = await admin('post', '/content/insights').send({
+      title: 'A client alert',
+      categories: ['client_alerts'],
+    });
+    expect(post.status, JSON.stringify(post.body)).toBe(201);
+
+    const site = await request(app).get('/api/v1/site');
+    const insightsMenu = site.body.data.nav.find((item: { href: string }) =>
+      item.href.startsWith('/insights')
+    );
+    expect(insightsMenu.children.at(-1)).toEqual({
+      label: 'Client alerts',
+      href: '/insights?category=client_alerts',
+      kind: 'internal',
+    });
+  });
+
+  it('refuses a nameless category and a post in a category that does not exist', async () => {
+    const nameless = await admin('post', '/insight-categories').send({ name: '' });
+    const orphan = await admin('post', '/content/insights').send({
+      title: 'Nowhere',
+      categories: ['no_such_category'],
+    });
+
+    expect(nameless.status).toBe(400);
+    expect(orphan.status).toBe(400);
+  });
+
+  it('renames a category on every card, and reorders the menu', async () => {
+    await runSeed();
+    const list = (await categories()).body.data as { id: string; key: string }[];
+    const events = list.find((c) => c.key === 'events');
+    const post = await livePost({ categories: ['events'] });
+
+    const renamed = await admin('patch', `/insight-categories/${String(events?.id)}`).send({
+      name: 'Events & seminars',
+    });
+    expectToMatchContract(renamed, 'patch', '/api/v1/admin/insight-categories/{id}');
+    await admin('put', '/insight-categories/order')
+      .send({ ids: [String(events?.id)] })
+      .expect(204);
+
+    const card = await request(app).get(`/api/v1/insights/${post.slug}`);
+    expect(card.body.data.categoryLabels).toEqual(['Events & seminars']);
+    const page = await request(app).get('/api/v1/pages/insights');
+    expectToMatchContract(page, 'get', '/api/v1/pages/{key}');
+    expect(page.body.data.categoryFilters[1]).toEqual({
+      value: 'events',
+      label: 'Events & seminars',
+    });
+  });
+
+  it('keeps a category while posts use it, and answers 404 for one that is gone', async () => {
+    const list = (await categories()).body.data as { id: string; key: string }[];
+    await livePost({ categories: ['articles'] });
+    const articles = list.find((c) => c.key === 'articles');
+
+    const inUse = await admin('delete', `/insight-categories/${String(articles?.id)}`);
+    const missing = await admin('patch', '/insight-categories/665f1a2b3c4d5e6f70819293').send({
+      name: 'Gone',
+    });
+
+    expect(inUse.status).toBe(409);
+    expect(missing.status).toBe(404);
   });
 });

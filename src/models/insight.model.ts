@@ -1,7 +1,7 @@
 import { Schema, model } from 'mongoose';
 import type { Model } from 'mongoose';
 import type { IInsight } from '../interfaces/insight.interface.js';
-import { INSIGHT_CATEGORIES, INSIGHT_FORMATS, INSIGHT_TYPES } from '../constants/enums.js';
+import { CATEGORY_KEY_PATTERN, INSIGHT_FORMATS, INSIGHT_TYPES } from '../constants/enums.js';
 import { contentPlugin } from './plugins/content.plugin.js';
 import { legacyImportSchema, seoSchema } from './schemas/common.schemas.js';
 
@@ -56,8 +56,9 @@ const insightSchema = new Schema<IInsight>(
       type: String,
       required: true,
       enum: INSIGHT_TYPES.values,
-      default: function (this: IInsight): IInsight['type'] {
-        return this.format === 'video' ? 'video' : 'article';
+      // `this` is null under an upsert, where the default cannot see the format.
+      default: function (this: IInsight | null): IInsight['type'] {
+        return this?.format === 'video' ? 'video' : 'article';
       },
     },
     event: { type: eventSchema, default: null },
@@ -104,7 +105,8 @@ const insightSchema = new Schema<IInsight>(
       },
     },
     categories: {
-      type: [{ type: String, enum: INSIGHT_CATEGORIES.values }],
+      // Category keys; the list itself is `insightcategories` (ADR-092).
+      type: [{ type: String, match: CATEGORY_KEY_PATTERN }],
       required: true,
       validate: {
         validator: (value: string[]): boolean => value.length > 0,

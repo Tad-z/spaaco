@@ -1,0 +1,26 @@
+{
+  "data": [
+    {
+      "id": "665f00000000000000000302",
+      "key": "firm_news",
+      "name": "Firm News",
+      "description": null,
+      "showInMenu": true,
+      "order": 0,
+      "system": false,
+      "postCount": 96,
+      "path": "/insights?category=firm_news"
+    },
+    {
+      "id": "665f00000000000000000303",
+      "key": "pro_bono",
+      "name": "Pro Bono & Community Commitment",
+      "description": null,
+      "showInMenu": false,
+      "order": 5,
+      "system": true,
+      "postCount": 31,
+      "path": "/responsible-business"
+    }
+  ]
+}

@@ -13,7 +13,6 @@ import type { ISiteAboutPage, ISiteFaq, ISiteSources } from '../interfaces/site.
 import { ABOUT_MENU_SECTIONS, NAV_ENTRIES } from '../constants/navigation.js';
 import { resolveLayout } from '../helpers/page-layout.helper.js';
 import type { NavEntry } from '../constants/navigation.js';
-import { INSIGHT_CATEGORIES, PUBLIC_INSIGHT_CATEGORIES } from '../constants/enums.js';
 import { toFaq } from './faq.serializer.js';
 import { toRef as practiceAreaRef } from './practice-area.serializer.js';
 import { toFooterOffice } from './office.serializer.js';
@@ -85,10 +84,11 @@ function dropdownFor(entry: NavEntry, sources: ISiteSources): Link[] {
     return aboutMenu(sources.aboutPage) ?? toLinks(sources.settings.aboutAnchors);
   }
 
+  // The firm's categories shown in the menu, in their order (ADR-092).
   if (entry.dropdown === 'insightCategories') {
-    return PUBLIC_INSIGHT_CATEGORIES.map((category) => ({
-      label: INSIGHT_CATEGORIES.labels[category],
-      href: `/insights?category=${category}`,
+    return sources.menuCategories.map((category) => ({
+      label: category.name,
+      href: `/insights?category=${category.key}`,
       kind: 'internal' as const,
     }));
   }

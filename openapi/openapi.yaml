@@ -97,6 +97,11 @@ tags:
     description: |
       Our People beyond the profile itself: the leaver flow and guest authors (ADR-087). Needs
       `edit_any_profile`.
+  - name: Admin insights
+    description: |
+      Insights editorial beyond the post itself (ADR-092 to ADR-094): categories, the review
+      workflow, bulk changes and the unpublish options. Read with `write_insights` or
+      `approve_insights`; changes to live posts and categories need `approve_insights`.
   - name: Redirects
     description: What the site asks before showing a 404 (ADR-083).
 
@@ -9688,6 +9693,153 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/admin/insight-categories:
+    get:
+      tags: [Admin insights]
+      operationId: listInsightCategories
+      summary: List insight categories
+      description: |
+        Every category in menu order, with how many posts it has and the public address of its
+        listing (ADR-092).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The categories, in order.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/InsightCategoryAdmin' }
+              examples:
+                list:
+                  value:
+                    $ref: '../fixtures/responses/admin.insight-categories.list.json'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Admin insights]
+      operationId: createInsightCategory
+      summary: Add a category
+      description: |
+        Goes live at once, last in the menu. The `key`, which posts and the public `category`
+        filter use, is made from the name and never changes. A name already in use is a 409.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InsightCategoryCreate' }
+            example:
+              name: Regulatory updates
+              description: Short alerts on new laws, rules and circulars.
+              showInMenu: true
+      responses:
+        '201':
+          $ref: '#/components/responses/InsightCategory'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/insight-categories/order:
+    put:
+      tags: [Admin insights]
+      operationId: reorderInsightCategories
+      summary: Reorder the categories
+      description: The menu and the listing tabs follow this order. Categories not listed keep theirs.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReorderRequest' }
+      responses:
+        '204':
+          description: Reordered.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/insight-categories/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    patch:
+      tags: [Admin insights]
+      operationId: updateInsightCategory
+      summary: Change a category
+      description: Rename it, change its description, or show or hide it in the menu. Live at once.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InsightCategoryUpdate' }
+      responses:
+        '200':
+          $ref: '#/components/responses/InsightCategory'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Admin insights]
+      operationId: deleteInsightCategory
+      summary: Remove a category
+      description: |
+        Only a category no post uses, and never a built-in one (`system`); otherwise a 409. Move
+        its posts first with the bulk "change category".
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Removed.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/v1/redirects/resolve:
     get:
       tags: [Redirects]
@@ -10057,6 +10209,21 @@ components:
             preferences:
               value:
                 $ref: '../fixtures/responses/admin.notification-preferences.json'
+    InsightCategory:
+      description: The category.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [data]
+            properties:
+              data:
+                $ref: '#/components/schemas/InsightCategoryAdmin'
+          examples:
+            category:
+              value:
+                $ref: '../fixtures/responses/admin.insight-categories.detail.json'
     GuestAuthor:
       description: The guest author.
       content:
@@ -10616,17 +10783,55 @@ components:
 
     InsightCategory:
       type: string
-      enum:
-        - firm_news
-        - articles
-        - insights
-        - regulatory_updates
-        - events
-        - pro_bono
+      pattern: '^[a-z][a-z0-9_]{1,39}$'
+      examples: [firm_news, articles, insights, regulatory_updates, events, pro_bono]
       description: |
-        `pro_bono` ("Pro Bono & Community Commitment") is not a listing tab: those insights are
-        the Responsible Business page's stories, and appear in a listing only when
-        `category=pro_bono` is asked for explicitly.
+        A category's `key` (ADR-092). Categories are an editable list
+        (`/admin/insight-categories`), so the firm may add keys; it starts with `firm_news`,
+        `articles`, `insights`, `regulatory_updates`, `events` and `pro_bono`. `pro_bono` ("Pro
+        Bono & Community Commitment") is not a listing tab: those insights are the Responsible
+        Business page's stories, and appear in a listing only when `category=pro_bono` is asked
+        for explicitly. An unknown key in the `category` filter gives an empty list.
+
+    InsightCategoryAdmin:
+      type: object
+      additionalProperties: false
+      required: [id, key, name, description, showInMenu, order, system, postCount, path]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        key: { $ref: '#/components/schemas/InsightCategory' }
+        name: { type: string, maxLength: 80, examples: ['Client alerts'] }
+        description: { type: [string, 'null'], maxLength: 300 }
+        showInMenu:
+          type: boolean
+          description: Listed under Insights & News in the site menu and as a listing tab.
+        order: { type: integer }
+        system:
+          type: boolean
+          description: Built in (`pro_bono`, the Responsible Business stories); it cannot be removed.
+        postCount: { type: integer, minimum: 0, description: 'Posts in it, live or not.' }
+        path:
+          type: string
+          description: Where its posts are listed on the site.
+          examples: ['/insights?category=client_alerts']
+
+    InsightCategoryCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: [string, 'null'], maxLength: 300 }
+        showInMenu: { type: boolean, default: true }
+
+    InsightCategoryUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: [string, 'null'], maxLength: 300 }
+        showInMenu: { type: boolean }
 
     InsightFormat:
       type: string
