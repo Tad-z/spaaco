@@ -183,6 +183,8 @@ Home (per-slide text and buttons, carousel settings, event feature with show/hid
 
 - [x] **A1.1 Home (ADR-084).** Per-slide hero text and buttons with show/hide dates, carousel settings, an event card that hides itself after its date, the intro's small label, and picked, ordered badges, practice-area tabs, people and Recent Publications (latest by type and count, or pinned).
   - **Accept:** a hidden or out-of-date slide and a past event card are absent publicly; picked lists come back in the editor's order; a Home page with no picks reads as before.
+- [x] **A1.2 About (ADR-085).** Each About section's menu name and "show in menu" switch build the About Us menu in `/site`, in page order and without hidden sections; the Recognition section gains its paragraph.
+  - **Accept:** renaming a section's menu entry renames it in the published menu; a hidden or switched-off section is not listed; an About page never edited this way keeps the old menu.
 
 - [x] **A1.4 Our People (ADR-087).** Directory groups renamed and ordered, card options, profile recognition quotes and publications (publisher or link, year, PDF), the leaver flow, and guest authors linkable to a profile.
   - **Accept:** the public People page follows the firm's groups; marking a leaver hides them, handles their posts as chosen, clears their slots and redirects; linking a guest moves their posts.

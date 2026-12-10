@@ -5314,8 +5314,9 @@ export interface components {
             copyright: string;
         };
         /**
-         * @description Two entries have dropdowns. About Us lists anchors into the About page, edited in
-         *     settings. Insights & News lists the public insight categories, each linking to
+         * @description Two entries have dropdowns. About Us lists anchors into the About page: the About
+         *     sections shown in its menu, in page order, each named by its `menuName` (ADR-085);
+         *     until any About section has a menu name, the anchors in settings. Insights & News lists the public insight categories, each linking to
          *     `/insights?category=<value>`. Every other entry has an empty `children` array.
          */
         NavItem: {
@@ -5561,6 +5562,8 @@ export interface components {
         AboutAwardsList: {
             eyebrow: string | null;
             title: string;
+            /** @description The text under the headline (ADR-085). Null when not set. */
+            paragraph: string | null;
             image: components["schemas"]["NullableImage"];
             /**
              * @description One row per published recognition directory, in order, each linking to
@@ -5568,6 +5571,11 @@ export interface components {
              */
             items: components["schemas"]["RecognitionDirectoryLink"][];
         };
+        /**
+         * @description The About Us menu in `/site` links to these sections by anchor (ADR-085): `#story`,
+         *     `#track-record` (stats), `#mission`, `#principles` and `#recognition`. Give each
+         *     section that id.
+         */
         AboutPage: {
             layout: components["schemas"]["PageLayout"];
             /**
@@ -7245,6 +7253,11 @@ export interface components {
          *     `leadershipSection.people` (up to 4) and, for Recent Publications,
          *     `insightsSection.mode` (latest|pick), `count` (1-6), `categories` and
          *     `pinned`. A list left null or out keeps the old flag-based behaviour.
+         *
+         *     About's sections `story`, `stats`, `missionSection`, `principles` and
+         *     `awardsList` each take an optional `menuName` (up to 60 characters) and
+         *     `showInMenu`, which build the About Us menu (ADR-085), and `awardsList`
+         *     takes a `paragraph`.
          */
         PageAdmin: {
             draftState: components["schemas"]["DraftState"];

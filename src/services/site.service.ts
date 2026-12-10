@@ -1,10 +1,12 @@
-import { Faq, Office, PracticeArea, Settings } from '../models/index.js';
+import { Faq, Office, Page, PracticeArea, Settings } from '../models/index.js';
+import { ABOUT_MENU_SECTIONS } from '../constants/navigation.js';
 import { NotFoundError } from '../core/errors.js';
 import { publishedFilter } from '../helpers/published-filter.helper.js';
 import type { PreviewOptions } from '../helpers/published-filter.helper.js';
 import type {
   ISiteFaq,
   ISiteOffice,
+  ISiteAboutPage,
   ISitePracticeArea,
   ISiteSources,
 } from '../interfaces/site.interface.js';
@@ -13,14 +15,19 @@ import type { ISettings } from '../interfaces/settings.interface.js';
 /**
  * Loads everything the global shell needs.
  *
- * The four queries are independent, so they run in parallel: this endpoint is
+ * The queries are independent, so they run in parallel: this endpoint is
  * on the critical path of every page load. Each projects only the fields the
  * shell actually renders.
  */
 export async function getSite(options: PreviewOptions = {}): Promise<ISiteSources> {
   const filter = publishedFilter(options);
 
-  const [settings, practiceAreas, offices, faqs] = await Promise.all([
+  const aboutMenuFields = ABOUT_MENU_SECTIONS.flatMap(({ section }) => [
+    `${section}.menuName`,
+    `${section}.showInMenu`,
+  ]);
+
+  const [settings, practiceAreas, offices, faqs, aboutPage] = await Promise.all([
     Settings.findOne({ key: 'site' }).lean<ISettings | null>(),
     PracticeArea.find(filter)
       .select('slug title shortLabel showInFooter')
@@ -31,6 +38,9 @@ export async function getSite(options: PreviewOptions = {}): Promise<ISiteSource
       .sort({ order: 1, name: 1 })
       .lean<ISiteOffice[]>(),
     Faq.find(filter).select('question answer').sort({ order: 1 }).lean<ISiteFaq[]>(),
+    Page.findOne({ key: 'about' })
+      .select(['layout', ...aboutMenuFields].join(' '))
+      .lean<ISiteAboutPage | null>(),
   ]);
 
   if (!settings) {
@@ -39,5 +49,5 @@ export async function getSite(options: PreviewOptions = {}): Promise<ISiteSource
     throw new NotFoundError('Site settings');
   }
 
-  return { settings, practiceAreas, offices, faqs };
+  return { settings, practiceAreas, offices, faqs, aboutPage };
 }

@@ -15,6 +15,13 @@ const sectionWithImage = {
   image: objectIdRef,
 };
 
+// How a section appears in the About Us menu (ADR-085). Optional, so a page
+// saved before it still validates; unset means the section's default.
+const menu = {
+  menuName: z.string().trim().min(1).max(60).nullable().optional(),
+  showInMenu: z.boolean().nullable().optional(),
+};
+
 export const aboutPageSchema = z
   .object({
     hero,
@@ -35,18 +42,30 @@ export const aboutPageSchema = z
           })
           .strict()
           .nullable(),
+        ...menu,
       })
       .strict(),
     stats: z
       .object({
         title: z.string().trim().min(1).max(200),
         items: z.array(stat).max(8),
+        ...menu,
       })
       .strict(),
-    missionSection: z.object({ ...sectionWithImage, items: z.array(titledBody).max(8) }).strict(),
-    principles: z.object({ ...sectionWithImage, items: z.array(iconItem).max(12) }).strict(),
+    missionSection: z
+      .object({ ...sectionWithImage, items: z.array(titledBody).max(8), ...menu })
+      .strict(),
+    principles: z
+      .object({ ...sectionWithImage, items: z.array(iconItem).max(12), ...menu })
+      .strict(),
     // The rows are the recognition directories, composed at read time.
-    awardsList: z.object(sectionWithImage).strict(),
+    awardsList: z
+      .object({
+        ...sectionWithImage,
+        paragraph: z.string().trim().max(1000).nullable().optional(),
+        ...menu,
+      })
+      .strict(),
     seo,
   })
   .strict();

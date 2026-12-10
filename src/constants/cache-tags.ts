@@ -127,6 +127,8 @@ export function tagsFor(entity: CacheEntity, slugOrKey?: string): string[] {
       if (slugOrKey === undefined) return [];
       // The recognition page holds the labels every directory page embeds.
       if (slugOrKey === 'recognition') return [TAGS.page(slugOrKey), TAGS.recognitions];
+      // The About sections name the About Us menu in the shell (ADR-085).
+      if (slugOrKey === 'about') return [TAGS.page(slugOrKey), TAGS.site];
       // The insights page holds the category covers, which stand in on every
       // insight card without one of its own (ADR-063).
       if (slugOrKey === 'insights') {

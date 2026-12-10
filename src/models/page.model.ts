@@ -114,6 +114,12 @@ const whyChooseUsSchema = new Schema(
   subSchema
 );
 
+// How an About section appears in the About Us menu (ADR-085).
+const aboutMenu = {
+  menuName: { type: String, default: undefined, trim: true, maxlength: 60 },
+  showInMenu: { type: Boolean, default: undefined },
+};
+
 const profileDownloadSchema = new Schema(
   {
     leadText: { type: String, required: true, trim: true, maxlength: 300 },
@@ -132,6 +138,7 @@ const storySchema = new Schema(
     quote: { type: String, default: null, trim: true, maxlength: 600 },
     quotePerson: { type: Schema.Types.ObjectId, ref: 'Person', default: null },
     profileDownload: { type: profileDownloadSchema, default: null },
+    ...aboutMenu,
   },
   subSchema
 );
@@ -140,6 +147,7 @@ const statsSchema = new Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 200 },
     items: { type: [statSchema], default: [] },
+    ...aboutMenu,
   },
   subSchema
 );
@@ -150,6 +158,7 @@ const missionSectionSchema = new Schema(
     title: { type: String, required: true, trim: true, maxlength: 200 },
     image: { type: Schema.Types.ObjectId, ref: 'Media', default: null },
     items: { type: [titledBodySchema], default: [] },
+    ...aboutMenu,
   },
   subSchema
 );
@@ -160,6 +169,7 @@ const principlesSchema = new Schema(
     title: { type: String, required: true, trim: true, maxlength: 200 },
     image: { type: Schema.Types.ObjectId, ref: 'Media', default: null },
     items: { type: [iconItemSchema], default: [] },
+    ...aboutMenu,
   },
   subSchema
 );
@@ -169,7 +179,9 @@ const awardsListSchema = new Schema(
   {
     eyebrow: { type: String, default: null, trim: true, maxlength: 160 },
     title: { type: String, required: true, trim: true, maxlength: 200 },
+    paragraph: { type: String, default: null, trim: true, maxlength: 1000 },
     image: { type: Schema.Types.ObjectId, ref: 'Media', default: null },
+    ...aboutMenu,
   },
   subSchema
 );

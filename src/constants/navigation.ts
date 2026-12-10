@@ -30,3 +30,19 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
   },
   { label: 'Careers', href: '/careers', kind: 'internal' },
 ] as const;
+
+/**
+ * The About sections the About Us menu can link to (ADR-085), each with its
+ * anchor on the page and what it shows when the editor has not set a menu
+ * name or the "show in menu" switch. The defaults match the menu the site
+ * had before: every section but the stats.
+ */
+export const ABOUT_MENU_SECTIONS = [
+  { section: 'story', anchor: 'story', name: 'Our Story', show: true },
+  { section: 'stats', anchor: 'track-record', name: 'Our Track Record', show: false },
+  { section: 'missionSection', anchor: 'mission', name: 'Mission, Vision & Values', show: true },
+  { section: 'principles', anchor: 'principles', name: 'Our Principles', show: true },
+  { section: 'awardsList', anchor: 'recognition', name: 'Recognition', show: true },
+] as const;
+
+export type AboutMenuSection = (typeof ABOUT_MENU_SECTIONS)[number]['section'];

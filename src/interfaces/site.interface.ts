@@ -1,6 +1,7 @@
 import type { Types } from 'mongoose';
 import type { ISettings } from './settings.interface.js';
 import type { IGeoPoint } from './office.interface.js';
+import type { IAboutMenuEntry, IPageLayoutItem } from './page.interface.js';
 
 /**
  * What the site shell needs from the database.
@@ -42,4 +43,15 @@ export interface ISiteSources {
   practiceAreas: ISitePracticeArea[];
   offices: ISiteOffice[];
   faqs: ISiteFaq[];
+  /** The About page's layout and menu settings, for the About Us menu (ADR-085). */
+  aboutPage: ISiteAboutPage | null;
+}
+
+export interface ISiteAboutPage {
+  layout?: IPageLayoutItem[];
+  story?: IAboutMenuEntry | null;
+  stats?: IAboutMenuEntry | null;
+  missionSection?: IAboutMenuEntry | null;
+  principles?: IAboutMenuEntry | null;
+  awardsList?: IAboutMenuEntry | null;
 }

@@ -98,7 +98,13 @@ export interface IAboutProfileDownload {
   document?: Types.ObjectId | null;
 }
 
-export interface IAboutStory {
+/** How an About section appears in the About Us menu (ADR-085). Unset: the default. */
+export interface IAboutMenuEntry {
+  menuName?: string | null;
+  showInMenu?: boolean | null;
+}
+
+export interface IAboutStory extends IAboutMenuEntry {
   eyebrow?: string | null;
   title: string;
   paragraphs: string[];
@@ -107,12 +113,12 @@ export interface IAboutStory {
   profileDownload?: IAboutProfileDownload | null;
 }
 
-export interface IAboutStats {
+export interface IAboutStats extends IAboutMenuEntry {
   title: string;
   items: IStat[];
 }
 
-export interface IAboutMissionSection {
+export interface IAboutMissionSection extends IAboutMenuEntry {
   eyebrow?: string | null;
   title: string;
   image?: Types.ObjectId | null;
@@ -120,7 +126,7 @@ export interface IAboutMissionSection {
   items: ITitledBody[];
 }
 
-export interface IAboutPrinciples {
+export interface IAboutPrinciples extends IAboutMenuEntry {
   eyebrow?: string | null;
   title: string;
   image?: Types.ObjectId | null;
@@ -128,9 +134,10 @@ export interface IAboutPrinciples {
 }
 
 /** The rows are the recognition directories, not stored here. */
-export interface IAboutAwardsList {
+export interface IAboutAwardsList extends IAboutMenuEntry {
   eyebrow?: string | null;
   title: string;
+  paragraph?: string | null;
   image?: Types.ObjectId | null;
 }
 

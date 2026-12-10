@@ -9,8 +9,9 @@ import type {
 } from '../types/api.js';
 import type { ILink } from '../interfaces/common.interface.js';
 import type { ISettings } from '../interfaces/settings.interface.js';
-import type { ISiteFaq, ISiteSources } from '../interfaces/site.interface.js';
-import { NAV_ENTRIES } from '../constants/navigation.js';
+import type { ISiteAboutPage, ISiteFaq, ISiteSources } from '../interfaces/site.interface.js';
+import { ABOUT_MENU_SECTIONS, NAV_ENTRIES } from '../constants/navigation.js';
+import { resolveLayout } from '../helpers/page-layout.helper.js';
 import type { NavEntry } from '../constants/navigation.js';
 import { INSIGHT_CATEGORIES, PUBLIC_INSIGHT_CATEGORIES } from '../constants/enums.js';
 import { toFaq } from './faq.serializer.js';
@@ -47,9 +48,42 @@ const toSettings = (settings: ISettings): SiteSettings => ({
 const toLinks = (links: readonly ILink[] | undefined): Link[] =>
   (links ?? []).map((link) => ({ label: link.label, href: link.href, kind: link.kind }));
 
-/** A dropdown's items (ADR-050): the About anchors from settings, or the public categories. */
-function dropdownFor(entry: NavEntry, settings: ISettings): Link[] {
-  if (entry.dropdown === 'aboutAnchors') return toLinks(settings.aboutAnchors);
+/**
+ * The About Us menu from the About page (ADR-085): its shown sections in page
+ * order, each under its menu name. Null until an editor has set any section's
+ * menu name or switch, so the settings anchors (ADR-050) still apply until then.
+ */
+function aboutMenu(page: ISiteAboutPage | null): Link[] | null {
+  if (!page) return null;
+  const entries = ABOUT_MENU_SECTIONS.map((item) => ({ ...item, set: page[item.section] }));
+  const edited = entries.some(
+    ({ set }) =>
+      (set?.menuName !== undefined && set.menuName !== null) ||
+      (set?.showInMenu !== undefined && set.showInMenu !== null)
+  );
+  if (!edited) return null;
+
+  const byName = new Map(entries.map((entry) => [entry.section as string, entry]));
+  return resolveLayout('about', page.layout)
+    .filter((item) => !item.hidden)
+    .flatMap((item) => {
+      const entry = byName.get(item.section);
+      if (!entry || !(entry.set?.showInMenu ?? entry.show)) return [];
+      return [
+        {
+          label: entry.set?.menuName ?? entry.name,
+          href: `/about#${entry.anchor}`,
+          kind: 'internal' as const,
+        },
+      ];
+    });
+}
+
+/** A dropdown's items (ADR-050): the About menu, or the public categories. */
+function dropdownFor(entry: NavEntry, sources: ISiteSources): Link[] {
+  if (entry.dropdown === 'aboutAnchors') {
+    return aboutMenu(sources.aboutPage) ?? toLinks(sources.settings.aboutAnchors);
+  }
 
   if (entry.dropdown === 'insightCategories') {
     return PUBLIC_INSIGHT_CATEGORIES.map((category) => ({
@@ -62,12 +96,12 @@ function dropdownFor(entry: NavEntry, settings: ISettings): Link[] {
   return [];
 }
 
-function toNav(settings: ISettings): NavItem[] {
+function toNav(sources: ISiteSources): NavItem[] {
   return NAV_ENTRIES.map((entry) => ({
     label: entry.label,
     href: entry.href,
     kind: entry.kind,
-    children: dropdownFor(entry, settings),
+    children: dropdownFor(entry, sources),
   }));
 }
 
@@ -112,7 +146,7 @@ export function toSite(sources: ISiteSources): Site {
 
   return {
     settings: toSettings(settings),
-    nav: toNav(settings),
+    nav: toNav(sources),
     footer: toFooter(sources),
     faqSection: toFaqSection(settings, faqs),
     contactCallout: {

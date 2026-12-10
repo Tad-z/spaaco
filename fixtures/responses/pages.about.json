@@ -204,6 +204,7 @@
     "awardsList": {
       "eyebrow": "Recognition",
       "title": "Award-Winning Legal Services",
+      "paragraph": null,
       "image": {
         "url": "https://placehold.co/1200x900?text=Awards",
         "alt": "Award trophies displayed in the office of the firm",

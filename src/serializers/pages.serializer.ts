@@ -171,6 +171,7 @@ function composeAbout({ page, counts, directories }: IPageSources): Composed<Abo
     awardsList: {
       eyebrow: awardsList.eyebrow ?? null,
       title: awardsList.title,
+      paragraph: awardsList.paragraph ?? null,
       image: toNullableImage(awardsList.image),
       // One row per published directory, linking to its page (ADR-056).
       items: directories.map(toDirectoryLink),
