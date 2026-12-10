@@ -40,4 +40,5 @@ export const NON_SECTION_FIELDS: readonly string[] = [
   'featuredCarousel',
   'listing',
   'layout',
+  'sections',
 ];

@@ -282,3 +282,8 @@ export type ContactEntry = Schemas['ContactEntry'];
 // --- Shared blocks (ADR-102) ---
 export type Announcement = Schemas['Announcement'];
 export type FaqPlace = Schemas['FaqPlace'];
+
+// --- Custom pages and the section library (ADR-103) ---
+export type CustomPage = Schemas['CustomPage'];
+export type CustomPageAdmin = Schemas['CustomPageAdmin'];
+export type LibrarySection = Schemas['LibrarySection'];

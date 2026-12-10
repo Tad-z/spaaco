@@ -686,6 +686,7 @@ const ENTITY_BY_COLLECTION: Record<string, CacheEntity> = {
   recognitionDirectories: 'recognitionDirectory',
   awards: 'award',
   offices: 'office',
+  customPages: 'customPage',
   pages: 'page',
 };
 

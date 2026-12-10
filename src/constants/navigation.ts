@@ -46,3 +46,38 @@ export const ABOUT_MENU_SECTIONS = [
 ] as const;
 
 export type AboutMenuSection = (typeof ABOUT_MENU_SECTIONS)[number]['section'];
+
+/**
+ * Addresses the site already uses at the top level, which a custom page
+ * (served at `/{slug}`, ADR-103) may not take.
+ */
+export const RESERVED_PAGE_SLUGS: readonly string[] = [
+  'about',
+  'about-us',
+  'admin',
+  'api',
+  'careers',
+  'custom-pages',
+  'discuss',
+  'discuss-a-mandate',
+  'docs',
+  'faq',
+  'faqs',
+  'files',
+  'insights',
+  'jobs',
+  'legal',
+  'media',
+  'offices',
+  'our-people',
+  'people',
+  'practice-areas',
+  'privacy',
+  'recognition',
+  'recognitions',
+  'responsible-business',
+  'search',
+  'terms',
+  'unsubscribe',
+  'wp-content',
+];

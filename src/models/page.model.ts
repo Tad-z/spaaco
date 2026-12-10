@@ -19,6 +19,7 @@ import {
   statSchema,
   titledBodySchema,
 } from './schemas/common.schemas.js';
+import { librarySectionSchema } from './schemas/section-library.schemas.js';
 
 /**
  * One document per page key.
@@ -366,6 +367,9 @@ const pageSchema = new Schema<IPage>(
     title: { type: String, default: null, trim: true, maxlength: 200 },
     images: [{ type: Schema.Types.ObjectId, ref: 'Media' }],
     backLink: { type: linkSchema, default: null },
+
+    // Sections from the library, each after one of the page's own (ADR-103).
+    sections: { type: [librarySectionSchema], default: undefined },
 
     // Absent on a page saved before layouts: read as the default (ADR-078).
     layout: { type: [layoutItemSchema], default: undefined },

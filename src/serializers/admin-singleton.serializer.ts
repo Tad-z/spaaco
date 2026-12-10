@@ -39,7 +39,12 @@ const PAGE_MEDIA_PATHS = MEDIA_REFS.filter((ref) => ref.model === 'Page').map((r
  * for people, because nothing is computed from it — a miss here costs a
  * missing preview, not a wrong delete.
  */
-const PAGE_PERSON_PATHS = ['story.quotePerson', 'leadershipSection.people'];
+const PAGE_PERSON_PATHS = [
+  'story.quotePerson',
+  'leadershipSection.people',
+  // Speakers in the page's library sections (ADR-103).
+  'sections.speakers.person',
+];
 
 export interface ExpandTargets {
   readonly mediaIds: string[];

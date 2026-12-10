@@ -68,6 +68,8 @@ export const PUBLIC_PATH_PREFIX: Partial<Record<AdminCollection, string>> = {
   people: '/people',
   insights: '/insights',
   jobs: '/careers',
+  // Custom pages live at the top level (ADR-103).
+  'custom-pages': '',
 };
 
 export function publicPathFor(collection: AdminCollection, slug: string): string | null {

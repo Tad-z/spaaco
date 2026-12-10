@@ -7,6 +7,7 @@ import { runSeed } from '../../../scripts/seed.js';
 import { makeMedia } from '../../support/factories.js';
 import {
   Award,
+  CustomPage,
   Faq,
   Industry,
   Insight,
@@ -148,9 +149,29 @@ async function seedCanaries(): Promise<void> {
   // A legal page withdrawn to draft (ADR-057).
   await LegalPage.updateOne({ key: 'privacy' }, { status: 'draft', body: html('privacy policy') });
 
-  await Faq.create({
+  const faq = await Faq.create({
     question: `Is this question published ${CANARY}?`,
     answer: html('answer'),
+  });
+
+  // A draft custom page in the top bar, and a *published* one picking the
+  // draft attorney and FAQ (ADR-103).
+  await CustomPage.create({
+    name: `Draft Page ${CANARY}`,
+    menuPlacement: 'topBar',
+    sections: [{ type: 'text', hidden: false, heading: null, body: html('custom page') }],
+  });
+  await CustomPage.create({
+    name: 'Open Day',
+    slug: 'open-day',
+    status: 'published',
+    menuPlacement: 'dropdown',
+    menuParent: '/insights',
+    sections: [
+      { type: 'speakers', hidden: false, heading: null, speakers: [{ person: person._id }] },
+      { type: 'faqs', hidden: false, heading: null, faqs: [faq._id] },
+      { type: 'text', hidden: true, heading: null, body: html('hidden section') },
+    ],
   });
 
   await Job.create({
@@ -241,6 +262,7 @@ async function concreteUrls(): Promise<string[]> {
     [`${API_PREFIX}/people/{slug}`]: person?.slug,
     [`${API_PREFIX}/insights/{slug}`]: insight?.slug,
     [`${API_PREFIX}/recognitions/{slug}`]: directory?.slug,
+    [`${API_PREFIX}/custom-pages/{slug}`]: 'open-day',
   };
 
   const urls: string[] = [];

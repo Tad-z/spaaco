@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { ZodTypeAny } from 'zod';
 import {
+  CUSTOM_PAGE_TEMPLATES,
   EMPLOYMENT_TYPES,
   FAQ_PLACES,
   INSIGHT_FORMATS,
@@ -8,6 +9,7 @@ import {
   JOB_APPLY_BY,
   formatForType,
   LEGACY_SOURCES,
+  MENU_PLACEMENTS,
   PERSON_ROLES,
   WORK_MODES,
 } from '../constants/enums.js';
@@ -24,6 +26,7 @@ import {
 } from './common.validator.js';
 import { categoryKey } from './insight-category.validator.js';
 import type { InsightFormat, InsightType } from '../types/api.js';
+import { librarySections } from './section-library.validator.js';
 import { ADMIN_COLLECTIONS } from '../constants/content-collections.js';
 import type { AdminCollection } from '../constants/content-collections.js';
 
@@ -407,6 +410,35 @@ const jobCreate = z
   })
   .strict();
 
+/**
+ * A custom page (ADR-103). What a create leaves out comes from its template.
+ * A dropdown placement names the top-level menu item it sits under.
+ */
+const customPageCreate = z
+  .object({
+    slug: slug.optional(),
+    name: text(200),
+    template: z.enum(CUSTOM_PAGE_TEMPLATES).optional(),
+    menuPlacement: z.enum(MENU_PLACEMENTS).optional(),
+    menuParent: z
+      .string()
+      .trim()
+      .regex(/^\/[\w\-/]*$/, 'a menu item is named by its path, such as /insights')
+      .max(2048)
+      .nullable()
+      .optional(),
+    sections: librarySections.optional(),
+    seo: seo.strict().optional(),
+  })
+  .strict();
+
+const DROPDOWN_PARENT_ISSUE = {
+  message: 'a page in a dropdown names the menu item it sits under',
+  path: ['menuParent'],
+};
+const hasParent = (value: { menuPlacement?: string; menuParent?: string | null }): boolean =>
+  value.menuPlacement !== 'dropdown' || Boolean(value.menuParent);
+
 /** Partial of the base, with the same cross-field rule reapplied. */
 const insightUpdate = insightBase
   .partial()
@@ -428,6 +460,7 @@ export const CONTENT_CREATE_SCHEMAS: Record<AdminCollection, ZodTypeAny> = {
   industries: industryCreate,
   faqs: faqCreate,
   jobs: jobCreate,
+  'custom-pages': customPageCreate.refine(hasParent, DROPDOWN_PARENT_ISSUE),
 };
 
 /**
@@ -453,6 +486,9 @@ export const CONTENT_UPDATE_SCHEMAS: Record<AdminCollection, ZodTypeAny> = {
   industries: nonEmpty(industryCreate.partial().strict()),
   faqs: nonEmpty(faqCreate.partial().strict()),
   jobs: nonEmpty(jobCreate.partial().strict()),
+  'custom-pages': nonEmpty(
+    customPageCreate.partial().strict().refine(hasParent, DROPDOWN_PARENT_ISSUE)
+  ),
 };
 
 /**
@@ -473,6 +509,7 @@ export const CONTENT_RESTORE_FIELDS: Record<AdminCollection, readonly string[]> 
   industries: restorable(industryCreate.shape),
   faqs: restorable(faqCreate.shape),
   jobs: restorable(jobCreate.shape),
+  'custom-pages': restorable(customPageCreate.shape),
 };
 
 export const adminCollectionParams = z.object({ collection: z.enum(ADMIN_COLLECTIONS) });

@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 import { toDraftState } from './draft-state.serializer.js';
 import type {
   AwardAdmin,
+  CustomPageAdmin,
   Expanded,
   FaqAdmin,
   IndustryAdmin,
@@ -16,6 +17,7 @@ import type { AdminCollection } from '../constants/content-collections.js';
 import { CONTENT_COLLECTIONS } from '../constants/content-collections.js';
 import { LEGACY_SOURCES } from '../constants/enums.js';
 import { valuesAt } from '../helpers/path.helper.js';
+import { toPlainJson } from '../helpers/plain.helper.js';
 import { isJobClosed } from '../helpers/job-closing.helper.js';
 
 /**
@@ -361,6 +363,15 @@ const shapers: Record<AdminCollection, (doc: StoredDoc) => Record<string, unknow
     applySubject: doc.applySubject ?? null,
     applyUrl: doc.applyUrl ?? null,
   }),
+  // Sections as stored, ids as strings (ADR-103).
+  'custom-pages': (doc) => ({
+    name: doc.name,
+    template: doc.template ?? 'blank',
+    menuPlacement: doc.menuPlacement ?? 'none',
+    menuParent: doc.menuParent ?? null,
+    sections: toPlainJson(doc.sections ?? []),
+    seo: toPlainJson(doc.seo ?? { title: null, description: null, ogImage: null }),
+  }),
 };
 
 /**
@@ -380,6 +391,7 @@ export interface AdminShapeByCollection {
   industries: IndustryAdmin;
   faqs: FaqAdmin;
   jobs: JobAdmin;
+  'custom-pages': CustomPageAdmin;
 }
 
 export function toAdminContent<C extends AdminCollection>(

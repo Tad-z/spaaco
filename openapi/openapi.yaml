@@ -639,6 +639,46 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/custom-pages/{slug}:
+    get:
+      tags: [Pages]
+      operationId: getCustomPage
+      summary: A custom page
+      description: |
+        A page the firm added under Other pages (ADR-103), shown on the site at `/{slug}`: its
+        library sections in order, hidden ones left out. A draft or unpublished page returns
+        404; an unpublished one may have left a redirect (`GET /redirects/resolve`).
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+        - $ref: '#/components/parameters/Preview'
+      responses:
+        '200':
+          description: The page.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CustomPage'
+              examples:
+                luncheon:
+                  value:
+                    $ref: '../fixtures/responses/custom-pages.detail.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/v1/legal/{key}:
     get:
       tags: [Legal]
@@ -6592,6 +6632,489 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/custom-pages:
+    get:
+      tags:
+        - Admin content
+      operationId: listCustomPageAdmin
+      summary: List custom pages
+      description: |-
+        Every status, not just published.
+
+        Served at `/{slug}` and built from the section library (ADR-103). A create without `sections` starts from its `template`. Unpublish with a redirect choice is `POST /admin/content/custom-pages/{id}/archive`.
+      security: &a19
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminStatus'
+        - $ref: '#/components/parameters/AdminSearch'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of custom pages in their editable shape.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items: &a20
+                      $ref: '#/components/schemas/CustomPageAdmin'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+              examples:
+                custom-pages:
+                  value:
+                    $ref: ../fixtures/responses/admin.custom-pages.list.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+        - Admin content
+      operationId: createCustomPage
+      summary: Create a custom page
+      description: |-
+        A slug is generated when none is given.
+
+        Served at `/{slug}` and built from the section library (ADR-103). A create without `sections` starts from its `template`. Unpublish with a redirect choice is `POST /admin/content/custom-pages/{id}/archive`.
+      security: *a19
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomPageCreate'
+      responses:
+        '201':
+          description: The created custom page.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a20
+              examples:
+                custom-pages:
+                  value:
+                    $ref: ../fixtures/responses/admin.custom-pages.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/custom-pages/reorder:
+    patch:
+      tags:
+        - Admin content
+      operationId: reorderCustomPage
+      summary: Reorder custom pages
+      description: Sets `order` from each id’s position. Ids not listed keep their order.
+      security: *a19
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderRequest'
+      responses:
+        '204':
+          description: Reordered.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/custom-pages/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: getCustomPageAdmin
+      summary: Get one custom page in its editable shape
+      description: |-
+        References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
+
+        Served at `/{slug}` and built from the section library (ADR-103). A create without `sections` starts from its `template`. Unpublish with a redirect choice is `POST /admin/content/custom-pages/{id}/archive`.
+      security: *a19
+      responses:
+        '200':
+          description: The custom page.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a20
+              examples:
+                custom-pages:
+                  value:
+                    $ref: ../fixtures/responses/admin.custom-pages.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags:
+        - Admin content
+      operationId: updateCustomPage
+      summary: Update a custom page
+      description: Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
+      security: *a19
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomPageUpdate'
+      responses:
+        '200':
+          description: The updated custom page.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a20
+              examples:
+                custom-pages:
+                  value:
+                    $ref: ../fixtures/responses/admin.custom-pages.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+        - Admin content
+      operationId: deleteCustomPage
+      summary: Delete a custom page
+      description: Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
+      security: *a19
+      responses:
+        '204':
+          description: Moved to Trash.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/custom-pages/{id}/publish:
+    post:
+      tags:
+        - Admin content
+      operationId: publishCustomPage
+      summary: Publish a custom page, now or at a time
+      description: 'Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.'
+      security: *a19
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: The published custom page.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a20
+              examples:
+                custom-pages:
+                  value:
+                    $ref: ../fixtures/responses/admin.custom-pages.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/custom-pages/{id}/draft:
+    delete:
+      tags:
+        - Admin content
+      operationId: discardCustomPageDraft
+      summary: Discard a custom page's unpublished changes
+      description: Drops the saved changes, and any schedule with them. The live version is unchanged.
+      security: *a19
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The custom page, as live.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a20
+              examples:
+                custom-pages:
+                  value:
+                    $ref: ../fixtures/responses/admin.custom-pages.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/custom-pages/{id}/schedule:
+    delete:
+      tags:
+        - Admin content
+      operationId: cancelCustomPageSchedule
+      summary: Cancel a custom page's scheduled publish
+      description: Keeps the saved changes; they simply no longer go live by themselves.
+      security: *a19
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The custom page.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a20
+              examples:
+                custom-pages:
+                  value:
+                    $ref: ../fixtures/responses/admin.custom-pages.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/custom-pages/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags:
+        - Admin content
+      operationId: listCustomPageVersions
+      summary: List the published versions of a custom page
+      description: One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+      security: *a19
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminVersionList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/custom-pages/{id}/versions/{number}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      tags:
+        - Admin content
+      operationId: getCustomPageVersion
+      summary: Get one published version of a custom page
+      description: The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+      security: *a19
+      responses:
+        '200':
+          description: The version.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CustomPageVersion'
+              examples:
+                custom-pages:
+                  value:
+                    $ref: ../fixtures/responses/admin.custom-pages.version.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/custom-pages/{id}/versions/{number}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      tags:
+        - Admin content
+      operationId: restoreCustomPageVersion
+      summary: Restore a published version of a custom page
+      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      security: *a19
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRestoreRequest'
+      responses:
+        '200':
+          description: The custom page, with the version restored.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a20
+              examples:
+                custom-pages:
+                  value:
+                    $ref: ../fixtures/responses/admin.custom-pages.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/content/custom-pages/{id}/unpublish:
+    post:
+      tags:
+        - Admin content
+      operationId: unpublishCustomPage
+      summary: Unpublish a custom page
+      description: Returns it to draft. The original `publishedAt` is kept.
+      security: *a19
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      responses:
+        '200':
+          description: The unpublished custom page.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data: *a20
+              examples:
+                custom-pages:
+                  value:
+                    $ref: ../fixtures/responses/admin.custom-pages.detail.json
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
   # --- END GENERATED admin content paths ---
 
   /api/v1/admin/content/practice-areas/{id}/duplicate:
@@ -6680,6 +7203,55 @@ paths:
                 practice-areas:
                   value:
                     $ref: '../fixtures/responses/admin.practice-areas.detail.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/content/custom-pages/{id}/archive:
+    post:
+      tags: [Admin content]
+      operationId: archiveCustomPage
+      summary: Unpublish a live custom page, choosing where its address goes
+      description: |
+        Takes the page off the site and out of the menu (ADR-103). With `redirectTo`, visitors to
+        its address are sent there (a 301); with null they get the site's not-found page.
+        Nothing is deleted: publishing it again, say next year, brings it back and drops the
+        redirect. 409 when the page is not live.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomPageArchive'
+      responses:
+        '200':
+          description: The unpublished page.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CustomPageAdmin'
+              examples:
+                custom-pages:
+                  value:
+                    $ref: '../fixtures/responses/admin.custom-pages.detail.json'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -12771,8 +13343,23 @@ components:
       type: object
       additionalProperties: false
       required:
-        [settings, nav, footer, faqSection, contactCallout, systemPages, menuButton, announcement]
+        - settings
+        - nav
+        - footer
+        - faqSection
+        - contactCallout
+        - systemPages
+        - menuButton
+        - announcement
+        - topBarLinks
       properties:
+        topBarLinks:
+          type: array
+          description: |
+            Links shown in the top bar next to the phone number: the live custom pages placed
+            there (ADR-103). Custom pages placed in a dropdown are already in `nav`, last under
+            their menu item.
+          items: { $ref: '#/components/schemas/Link' }
         menuButton:
           $ref: '#/components/schemas/NullableLink'
           description: The header's Discuss a Mandate button (ADR-102). Null until set in the menu.
@@ -13011,6 +13598,7 @@ components:
       required:
         - key
         - layout
+        - sections
         - hero
         - aboutFirm
         - eventFeature
@@ -13025,6 +13613,8 @@ components:
         - latestInsights
         - seo
       properties:
+        sections:
+          $ref: '#/components/schemas/LibrarySections'
         layout:
           $ref: '#/components/schemas/PageLayout'
         key:
@@ -13197,12 +13787,15 @@ components:
     AboutPage:
       type: object
       additionalProperties: false
-      required: [key, layout, hero, story, stats, missionSection, principles, awardsList, seo]
+      required:
+        [key, layout, sections, hero, story, stats, missionSection, principles, awardsList, seo]
       description: |
         The About Us menu in `/site` links to these sections by anchor (ADR-085): `#story`,
         `#track-record` (stats), `#mission`, `#principles` and `#recognition`. Give each
         section that id.
       properties:
+        sections:
+          $ref: '#/components/schemas/LibrarySections'
         layout:
           $ref: '#/components/schemas/PageLayout'
         key:
@@ -13244,8 +13837,10 @@ components:
     PracticeAreasPage:
       type: object
       additionalProperties: false
-      required: [key, layout, hero, gridSection, practiceAreas, csrBanner, seo]
+      required: [key, layout, sections, hero, gridSection, practiceAreas, csrBanner, seo]
       properties:
+        sections:
+          $ref: '#/components/schemas/LibrarySections'
         layout:
           $ref: '#/components/schemas/PageLayout'
         key:
@@ -13268,9 +13863,21 @@ components:
       type: object
       additionalProperties: false
       required:
-        [key, layout, hero, directorySection, roleFilters, directoryCard, practiceAreaFilters, seo]
+        [
+          key,
+          layout,
+          sections,
+          hero,
+          directorySection,
+          roleFilters,
+          directoryCard,
+          practiceAreaFilters,
+          seo,
+        ]
       description: The attorney grid itself is fetched from `GET /people`.
       properties:
+        sections:
+          $ref: '#/components/schemas/LibrarySections'
         layout:
           $ref: '#/components/schemas/PageLayout'
         key:
@@ -13317,6 +13924,7 @@ components:
         [
           key,
           layout,
+          sections,
           hero,
           featured,
           categoryFilters,
@@ -13327,6 +13935,8 @@ components:
         ]
       description: The listing grid itself is fetched from `GET /insights`.
       properties:
+        sections:
+          $ref: '#/components/schemas/LibrarySections'
         layout:
           $ref: '#/components/schemas/PageLayout'
         key:
@@ -13399,8 +14009,10 @@ components:
     CareersPage:
       type: object
       additionalProperties: false
-      required: [key, layout, hero, jobsSection, jobs, seo]
+      required: [key, layout, sections, hero, jobsSection, jobs, seo]
       properties:
+        sections:
+          $ref: '#/components/schemas/LibrarySections'
         layout:
           $ref: '#/components/schemas/PageLayout'
         key:
@@ -13420,9 +14032,11 @@ components:
     FaqPage:
       type: object
       additionalProperties: false
-      required: [key, layout, hero, seo]
+      required: [key, layout, sections, hero, seo]
       description: The FAQ items come from `GET /site`, not from here.
       properties:
+        sections:
+          $ref: '#/components/schemas/LibrarySections'
         layout:
           $ref: '#/components/schemas/PageLayout'
         key:
@@ -13436,8 +14050,10 @@ components:
     OfficesPage:
       type: object
       additionalProperties: false
-      required: [key, layout, hero, offices, officesSection, generalContacts, seo]
+      required: [key, layout, sections, hero, offices, officesSection, generalContacts, seo]
       properties:
+        sections:
+          $ref: '#/components/schemas/LibrarySections'
         layout:
           $ref: '#/components/schemas/PageLayout'
         key:
@@ -13553,6 +14169,248 @@ components:
         confirmationTitle: { type: string, minLength: 1, maxLength: 200 }
         confirmationText: { type: string, minLength: 1, maxLength: 1000 }
 
+    CustomPage:
+      type: object
+      additionalProperties: false
+      required: [id, slug, name, template, sections, seo]
+      description: A page the firm added (ADR-103), at `/{slug}`.
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        slug: { $ref: '#/components/schemas/Slug' }
+        name: { type: string }
+        template: { type: string, enum: [blank, landing, legal] }
+        sections:
+          $ref: '#/components/schemas/LibrarySections'
+        seo: { $ref: '#/components/schemas/Seo' }
+
+    LibrarySections:
+      type: array
+      description: |
+        Sections from the library (ADR-103), shown ones only, in order. On a fixed page each
+        shows after the page section its `after` names (null for the end of the page); several
+        after the same section show in this order. Empty when there are none.
+      items: { $ref: '#/components/schemas/LibrarySection' }
+
+    LibrarySection:
+      oneOf:
+        - $ref: '#/components/schemas/LibraryHeroSection'
+        - $ref: '#/components/schemas/LibraryTextSection'
+        - $ref: '#/components/schemas/LibraryImageTextSection'
+        - $ref: '#/components/schemas/LibraryEventDetailsSection'
+        - $ref: '#/components/schemas/LibraryAgendaSection'
+        - $ref: '#/components/schemas/LibrarySpeakersSection'
+        - $ref: '#/components/schemas/LibraryGallerySection'
+        - $ref: '#/components/schemas/LibraryVideoSection'
+        - $ref: '#/components/schemas/LibraryFaqsSection'
+        - $ref: '#/components/schemas/LibraryCtaSection'
+        - $ref: '#/components/schemas/LibraryLogosSection'
+        - $ref: '#/components/schemas/LibraryFormSection'
+      discriminator:
+        propertyName: type
+        mapping:
+          hero: '#/components/schemas/LibraryHeroSection'
+          text: '#/components/schemas/LibraryTextSection'
+          imageText: '#/components/schemas/LibraryImageTextSection'
+          eventDetails: '#/components/schemas/LibraryEventDetailsSection'
+          agenda: '#/components/schemas/LibraryAgendaSection'
+          speakers: '#/components/schemas/LibrarySpeakersSection'
+          gallery: '#/components/schemas/LibraryGallerySection'
+          video: '#/components/schemas/LibraryVideoSection'
+          faqs: '#/components/schemas/LibraryFaqsSection'
+          cta: '#/components/schemas/LibraryCtaSection'
+          logos: '#/components/schemas/LibraryLogosSection'
+          form: '#/components/schemas/LibraryFormSection'
+
+    LibraryHeroSection:
+      type: object
+      additionalProperties: false
+      required: [type, after, title, text, image, primaryButton, secondaryButton]
+      description: A big title, text and buttons.
+      properties:
+        type: { type: string, enum: [hero] }
+        after: { type: [string, 'null'] }
+        title: { type: string }
+        text: { type: [string, 'null'] }
+        image: { $ref: '#/components/schemas/NullableImage' }
+        primaryButton: { $ref: '#/components/schemas/NullableLink' }
+        secondaryButton: { $ref: '#/components/schemas/NullableLink' }
+
+    LibraryTextSection:
+      type: object
+      additionalProperties: false
+      required: [type, after, heading, body]
+      description: Headings and paragraphs.
+      properties:
+        type: { type: string, enum: [text] }
+        after: { type: [string, 'null'] }
+        heading: { type: [string, 'null'] }
+        body: { type: string, description: Sanitised HTML. }
+
+    LibraryImageTextSection:
+      type: object
+      additionalProperties: false
+      required: [type, after, heading, body, image, imageSide]
+      description: An image and text side by side.
+      properties:
+        type: { type: string, enum: [imageText] }
+        after: { type: [string, 'null'] }
+        heading: { type: [string, 'null'] }
+        body: { type: string, description: Sanitised HTML. }
+        image: { $ref: '#/components/schemas/NullableImage' }
+        imageSide: { type: string, enum: [left, right] }
+
+    LibraryEventDetailsSection:
+      type: object
+      additionalProperties: false
+      required: [type, after, startsAt, endsAt, venue, dressCode, button]
+      description: Date, time, venue, dress code and a button such as Register.
+      properties:
+        type: { type: string, enum: [eventDetails] }
+        after: { type: [string, 'null'] }
+        startsAt: { type: [string, 'null'], format: date-time }
+        endsAt: { type: [string, 'null'], format: date-time }
+        venue: { type: [string, 'null'] }
+        dressCode: { type: [string, 'null'] }
+        button: { $ref: '#/components/schemas/NullableLink' }
+
+    LibraryAgendaSection:
+      type: object
+      additionalProperties: false
+      required: [type, after, heading, items]
+      description: Times and items.
+      properties:
+        type: { type: string, enum: [agenda] }
+        after: { type: [string, 'null'] }
+        heading: { type: [string, 'null'] }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [time, title, text]
+            properties:
+              time: { type: string }
+              title: { type: string }
+              text: { type: [string, 'null'] }
+
+    LibrarySpeakersSection:
+      type: object
+      additionalProperties: false
+      required: [type, after, heading, speakers]
+      description: Speakers from Our People or guests.
+      properties:
+        type: { type: string, enum: [speakers] }
+        after: { type: [string, 'null'] }
+        heading: { type: [string, 'null'] }
+        speakers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [person, name, role, photo]
+            description: |
+              A person from Our People (`person`, live profiles only), or a guest. `name`,
+              `role` and `photo` are what the editor typed, null to use the profile's.
+            properties:
+              person:
+                oneOf:
+                  - $ref: '#/components/schemas/PersonSummary'
+                  - type: 'null'
+              name: { type: [string, 'null'] }
+              role: { type: [string, 'null'] }
+              photo: { $ref: '#/components/schemas/NullableImage' }
+
+    LibraryGallerySection:
+      type: object
+      additionalProperties: false
+      required: [type, after, heading, text, items]
+      description: Photos (and videos) with a lightbox.
+      properties:
+        type: { type: string, enum: [gallery] }
+        after: { type: [string, 'null'] }
+        heading: { type: [string, 'null'] }
+        text: { type: [string, 'null'] }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/GalleryItem' }
+
+    LibraryVideoSection:
+      type: object
+      additionalProperties: false
+      required: [type, after, title, text, videoUrl, video, poster]
+      description: An uploaded video or a link.
+      properties:
+        type: { type: string, enum: [video] }
+        after: { type: [string, 'null'] }
+        title: { type: [string, 'null'] }
+        text: { type: [string, 'null'] }
+        videoUrl:
+          type: [string, 'null']
+          description: A YouTube or Vimeo link; null when the video is an uploaded file.
+        video:
+          oneOf:
+            - $ref: '#/components/schemas/Video'
+            - type: 'null'
+        poster: { $ref: '#/components/schemas/NullableImage' }
+
+    LibraryFaqsSection:
+      type: object
+      additionalProperties: false
+      required: [type, after, heading, faqs]
+      description: Picked shared FAQs.
+      properties:
+        type: { type: string, enum: [faqs] }
+        after: { type: [string, 'null'] }
+        heading: { type: [string, 'null'] }
+        faqs:
+          type: array
+          description: The picked shared FAQs, live ones only, in the editor's order.
+          items: { $ref: '#/components/schemas/Faq' }
+
+    LibraryCtaSection:
+      type: object
+      additionalProperties: false
+      required: [type, after, title, text, button]
+      description: A headline and a button.
+      properties:
+        type: { type: string, enum: [cta] }
+        after: { type: [string, 'null'] }
+        title: { type: string }
+        text: { type: [string, 'null'] }
+        button: { $ref: '#/components/schemas/NullableLink' }
+
+    LibraryLogosSection:
+      type: object
+      additionalProperties: false
+      required: [type, after, heading, logos]
+      description: Partner or award logos.
+      properties:
+        type: { type: string, enum: [logos] }
+        after: { type: [string, 'null'] }
+        heading: { type: [string, 'null'] }
+        logos:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [image, name, url]
+            properties:
+              image: { $ref: '#/components/schemas/NullableImage' }
+              name: { type: [string, 'null'] }
+              url: { type: [string, 'null'] }
+
+    LibraryFormSection:
+      type: object
+      additionalProperties: false
+      required: [type, after, kind, heading, text]
+      description: Where the frontend places a sign-up or RSVP form; RSVPs are not taken yet.
+      properties:
+        type: { type: string, enum: [form] }
+        after: { type: [string, 'null'] }
+        kind: { type: string, enum: [signup, rsvp] }
+        heading: { type: [string, 'null'] }
+        text: { type: [string, 'null'] }
+
     Announcement:
       type: object
       additionalProperties: false
@@ -13662,12 +14520,14 @@ components:
     RecognitionPage:
       type: object
       additionalProperties: false
-      required: [key, layout, directoryPage, seo]
+      required: [key, layout, sections, directoryPage, seo]
       description: |
         The labels shared by every `GET /recognitions/{slug}` page. The frontend renders those
         pages from that endpoint, which already embeds these; this document exists so the firm
         can edit them.
       properties:
+        sections:
+          $ref: '#/components/schemas/LibrarySections'
         layout:
           $ref: '#/components/schemas/PageLayout'
         key:
@@ -13681,11 +14541,13 @@ components:
     ResponsibleBusinessPage:
       type: object
       additionalProperties: false
-      required: [key, layout, title, images, backLink, seo]
+      required: [key, layout, sections, title, images, backLink, seo]
       description: |
         The CSR page. Its grid is `GET /insights?category=pro_bono`, 9 per page. The nav
         highlights Practice Areas while it is open.
       properties:
+        sections:
+          $ref: '#/components/schemas/LibrarySections'
         layout:
           $ref: '#/components/schemas/PageLayout'
         key:
@@ -14932,6 +15794,128 @@ components:
           maxLength: 300
           default: /practice-areas
           description: A path on the site. Defaults to the Practice Areas landing page.
+
+    CustomPageArchive:
+      type: object
+      additionalProperties: false
+      description: Where visitors to the unpublished page's address go (ADR-103).
+      properties:
+        redirectTo:
+          type: [string, 'null']
+          maxLength: 300
+          default: null
+          description: A path on the site, or null to show the not-found page.
+
+    LibrarySectionInput:
+      type: object
+      additionalProperties: true
+      required: [type, hidden]
+      description: |
+        A section from the library as written (ADR-103); a read returns it the same way.
+        References are ids. Every section has `type`, `hidden` and, on a fixed page, `after`
+        (the page section it follows, null for the end). The fields per type, all present
+        (nullable ones as null):
+
+        - `hero`: `title`, `text`, `image`, `primaryButton`, `secondaryButton` (links).
+        - `text`: `heading`, `body` (HTML, sanitised).
+        - `imageText`: `heading`, `body`, `image`, `imageSide` (left|right).
+        - `eventDetails`: `startsAt`, `endsAt` (date-times), `venue`, `dressCode`, `button`.
+        - `agenda`: `heading`, `items` (up to 30 `{ time, title, text }`).
+        - `speakers`: `heading`, `speakers` (up to 20 `{ person, name, role, photo }`: a
+          person from Our People, or a guest with a `name`).
+        - `gallery`: `heading`, `text`, `images` (up to 60 media ids, images or videos).
+        - `video`: `title`, `text`, `videoUrl` or `video` (an uploaded file, one of the two),
+          `poster`.
+        - `faqs`: `heading`, `faqs` (up to 20 FAQ ids).
+        - `cta`: `title`, `text`, `button`.
+        - `logos`: `heading`, `logos` (up to 40 `{ image, name, url }`).
+        - `form`: `kind` (signup|rsvp), `heading`, `text`: where the frontend places a form.
+      properties:
+        type:
+          type: string
+          enum:
+            [
+              hero,
+              text,
+              imageText,
+              eventDetails,
+              agenda,
+              speakers,
+              gallery,
+              video,
+              faqs,
+              cta,
+              logos,
+              form,
+            ]
+        hidden: { type: boolean }
+        after: { type: [string, 'null'] }
+
+    CustomPageAdmin:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - slug
+        - status
+        - publishedAt
+        - order
+        - revision
+        - createdAt
+        - updatedAt
+        - name
+        - template
+        - menuPlacement
+        - menuParent
+        - sections
+        - seo
+        - _expanded
+        - draftState
+      properties:
+        draftState: { $ref: '#/components/schemas/DraftState' }
+        id: { $ref: '#/components/schemas/ObjectId' }
+        slug:
+          $ref: '#/components/schemas/Slug'
+          description: The page is at `/{slug}`; addresses the site already uses are refused.
+        status: { type: string, enum: [draft, published] }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        order: { type: integer }
+        revision: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        template:
+          type: string
+          enum: [blank, landing, legal]
+          description: |
+            What it started from. A create without `sections` takes the template's: none,
+            the landing page's hero, event details, agenda, speakers and call to action, or one
+            legal text section.
+        menuPlacement:
+          type: string
+          enum: [none, dropdown, topBar]
+          description: |
+            Not in a menu (reached by link), last in the dropdown of the menu item
+            `menuParent` names, or in the top bar next to the phone number. Only while live.
+        menuParent:
+          type: [string, 'null']
+          description: The href of the top-level menu item a dropdown page sits under, such as `/insights`.
+        sections:
+          type: array
+          maxItems: 30
+          items: { $ref: '#/components/schemas/LibrarySectionInput' }
+        seo:
+          type: object
+          additionalProperties: false
+          required: [title, description, ogImage]
+          properties:
+            title: { type: [string, 'null'] }
+            description: { type: [string, 'null'] }
+            ogImage:
+              oneOf:
+                - $ref: '#/components/schemas/ObjectId'
+                - type: 'null'
+        _expanded: { $ref: '#/components/schemas/Expanded' }
 
     PersonAdmin:
       type: object
@@ -16284,6 +17268,102 @@ components:
             - 'null'
         data:
           $ref: '#/components/schemas/JobAdmin'
+    CustomPageCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      description: Creates a custom page. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back.
+      properties: &a10
+        slug:
+          $ref: '#/components/schemas/Slug'
+          description: The page is at `/{slug}`; addresses the site already uses are refused.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        template:
+          type: string
+          enum:
+            - blank
+            - landing
+            - legal
+          description: |
+            What it started from. A create without `sections` takes the template's: none,
+            the landing page's hero, event details, agenda, speakers and call to action, or one
+            legal text section.
+        menuPlacement:
+          type: string
+          enum:
+            - none
+            - dropdown
+            - topBar
+          description: |
+            Not in a menu (reached by link), last in the dropdown of the menu item
+            `menuParent` names, or in the top bar next to the phone number. Only while live.
+        menuParent:
+          type:
+            - string
+            - 'null'
+          description: The href of the top-level menu item a dropdown page sits under, such as `/insights`.
+        sections:
+          type: array
+          maxItems: 30
+          items:
+            $ref: '#/components/schemas/LibrarySectionInput'
+        seo:
+          type: object
+          additionalProperties: false
+          required:
+            - title
+            - description
+            - ogImage
+          properties:
+            title:
+              type:
+                - string
+                - 'null'
+            description:
+              type:
+                - string
+                - 'null'
+            ogImage:
+              oneOf:
+                - $ref: '#/components/schemas/ObjectId'
+                - type: 'null'
+    CustomPageUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: Any subset of the custom page fields. Requires `If-Match`.
+      properties: *a10
+    CustomPageVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - number
+        - publishedAt
+        - publishedBy
+        - note
+        - data
+      description: One publish of a custom page, with its content as published (ADR-076).
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+        note:
+          type:
+            - string
+            - 'null'
+        data:
+          $ref: '#/components/schemas/CustomPageAdmin'
     # --- END GENERATED admin content schemas ---
 
     ReorderRequest:
@@ -16368,6 +17448,7 @@ components:
         - industries
         - faqs
         - jobs
+        - custom-pages
         - media
         - pageSection
 
@@ -16705,6 +17786,10 @@ components:
         `awardsList` each take an optional `menuName` (up to 60 characters) and
         `showInMenu`, which build the About Us menu (ADR-085), and `awardsList`
         takes a `paragraph`.
+
+        Every page takes optional `sections` from the section library (ADR-103), each
+        with `after`, the page section it shows after (null for the end); see
+        `LibrarySectionInput`.
 
         Our Offices takes `officesSection` (`{ layout: cards|list, showMap, showHours,
         showPhoto }`) and `contactsSection` (`{ contacts }`, up to 10 keys of the settings

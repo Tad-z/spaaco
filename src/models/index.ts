@@ -17,6 +17,7 @@ export { Award } from './award.model.js';
 export { LegalPage } from './legal-page.model.js';
 export { Faq } from './faq.model.js';
 export { Job } from './job.model.js';
+export { CustomPage } from './custom-page.model.js';
 export { Page } from './page.model.js';
 export { Settings } from './settings.model.js';
 export { User } from './user.model.js';

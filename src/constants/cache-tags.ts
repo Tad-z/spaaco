@@ -22,6 +22,8 @@ export const TAGS = {
   recognitions: 'recognitions',
   recognition: (slug: string): string => `recognition:${slug}`,
   industries: 'industries',
+  customPages: 'custom-pages',
+  customPage: (slug: string): string => `custom-page:${slug}`,
   legal: (key: string): string => `legal:${key}`,
   media: (id: string): string => `media:${id}`,
 } as const;
@@ -39,6 +41,7 @@ export type CacheEntity =
   | 'award'
   | 'industry'
   | 'legalPage'
+  | 'customPage'
   | 'page';
 
 /**
@@ -80,6 +83,7 @@ export function tagsFor(entity: CacheEntity, slugOrKey?: string): string[] {
         TAGS.page('home'),
         TAGS.page('about'),
         TAGS.page('insights'),
+        TAGS.customPages,
         ...(slugOrKey === undefined ? [] : [TAGS.person(slugOrKey)]),
       ];
     case 'insight':
@@ -104,7 +108,8 @@ export function tagsFor(entity: CacheEntity, slugOrKey?: string): string[] {
         TAGS.page('careers'),
       ];
     case 'faq':
-      return [TAGS.site, TAGS.faqs];
+      // Custom pages can show picked FAQs (ADR-103).
+      return [TAGS.site, TAGS.faqs, TAGS.customPages];
     case 'job':
       return [TAGS.jobs, TAGS.page('careers')];
     case 'recognitionDirectory':
@@ -121,6 +126,13 @@ export function tagsFor(entity: CacheEntity, slugOrKey?: string): string[] {
       return [TAGS.recognitions, TAGS.page('home')];
     case 'industry':
       return [TAGS.industries, TAGS.practiceAreas];
+    case 'customPage':
+      // A custom page can sit in the menu or the top bar (ADR-103).
+      return [
+        TAGS.site,
+        TAGS.customPages,
+        ...(slugOrKey === undefined ? [] : [TAGS.customPage(slugOrKey)]),
+      ];
     case 'legalPage':
       return slugOrKey === undefined ? [] : [TAGS.legal(slugOrKey)];
     case 'page':

@@ -279,6 +279,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/custom-pages/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A custom page
+         * @description A page the firm added under Other pages (ADR-103), shown on the site at `/{slug}`: its
+         *     library sections in order, hidden ones left out. A draft or unpublished page returns
+         *     404; an unpublished one may have left a redirect (`GET /redirects/resolve`).
+         */
+        get: operations["getCustomPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/legal/{key}": {
         parameters: {
             query?: never;
@@ -3143,6 +3165,240 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/content/custom-pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List custom pages
+         * @description Every status, not just published.
+         *
+         *     Served at `/{slug}` and built from the section library (ADR-103). A create without `sections` starts from its `template`. Unpublish with a redirect choice is `POST /admin/content/custom-pages/{id}/archive`.
+         */
+        get: operations["listCustomPageAdmin"];
+        put?: never;
+        /**
+         * Create a custom page
+         * @description A slug is generated when none is given.
+         *
+         *     Served at `/{slug}` and built from the section library (ADR-103). A create without `sections` starts from its `template`. Unpublish with a redirect choice is `POST /admin/content/custom-pages/{id}/archive`.
+         */
+        post: operations["createCustomPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/custom-pages/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Reorder custom pages
+         * @description Sets `order` from each id’s position. Ids not listed keep their order.
+         */
+        patch: operations["reorderCustomPage"];
+        trace?: never;
+    };
+    "/api/v1/admin/content/custom-pages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get one custom page in its editable shape
+         * @description References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
+         *
+         *     Served at `/{slug}` and built from the section library (ADR-103). A create without `sections` starts from its `template`. Unpublish with a redirect choice is `POST /admin/content/custom-pages/{id}/archive`.
+         */
+        get: operations["getCustomPageAdmin"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a custom page
+         * @description Refused with 409 when something still references it, listing what, so the dashboard can show where it is still used. Otherwise it moves to Trash, with any unpublished changes, for 30 days (ADR-077).
+         */
+        delete: operations["deleteCustomPage"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a custom page
+         * @description Requires `If-Match` carrying the revision read. A stale revision returns 409 with the current one, so two editors cannot silently overwrite each other (ADR-015). Once the item is live, this saves a draft and the site is unchanged until `publish` (ADR-075).
+         */
+        patch: operations["updateCustomPage"];
+        trace?: never;
+    };
+    "/api/v1/admin/content/custom-pages/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a custom page, now or at a time
+         * @description Puts a draft item live, or applies the saved changes to a live one, and revalidates the frontend (ADR-075). With `at` in the future it is scheduled instead and goes live within a minute of that time. Stamps `publishedAt` on first publish only, so republishing keeps the date. A live item with no saved changes has nothing to publish: 409.
+         */
+        post: operations["publishCustomPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/custom-pages/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard a custom page's unpublished changes
+         * @description Drops the saved changes, and any schedule with them. The live version is unchanged.
+         */
+        delete: operations["discardCustomPageDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/custom-pages/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel a custom page's scheduled publish
+         * @description Keeps the saved changes; they simply no longer go live by themselves.
+         */
+        delete: operations["cancelCustomPageSchedule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/custom-pages/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the published versions of a custom page
+         * @description One entry per publish, newest first, without the content (ADR-076). Fetch two with `GET …/versions/{number}` to compare them. History is never public.
+         */
+        get: operations["listCustomPageVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/custom-pages/{id}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get one published version of a custom page
+         * @description The version as it was published, in the editable shape an admin GET returns, so two can be compared field by field (ADR-076).
+         */
+        get: operations["getCustomPageVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/custom-pages/{id}/versions/{number}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a published version of a custom page
+         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         */
+        post: operations["restoreCustomPageVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/custom-pages/{id}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unpublish a custom page
+         * @description Returns it to draft. The original `publishedAt` is kept.
+         */
+        post: operations["unpublishCustomPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/content/practice-areas/{id}/duplicate": {
         parameters: {
             query?: never;
@@ -3184,6 +3440,29 @@ export interface paths {
          *     area is not live.
          */
         post: operations["archivePracticeArea"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/custom-pages/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unpublish a live custom page, choosing where its address goes
+         * @description Takes the page off the site and out of the menu (ADR-103). With `redirectTo`, visitors to
+         *     its address are sent there (a 301); with null they get the site's not-found page.
+         *     Nothing is deleted: publishing it again, say next year, brings it back and drops the
+         *     redirect. 409 when the page is not live.
+         */
+        post: operations["archiveCustomPage"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6154,6 +6433,12 @@ export interface components {
             secondaryCta: components["schemas"]["NullableLink"];
         };
         Site: {
+            /**
+             * @description Links shown in the top bar next to the phone number: the live custom pages placed
+             *     there (ADR-103). Custom pages placed in a dropdown are already in `nav`, last under
+             *     their menu item.
+             */
+            topBarLinks: components["schemas"]["Link"][];
             /** @description The header's Discuss a Mandate button (ADR-102). Null until set in the menu. */
             menuButton: components["schemas"]["NullableLink"];
             /**
@@ -6271,6 +6556,7 @@ export interface components {
             cta: components["schemas"]["NullableLink"];
         };
         HomePage: {
+            sections: components["schemas"]["LibrarySections"];
             layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -6362,6 +6648,7 @@ export interface components {
          *     section that id.
          */
         AboutPage: {
+            sections: components["schemas"]["LibrarySections"];
             layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -6385,6 +6672,7 @@ export interface components {
             cta: components["schemas"]["NullableLink"];
         };
         PracticeAreasPage: {
+            sections: components["schemas"]["LibrarySections"];
             layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -6399,6 +6687,7 @@ export interface components {
         };
         /** @description The attorney grid itself is fetched from `GET /people`. */
         PeoplePage: {
+            sections: components["schemas"]["LibrarySections"];
             layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -6429,6 +6718,7 @@ export interface components {
         };
         /** @description The listing grid itself is fetched from `GET /insights`. */
         InsightsPage: {
+            sections: components["schemas"]["LibrarySections"];
             layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -6466,6 +6756,7 @@ export interface components {
             emptyState: components["schemas"]["CareersEmptyState"] | null;
         };
         CareersPage: {
+            sections: components["schemas"]["LibrarySections"];
             layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -6479,6 +6770,7 @@ export interface components {
         };
         /** @description The FAQ items come from `GET /site`, not from here. */
         FaqPage: {
+            sections: components["schemas"]["LibrarySections"];
             layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -6489,6 +6781,7 @@ export interface components {
             seo: components["schemas"]["Seo"];
         };
         OfficesPage: {
+            sections: components["schemas"]["LibrarySections"];
             layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -6559,6 +6852,190 @@ export interface components {
             consentText: string;
             confirmationTitle: string;
             confirmationText: string;
+        };
+        /** @description A page the firm added (ADR-103), at `/{slug}`. */
+        CustomPage: {
+            id: components["schemas"]["ObjectId"];
+            slug: components["schemas"]["Slug"];
+            name: string;
+            /** @enum {string} */
+            template: "blank" | "landing" | "legal";
+            sections: components["schemas"]["LibrarySections"];
+            seo: components["schemas"]["Seo"];
+        };
+        /**
+         * @description Sections from the library (ADR-103), shown ones only, in order. On a fixed page each
+         *     shows after the page section its `after` names (null for the end of the page); several
+         *     after the same section show in this order. Empty when there are none.
+         */
+        LibrarySections: components["schemas"]["LibrarySection"][];
+        LibrarySection: components["schemas"]["LibraryHeroSection"] | components["schemas"]["LibraryTextSection"] | components["schemas"]["LibraryImageTextSection"] | components["schemas"]["LibraryEventDetailsSection"] | components["schemas"]["LibraryAgendaSection"] | components["schemas"]["LibrarySpeakersSection"] | components["schemas"]["LibraryGallerySection"] | components["schemas"]["LibraryVideoSection"] | components["schemas"]["LibraryFaqsSection"] | components["schemas"]["LibraryCtaSection"] | components["schemas"]["LibraryLogosSection"] | components["schemas"]["LibraryFormSection"];
+        /** @description A big title, text and buttons. */
+        LibraryHeroSection: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hero";
+            after: string | null;
+            title: string;
+            text: string | null;
+            image: components["schemas"]["NullableImage"];
+            primaryButton: components["schemas"]["NullableLink"];
+            secondaryButton: components["schemas"]["NullableLink"];
+        };
+        /** @description Headings and paragraphs. */
+        LibraryTextSection: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "text";
+            after: string | null;
+            heading: string | null;
+            /** @description Sanitised HTML. */
+            body: string;
+        };
+        /** @description An image and text side by side. */
+        LibraryImageTextSection: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "imageText";
+            after: string | null;
+            heading: string | null;
+            /** @description Sanitised HTML. */
+            body: string;
+            image: components["schemas"]["NullableImage"];
+            /** @enum {string} */
+            imageSide: "left" | "right";
+        };
+        /** @description Date, time, venue, dress code and a button such as Register. */
+        LibraryEventDetailsSection: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "eventDetails";
+            after: string | null;
+            /** Format: date-time */
+            startsAt: string | null;
+            /** Format: date-time */
+            endsAt: string | null;
+            venue: string | null;
+            dressCode: string | null;
+            button: components["schemas"]["NullableLink"];
+        };
+        /** @description Times and items. */
+        LibraryAgendaSection: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "agenda";
+            after: string | null;
+            heading: string | null;
+            items: {
+                time: string;
+                title: string;
+                text: string | null;
+            }[];
+        };
+        /** @description Speakers from Our People or guests. */
+        LibrarySpeakersSection: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "speakers";
+            after: string | null;
+            heading: string | null;
+            speakers: {
+                person: components["schemas"]["PersonSummary"] | null;
+                name: string | null;
+                role: string | null;
+                photo: components["schemas"]["NullableImage"];
+            }[];
+        };
+        /** @description Photos (and videos) with a lightbox. */
+        LibraryGallerySection: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "gallery";
+            after: string | null;
+            heading: string | null;
+            text: string | null;
+            items: components["schemas"]["GalleryItem"][];
+        };
+        /** @description An uploaded video or a link. */
+        LibraryVideoSection: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "video";
+            after: string | null;
+            title: string | null;
+            text: string | null;
+            /** @description A YouTube or Vimeo link; null when the video is an uploaded file. */
+            videoUrl: string | null;
+            video: components["schemas"]["Video"] | null;
+            poster: components["schemas"]["NullableImage"];
+        };
+        /** @description Picked shared FAQs. */
+        LibraryFaqsSection: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "faqs";
+            after: string | null;
+            heading: string | null;
+            /** @description The picked shared FAQs, live ones only, in the editor's order. */
+            faqs: components["schemas"]["Faq"][];
+        };
+        /** @description A headline and a button. */
+        LibraryCtaSection: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "cta";
+            after: string | null;
+            title: string;
+            text: string | null;
+            button: components["schemas"]["NullableLink"];
+        };
+        /** @description Partner or award logos. */
+        LibraryLogosSection: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "logos";
+            after: string | null;
+            heading: string | null;
+            logos: {
+                image: components["schemas"]["NullableImage"];
+                name: string | null;
+                url: string | null;
+            }[];
+        };
+        /** @description Where the frontend places a sign-up or RSVP form; RSVPs are not taken yet. */
+        LibraryFormSection: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "form";
+            after: string | null;
+            /** @enum {string} */
+            kind: "signup" | "rsvp";
+            heading: string | null;
+            text: string | null;
         };
         Announcement: {
             text: string;
@@ -6632,6 +7109,7 @@ export interface components {
          *     can edit them.
          */
         RecognitionPage: {
+            sections: components["schemas"]["LibrarySections"];
             layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -6646,6 +7124,7 @@ export interface components {
          *     highlights Practice Areas while it is open.
          */
         ResponsibleBusinessPage: {
+            sections: components["schemas"]["LibrarySections"];
             layout: components["schemas"]["PageLayout"];
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -7289,6 +7768,82 @@ export interface components {
              * @default /practice-areas
              */
             redirectTo: string;
+        };
+        /** @description Where visitors to the unpublished page's address go (ADR-103). */
+        CustomPageArchive: {
+            /**
+             * @description A path on the site, or null to show the not-found page.
+             * @default null
+             */
+            redirectTo: string | null;
+        };
+        /**
+         * @description A section from the library as written (ADR-103); a read returns it the same way.
+         *     References are ids. Every section has `type`, `hidden` and, on a fixed page, `after`
+         *     (the page section it follows, null for the end). The fields per type, all present
+         *     (nullable ones as null):
+         *
+         *     - `hero`: `title`, `text`, `image`, `primaryButton`, `secondaryButton` (links).
+         *     - `text`: `heading`, `body` (HTML, sanitised).
+         *     - `imageText`: `heading`, `body`, `image`, `imageSide` (left|right).
+         *     - `eventDetails`: `startsAt`, `endsAt` (date-times), `venue`, `dressCode`, `button`.
+         *     - `agenda`: `heading`, `items` (up to 30 `{ time, title, text }`).
+         *     - `speakers`: `heading`, `speakers` (up to 20 `{ person, name, role, photo }`: a
+         *       person from Our People, or a guest with a `name`).
+         *     - `gallery`: `heading`, `text`, `images` (up to 60 media ids, images or videos).
+         *     - `video`: `title`, `text`, `videoUrl` or `video` (an uploaded file, one of the two),
+         *       `poster`.
+         *     - `faqs`: `heading`, `faqs` (up to 20 FAQ ids).
+         *     - `cta`: `title`, `text`, `button`.
+         *     - `logos`: `heading`, `logos` (up to 40 `{ image, name, url }`).
+         *     - `form`: `kind` (signup|rsvp), `heading`, `text`: where the frontend places a form.
+         */
+        LibrarySectionInput: {
+            /** @enum {string} */
+            type: "hero" | "text" | "imageText" | "eventDetails" | "agenda" | "speakers" | "gallery" | "video" | "faqs" | "cta" | "logos" | "form";
+            hidden: boolean;
+            after?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        CustomPageAdmin: {
+            draftState: components["schemas"]["DraftState"];
+            id: components["schemas"]["ObjectId"];
+            /** @description The page is at `/{slug}`; addresses the site already uses are refused. */
+            slug: components["schemas"]["Slug"];
+            /** @enum {string} */
+            status: "draft" | "published";
+            /** Format: date-time */
+            publishedAt: string | null;
+            order: number;
+            revision: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            name: string;
+            /**
+             * @description What it started from. A create without `sections` takes the template's: none,
+             *     the landing page's hero, event details, agenda, speakers and call to action, or one
+             *     legal text section.
+             * @enum {string}
+             */
+            template: "blank" | "landing" | "legal";
+            /**
+             * @description Not in a menu (reached by link), last in the dropdown of the menu item
+             *     `menuParent` names, or in the top bar next to the phone number. Only while live.
+             * @enum {string}
+             */
+            menuPlacement: "none" | "dropdown" | "topBar";
+            /** @description The href of the top-level menu item a dropdown page sits under, such as `/insights`. */
+            menuParent: string | null;
+            sections: components["schemas"]["LibrarySectionInput"][];
+            seo: {
+                title: string | null;
+                description: string | null;
+                ogImage: components["schemas"]["ObjectId"] | null;
+            };
+            _expanded: components["schemas"]["Expanded"];
         };
         PersonAdmin: {
             draftState: components["schemas"]["DraftState"];
@@ -8073,6 +8628,69 @@ export interface components {
             note: string | null;
             data: components["schemas"]["JobAdmin"];
         };
+        /** @description Creates a custom page. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back. */
+        CustomPageCreate: {
+            /** @description The page is at `/{slug}`; addresses the site already uses are refused. */
+            slug?: components["schemas"]["Slug"];
+            name: string;
+            /**
+             * @description What it started from. A create without `sections` takes the template's: none,
+             *     the landing page's hero, event details, agenda, speakers and call to action, or one
+             *     legal text section.
+             * @enum {string}
+             */
+            template?: "blank" | "landing" | "legal";
+            /**
+             * @description Not in a menu (reached by link), last in the dropdown of the menu item
+             *     `menuParent` names, or in the top bar next to the phone number. Only while live.
+             * @enum {string}
+             */
+            menuPlacement?: "none" | "dropdown" | "topBar";
+            /** @description The href of the top-level menu item a dropdown page sits under, such as `/insights`. */
+            menuParent?: string | null;
+            sections?: components["schemas"]["LibrarySectionInput"][];
+            seo?: {
+                title: string | null;
+                description: string | null;
+                ogImage: components["schemas"]["ObjectId"] | null;
+            };
+        };
+        /** @description Any subset of the custom page fields. Requires `If-Match`. */
+        CustomPageUpdate: {
+            /** @description The page is at `/{slug}`; addresses the site already uses are refused. */
+            slug?: components["schemas"]["Slug"];
+            name?: string;
+            /**
+             * @description What it started from. A create without `sections` takes the template's: none,
+             *     the landing page's hero, event details, agenda, speakers and call to action, or one
+             *     legal text section.
+             * @enum {string}
+             */
+            template?: "blank" | "landing" | "legal";
+            /**
+             * @description Not in a menu (reached by link), last in the dropdown of the menu item
+             *     `menuParent` names, or in the top bar next to the phone number. Only while live.
+             * @enum {string}
+             */
+            menuPlacement?: "none" | "dropdown" | "topBar";
+            /** @description The href of the top-level menu item a dropdown page sits under, such as `/insights`. */
+            menuParent?: string | null;
+            sections?: components["schemas"]["LibrarySectionInput"][];
+            seo?: {
+                title: string | null;
+                description: string | null;
+                ogImage: components["schemas"]["ObjectId"] | null;
+            };
+        };
+        /** @description One publish of a custom page, with its content as published (ADR-076). */
+        CustomPageVersion: {
+            number: number;
+            /** Format: date-time */
+            publishedAt: string;
+            publishedBy: components["schemas"]["AuditActor"] | null;
+            note: string | null;
+            data: components["schemas"]["CustomPageAdmin"];
+        };
         ReorderRequest: {
             ids: components["schemas"]["ObjectId"][];
         };
@@ -8123,7 +8741,7 @@ export interface components {
          * @description What a Trash item was, as the admin path names it.
          * @enum {string}
          */
-        TrashEntity: "practice-areas" | "people" | "insights" | "offices" | "recognition-directories" | "awards" | "industries" | "faqs" | "jobs" | "media" | "pageSection";
+        TrashEntity: "practice-areas" | "people" | "insights" | "offices" | "recognition-directories" | "awards" | "industries" | "faqs" | "jobs" | "custom-pages" | "media" | "pageSection";
         TrashItem: {
             id: components["schemas"]["ObjectId"];
             entity: components["schemas"]["TrashEntity"];
@@ -8301,6 +8919,10 @@ export interface components {
          *     `awardsList` each take an optional `menuName` (up to 60 characters) and
          *     `showInMenu`, which build the About Us menu (ADR-085), and `awardsList`
          *     takes a `paragraph`.
+         *
+         *     Every page takes optional `sections` from the section library (ADR-103), each
+         *     with `after`, the page section it shows after (null for the end); see
+         *     `LibrarySectionInput`.
          *
          *     Our Offices takes `officesSection` (`{ layout: cards|list, showMap, showHours,
          *     showPhoto }`) and `contactsSection` (`{ contacts }`, up to 10 keys of the settings
@@ -9783,6 +10405,41 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["RecognitionDirectoryPage"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getCustomPage: {
+        parameters: {
+            query?: {
+                /** @description Include draft content. Ignored unless the request also carries a valid admin bearer token. */
+                preview?: components["parameters"]["Preview"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The resource slug.
+                 * @example dispute-resolution-arbitration
+                 */
+                slug: components["parameters"]["Slug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomPage"];
                     };
                 };
             };
@@ -15074,6 +15731,418 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    listCustomPageAdmin: {
+        parameters: {
+            query?: {
+                /** @description Filter by status. Omit for every status, which is the admin default. */
+                status?: components["parameters"]["AdminStatus"];
+                /** @description Free-text filter over the collection's searchable fields. */
+                q?: components["parameters"]["AdminSearch"];
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of custom pages in their editable shape. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomPageAdmin"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createCustomPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomPageCreate"];
+            };
+        };
+        responses: {
+            /** @description The created custom page. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomPageAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    reorderCustomPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description Reordered. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getCustomPageAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The custom page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomPageAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteCustomPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Moved to Trash. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateCustomPage: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The `revision` read from the GET. A stale value returns 409 with the
+                 *     current revision, so two editors cannot silently overwrite each other.
+                 */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomPageUpdate"];
+            };
+        };
+        responses: {
+            /** @description The updated custom page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomPageAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    publishCustomPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
+        responses: {
+            /** @description The published custom page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomPageAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    discardCustomPageDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The custom page, as live. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomPageAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelCustomPageSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The custom page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomPageAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listCustomPageVersions: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AdminVersionList"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getCustomPageVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The version. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomPageVersion"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    restoreCustomPageVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+                /** @description A version's number, counting each record's publishes from 1. */
+                number: components["parameters"]["VersionNumber"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VersionRestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description The custom page, with the version restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomPageAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    unpublishCustomPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The unpublished custom page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomPageAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     duplicatePracticeArea: {
         parameters: {
             query?: never;
@@ -15133,6 +16202,41 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PracticeAreaAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    archiveCustomPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CustomPageArchive"];
+            };
+        };
+        responses: {
+            /** @description The unpublished page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomPageAdmin"];
                     };
                 };
             };

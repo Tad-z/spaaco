@@ -814,6 +814,7 @@ describe('every collection', () => {
     insights: '/api/v1/insights',
     'recognition-directories': '/api/v1/recognitions',
     jobs: '/api/v1/jobs',
+    'custom-pages': '/api/v1/custom-pages',
   };
 
   /** An award needs a directory, which only exists once the seed has run. */
@@ -848,6 +849,7 @@ describe('every collection', () => {
         employmentType: 'full_time',
         workMode: 'hybrid',
       },
+      'custom-pages': { name: 'Smoke Page', template: 'landing' },
     };
     return bodies[collection] ?? {};
   };

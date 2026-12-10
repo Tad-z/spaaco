@@ -57,6 +57,25 @@ const page = (path: string, kind: MediaKind = 'image'): MediaRef => ({
   kind,
 });
 
+// The section library's media (ADR-103), on fixed pages and custom pages.
+const LIBRARY_MEDIA: readonly { path: string; kind: MediaKind | readonly MediaKind[] }[] = [
+  { path: 'sections.image', kind: 'image' },
+  { path: 'sections.images', kind: ['image', 'video'] },
+  { path: 'sections.video', kind: 'video' },
+  { path: 'sections.poster', kind: 'image' },
+  { path: 'sections.speakers.photo', kind: 'image' },
+  { path: 'sections.logos.image', kind: 'image' },
+];
+
+const customPage = (path: string, kind: MediaKind | readonly MediaKind[]): MediaRef => ({
+  model: 'CustomPage',
+  collection: 'customPages',
+  path,
+  label: 'name',
+  tagField: 'slug',
+  kind,
+});
+
 export const MEDIA_REFS: readonly MediaRef[] = [
   {
     model: 'PracticeArea',
@@ -202,6 +221,11 @@ export const MEDIA_REFS: readonly MediaRef[] = [
   page('images'),
   // The Insights page's stand-in cover per category (ADR-063).
   ...INSIGHT_CATEGORIES.values.map((category) => page(`categoryCovers.${category}`)),
+  ...LIBRARY_MEDIA.map(({ path, kind }) => ({ ...page(path), kind })),
+
+  // Custom pages (ADR-103).
+  customPage('seo.ogImage', 'image'),
+  ...LIBRARY_MEDIA.map(({ path, kind }) => customPage(path, kind)),
 ] as const;
 
 /** Media paths grouped by model, for building a `$or` query per collection. */

@@ -18,6 +18,7 @@ export const ADMIN_COLLECTIONS = [
   'industries',
   'faqs',
   'jobs',
+  'custom-pages',
 ] as const;
 
 export type AdminCollection = (typeof ADMIN_COLLECTIONS)[number];
@@ -83,6 +84,8 @@ export const CONTENT_COLLECTIONS: Record<AdminCollection, ContentCollectionConfi
       { model: 'PracticeArea', path: 'lead', label: 'title' },
       { model: 'PracticeArea', path: 'keyContacts', label: 'title' },
       { model: 'Page', path: 'story.quotePerson', label: 'key' },
+      { model: 'CustomPage', path: 'sections.speakers.person', label: 'name' },
+      { model: 'Page', path: 'sections.speakers.person', label: 'key' },
     ],
     label: 'Attorney',
   },
@@ -151,7 +154,10 @@ export const CONTENT_COLLECTIONS: Record<AdminCollection, ContentCollectionConfi
     searchFields: ['question'],
     mediaPaths: [],
     personPaths: [],
-    referencedBy: [],
+    referencedBy: [
+      { model: 'CustomPage', path: 'sections.faqs', label: 'name' },
+      { model: 'Page', path: 'sections.faqs', label: 'key' },
+    ],
     label: 'FAQ',
   },
   jobs: {
@@ -163,5 +169,24 @@ export const CONTENT_COLLECTIONS: Record<AdminCollection, ContentCollectionConfi
     personPaths: [],
     referencedBy: [],
     label: 'Job',
+  },
+  // Pages the firm adds under Other pages (ADR-103).
+  'custom-pages': {
+    model: 'CustomPage',
+    slugSource: 'name',
+    cacheEntity: 'customPage',
+    searchFields: ['name'],
+    mediaPaths: [
+      'seo.ogImage',
+      'sections.image',
+      'sections.images',
+      'sections.video',
+      'sections.poster',
+      'sections.speakers.photo',
+      'sections.logos.image',
+    ],
+    personPaths: ['sections.speakers.person'],
+    referencedBy: [],
+    label: 'Page',
   },
 };

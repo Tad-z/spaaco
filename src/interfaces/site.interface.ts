@@ -32,6 +32,13 @@ export interface ISiteOffice {
   directionsUrl?: string | null;
 }
 
+export interface ISiteCustomPage {
+  name: string;
+  slug: string;
+  menuPlacement: 'none' | 'dropdown' | 'topBar';
+  menuParent?: string | null;
+}
+
 export interface ISiteFaq {
   _id: Types.ObjectId;
   question: string;
@@ -49,6 +56,8 @@ export interface ISiteSources {
   aboutPage: ISiteAboutPage | null;
   /** The Insights & News dropdown: categories shown in the menu, in order (ADR-092). */
   menuCategories: { key: string; name: string }[];
+  /** Live custom pages placed in a dropdown or the top bar (ADR-103). */
+  customPages: ISiteCustomPage[];
   /** When the shell is composed: what the announcement bar's dates are judged against. */
   now: Date;
 }

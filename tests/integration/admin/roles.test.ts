@@ -155,6 +155,9 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/insights/:id/unpublish': ['approve_insights'],
   '/api/v1/admin/insights/:id/duplicates': ['write_insights', 'approve_insights'],
 
+  // Custom pages: unpublishing with a redirect choice takes a page off the site (ADR-103).
+  '/api/v1/admin/content/custom-pages/:id/archive': ['publish_pages'],
+
   // Every signed-in account has its own bell and preferences (ADR-081).
   '/api/v1/admin/notifications': 'signed_in',
   '/api/v1/admin/notifications/read-all': 'signed_in',

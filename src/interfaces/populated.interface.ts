@@ -11,6 +11,7 @@ import type { IAward } from './award.interface.js';
 import type { IPage } from './page.interface.js';
 import type { IHeroSlide } from './common.interface.js';
 import type { IContactEntry } from './settings.interface.js';
+import type { ILibraryRefs, ILibrarySectionDoc } from './section-library.interface.js';
 
 /**
  * Documents as they look once their references are populated.
@@ -165,8 +166,10 @@ export interface IPageDoc extends Omit<
   | 'awardsList'
   | 'csrBanner'
   | 'images'
+  | 'sections'
 > {
   _id: Types.ObjectId;
+  sections?: ILibrarySectionDoc[];
   hero?:
     | (Omit<WithImages<NonNullable<IPage['hero']>>, 'slides'> & {
         slides?: (Omit<IHeroSlide, 'image'> & { image?: IMedia | null })[];
@@ -220,6 +223,8 @@ export interface IPageSources {
   /** The settings contact directory, for Our Offices' general contacts (ADR-101). */
   contactDirectory: IContactEntry[];
   jobs: IJobDoc[];
+  /** The live people and FAQs the page's library sections pick (ADR-103). */
+  library: ILibraryRefs;
   counts: { officeCount: number; practiceAreaCount: number };
   /** When the page is composed: what dated content (slides, the event card) is shown against. */
   now: Date;

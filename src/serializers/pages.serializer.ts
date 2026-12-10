@@ -36,6 +36,7 @@ import {
 } from './page.serializer.js';
 import { visibleSections } from '../helpers/page-layout.helper.js';
 import { toEventFeature, toHomeHero } from './home.serializer.js';
+import { toLibrarySections } from './section-library.serializer.js';
 
 /**
  * One composer per page key.
@@ -48,8 +49,8 @@ import { toEventFeature, toHomeHero } from './home.serializer.js';
  * response is a generic 500 and the detail goes to the log.
  */
 
-/** A page as its composer builds it; `toPage` adds the layout. */
-type Composed<T> = T extends unknown ? Omit<T, 'layout'> : never;
+/** A page as its composer builds it; `toPage` adds the layout and library sections. */
+type Composed<T> = T extends unknown ? Omit<T, 'layout' | 'sections'> : never;
 
 class MissingSectionError extends Error {
   constructor(key: string, section: string) {
@@ -361,4 +362,6 @@ const COMPOSERS: Record<PageKey, (sources: IPageSources) => Composed<Page>> = {
 export const toPage = (key: PageKey, sources: IPageSources): Page => ({
   ...COMPOSERS[key](sources),
   layout: visibleSections(key, sources.page.layout),
+  // Library sections added beside the page's own (ADR-103).
+  sections: toLibrarySections(sources.page.sections, sources.library),
 });

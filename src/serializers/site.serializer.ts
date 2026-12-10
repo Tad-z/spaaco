@@ -11,7 +11,12 @@ import type {
 } from '../types/api.js';
 import type { ILink } from '../interfaces/common.interface.js';
 import type { ISettings } from '../interfaces/settings.interface.js';
-import type { ISiteAboutPage, ISiteFaq, ISiteSources } from '../interfaces/site.interface.js';
+import type {
+  ISiteAboutPage,
+  ISiteCustomPage,
+  ISiteFaq,
+  ISiteSources,
+} from '../interfaces/site.interface.js';
 import { ABOUT_MENU_SECTIONS, NAV_ENTRIES } from '../constants/navigation.js';
 import { resolveLayout } from '../helpers/page-layout.helper.js';
 import type { NavEntry } from '../constants/navigation.js';
@@ -113,22 +118,46 @@ function dropdownFor(
 function toNav(sources: ISiteSources): NavItem[] {
   const menu = sources.settings.menu;
 
-  if (!menu) {
-    return NAV_ENTRIES.map((entry) => ({
-      label: entry.label,
-      href: entry.href,
-      kind: entry.kind,
-      children: dropdownFor(entry.dropdown, sources),
-    }));
-  }
+  const items: NavItem[] = menu
+    ? menu.items.map((item) => ({
+        label: item.label,
+        href: item.href,
+        kind: item.kind,
+        children: [...dropdownFor(item.dropdown, sources), ...toLinks(item.children)],
+      }))
+    : NAV_ENTRIES.map((entry) => ({
+        label: entry.label,
+        href: entry.href,
+        kind: entry.kind,
+        children: dropdownFor(entry.dropdown, sources),
+      }));
 
-  return menu.items.map((item) => ({
-    label: item.label,
-    href: item.href,
-    kind: item.kind,
-    children: [...dropdownFor(item.dropdown, sources), ...toLinks(item.children)],
+  // Live custom pages placed in a dropdown go last under their item (ADR-103).
+  return items.map((item) => ({
+    ...item,
+    children: [
+      ...item.children,
+      ...sources.customPages
+        .filter(
+          (page) =>
+            page.menuPlacement === 'dropdown' &&
+            page.menuParent !== undefined &&
+            page.menuParent !== null &&
+            samePath(page.menuParent, item.href)
+        )
+        .map(customPageLink),
+    ],
   }));
 }
+
+const samePath = (a: string, b: string): boolean =>
+  a.replace(/\/+$/, '').toLowerCase() === b.replace(/\/+$/, '').toLowerCase();
+
+const customPageLink = (page: ISiteCustomPage): Link => ({
+  label: page.name,
+  href: `/${page.slug}`,
+  kind: 'internal',
+});
 
 /** The announcement bar, while it is switched on and inside its dates (ADR-102). */
 function toAnnouncement(settings: ISettings, now: Date): Announcement | null {
@@ -248,5 +277,8 @@ export function toSite(sources: ISiteSources): Site {
         }
       : null,
     announcement: toAnnouncement(settings, sources.now),
+    topBarLinks: sources.customPages
+      .filter((page) => page.menuPlacement === 'topBar')
+      .map(customPageLink),
   };
 }

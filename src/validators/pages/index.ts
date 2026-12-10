@@ -11,6 +11,8 @@ import { officesPageSchema } from './offices.validator.js';
 import { recognitionPageSchema } from './recognition.validator.js';
 import { responsibleBusinessPageSchema } from './responsible-business.validator.js';
 import { layoutSchema } from './layout.validator.js';
+import { librarySections } from '../section-library.validator.js';
+import { PAGE_SECTIONS } from '../../constants/page-sections.js';
 
 /**
  * Page key → the schema its stored document must satisfy.
@@ -35,10 +37,25 @@ export const PAGE_SCHEMAS: Record<PageKey, ZodTypeAny> = {
 
 /**
  * The schema a page document is written against: its sections, plus an
- * optional `layout` (ADR-078). Extending keeps each schema's `strict()`.
+ * optional `layout` (ADR-078) and optional library `sections`, each shown
+ * after one of the page's own (ADR-103). Extending keeps each schema's `strict()`.
  */
 export const schemaForPage = (key: PageKey): ZodTypeAny =>
-  (PAGE_SCHEMAS[key] as z.AnyZodObject).extend({ layout: layoutSchema(key).optional() });
+  (PAGE_SCHEMAS[key] as z.AnyZodObject)
+    .extend({ layout: layoutSchema(key).optional(), sections: librarySections.optional() })
+    .superRefine((page, ctx) => {
+      const sections = (page as { sections?: { after?: string | null }[] }).sections ?? [];
+      sections.forEach((section, index) => {
+        const after = section.after ?? null;
+        if (after !== null && !PAGE_SECTIONS[key].includes(after)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['sections', index, 'after'],
+            message: `must be one of: ${PAGE_SECTIONS[key].join(', ')}`,
+          });
+        }
+      });
+    });
 
 export { homePageSchema } from './home.validator.js';
 export { aboutPageSchema } from './about.validator.js';

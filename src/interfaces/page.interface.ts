@@ -10,6 +10,7 @@ import type {
   ITitledBody,
 } from './common.interface.js';
 import type { InsightCategory, PageKey } from '../types/api.js';
+import type { ILibrarySection } from './section-library.interface.js';
 import type { DIRECTORY_GROUPS, OFFICE_LAYOUTS, PublicationMode } from '../constants/enums.js';
 
 /**
@@ -259,6 +260,9 @@ export interface IPage {
   title?: string | null;
   images?: Types.ObjectId[];
   backLink?: ILink | null;
+
+  /** Sections from the library, each after one of the page's own (ADR-103). */
+  sections?: ILibrarySection[];
 
   /** The sections' order and visibility; absent means the default (ADR-078). */
   layout?: IPageLayoutItem[];

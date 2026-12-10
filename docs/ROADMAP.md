@@ -194,6 +194,9 @@ Home (per-slide text and buttons, carousel settings, event feature with show/hid
 - [x] **A1.5 Careers (ADR-088).** Roles as the design's form makes them (requirements, apply by email or form link, closing on its own at 23:59 WAT), the no-openings HR email, and revalidation when a role closes itself.
   - **Accept:** a role past its closing date reads as closed in the admin and leaves the public list at 23:59 WAT; the no-openings state carries the HR email.
 
+- [x] **A1.6 Our Offices and other pages (ADR-101, ADR-103).** Our Offices' display options and general contacts from a settings contact directory; the 404, unsubscribe, search results and Discuss a Mandate texts; custom pages from the section library with templates, menu placement and unpublish with a redirect choice; library sections on any page.
+  - **Accept:** a custom page in a dropdown appears last under its menu item while live and leaves the menu when unpublished, its address redirecting as chosen; a reserved address is refused; a section added after the Careers hero is served with its place.
+
 - [x] **A1.7 Shared blocks (ADR-102).** An editable header menu (ordered items, automatic or own dropdown links, the Discuss a Mandate button), an announcement bar with dates, colour and close, the newsletter success message, and FAQs shown on chosen pages. Top bar, closing banner and footer were already settings.
   - **Accept:** a saved menu replaces the built-in one in `/site`; the bar shows only inside its dates; an FAQ's pages come back on it publicly; with no menu saved, `/site` reads as before.
 

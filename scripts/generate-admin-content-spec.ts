@@ -335,6 +335,42 @@ const COLLECTIONS: readonly CollectionSpec[] = [
       applyUrl: null,
     },
   },
+  {
+    slug: 'custom-pages',
+    name: 'CustomPage',
+    label: 'custom page',
+    plural: 'custom pages',
+    requiredOnCreate: ['name'],
+    note:
+      'Served at `/{slug}` and built from the section library (ADR-103). A create without ' +
+      '`sections` starts from its `template`. Unpublish with a redirect choice is ' +
+      '`POST /admin/content/custom-pages/{id}/archive`.',
+    sample: {
+      name: '19th Annual Business Luncheon',
+      template: 'landing',
+      menuPlacement: 'dropdown',
+      menuParent: '/insights',
+      sections: [
+        {
+          type: 'hero',
+          hidden: false,
+          title: '19th Annual Business Luncheon',
+          text: null,
+          image: MEDIA_ID,
+          primaryButton: { label: 'Register', href: 'action:mandate', kind: 'action' },
+          secondaryButton: null,
+        },
+        {
+          type: 'speakers',
+          hidden: false,
+          heading: 'Speakers',
+          speakers: [{ person: PERSON_ID, name: null, role: null, photo: null }],
+        },
+      ],
+      seo: { title: null, description: null, ogImage: null },
+    },
+    expanded: { ...MEDIA_PREVIEW, ...PERSON_PREVIEW },
+  },
 ];
 
 type Json = Record<string, unknown>;

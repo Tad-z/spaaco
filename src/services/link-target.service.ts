@@ -2,6 +2,7 @@ import { ADMIN_SEARCH } from '../config/constants.js';
 import { EXCLUDED_FROM_MAIN_LISTING, PAGE_KEYS } from '../constants/enums.js';
 import { publicPathFor } from '../helpers/redirect-path.helper.js';
 import {
+  CustomPage,
   Faq,
   Insight,
   LegalPage,
@@ -61,12 +62,16 @@ const matches = (words: string[], text: string): boolean =>
   words.every((word) => text.toLowerCase().includes(word.toLowerCase()));
 
 async function pages(words: string[]): Promise<LinkTarget[]> {
-  const [stored, legal] = await Promise.all([
+  const [stored, legal, custom] = await Promise.all([
     Page.find().select('key').lean<{ key: PageKey }[]>(),
     LegalPage.find()
       .select('key title status')
       .sort({ title: 1 })
       .lean<{ key: string; title: string; status: string }[]>(),
+    CustomPage.find()
+      .select('name slug status')
+      .sort({ name: 1 })
+      .lean<{ name: string; slug: string; status: string }[]>(),
   ]);
   const existing = new Set(stored.map((page) => page.key));
 
@@ -94,7 +99,17 @@ async function pages(words: string[]): Promise<LinkTarget[]> {
       isEmpty: false,
     }));
 
-  return [...fixed, ...legalPages];
+  // The pages the firm added, at the top level (ADR-103).
+  const customPages = custom
+    .filter((doc) => matches(words, doc.name))
+    .map((doc): LinkTarget => ({
+      title: doc.name,
+      path: `/${doc.slug}`,
+      status: doc.status === 'published' ? 'published' : 'draft',
+      isEmpty: false,
+    }));
+
+  return [...fixed, ...legalPages, ...customPages];
 }
 
 /** The About menu's anchors, from the live settings (ADR-050). */

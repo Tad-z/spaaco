@@ -13,6 +13,7 @@ import { clearAutoRedirectFrom, redirectOnRename } from './redirect.service.js';
 import { assertCategoriesExist } from './insight-category.service.js';
 import { publicPathFor } from '../helpers/redirect-path.helper.js';
 import { applyPracticeAreaTemplate } from '../helpers/practice-area-template.helper.js';
+import { applyCustomPageTemplate } from '../helpers/custom-page-template.helper.js';
 import { readBeforeSync, syncAfterWrite } from './key-contacts.service.js';
 import type { KeyContactsBefore } from './key-contacts.service.js';
 import type { ErrorDetail } from '../types/api.js';
@@ -225,7 +226,12 @@ export async function createContent(
   context: ActorContext = {}
 ): Promise<ContentDoc> {
   const model = modelFor(collection);
-  const templated = collection === 'practice-areas' ? applyPracticeAreaTemplate(input) : input;
+  const templated =
+    collection === 'practice-areas'
+      ? applyPracticeAreaTemplate(input)
+      : collection === 'custom-pages'
+        ? applyCustomPageTemplate(input)
+        : input;
   await assertMediaKinds(config(collection).model, templated);
   if (collection === 'insights') await assertCategoriesExist(input.categories);
   const dated = await applyPublishedAt(model, undefined, templated, context);

@@ -326,6 +326,7 @@
       "mandate": null
     },
     "menuButton": null,
-    "announcement": null
+    "announcement": null,
+    "topBarLinks": []
   }
 }

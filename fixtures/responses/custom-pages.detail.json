@@ -1,0 +1,60 @@
+{
+  "data": {
+    "id": "665f1a2b3c4d5e6f70819293",
+    "slug": "19th-annual-business-luncheon",
+    "name": "19th Annual Business Luncheon",
+    "template": "landing",
+    "sections": [
+      {
+        "type": "hero",
+        "after": null,
+        "title": "19th Annual Business Luncheon",
+        "text": null,
+        "image": null,
+        "primaryButton": {
+          "label": "Register",
+          "href": "action:mandate",
+          "kind": "action"
+        },
+        "secondaryButton": null
+      },
+      {
+        "type": "eventDetails",
+        "after": null,
+        "startsAt": null,
+        "endsAt": null,
+        "venue": "[PENDING FROM FIRM]",
+        "dressCode": null,
+        "button": null
+      },
+      {
+        "type": "agenda",
+        "after": null,
+        "heading": "Agenda",
+        "items": [
+          {
+            "time": "12:00",
+            "title": "Arrival and lunch",
+            "text": null
+          }
+        ]
+      },
+      {
+        "type": "cta",
+        "after": null,
+        "title": "Reserve your seat",
+        "text": null,
+        "button": {
+          "label": "Register",
+          "href": "action:mandate",
+          "kind": "action"
+        }
+      }
+    ],
+    "seo": {
+      "title": null,
+      "description": null,
+      "ogImage": null
+    }
+  }
+}

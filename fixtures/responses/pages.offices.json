@@ -82,6 +82,7 @@
       "showHours": true,
       "showPhoto": false
     },
-    "generalContacts": []
+    "generalContacts": [],
+    "sections": []
   }
 }

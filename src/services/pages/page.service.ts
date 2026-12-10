@@ -20,6 +20,7 @@ import { listOffices } from '../office.service.js';
 import { listJobs } from '../job.service.js';
 import { listAwardsByIds, listDirectories, listFeaturedAwards } from '../recognition.service.js';
 import { CONTENT_LIMITS } from '../../config/constants.js';
+import { LIBRARY_MEDIA_PATHS, loadLibraryRefs } from '../section-library.service.js';
 import type {
   IAwardDoc,
   IInsightDoc,
@@ -57,6 +58,7 @@ const POPULATE_PATHS = [
   'awardsList.image',
   'csrBanner.images',
   'images',
+  ...LIBRARY_MEDIA_PATHS,
 ] as const;
 
 const none = <T>(): Promise<T[]> => Promise.resolve([]);
@@ -134,6 +136,7 @@ async function loadFor(
     practiceAreaCount,
     categories,
     contactDirectory,
+    library,
   ] = await Promise.all([
     key === 'home'
       ? homeAreas(page, options)
@@ -157,6 +160,7 @@ async function loadFor(
     needsCounts ? PracticeArea.countDocuments(publishedFilter(options)) : Promise.resolve(0),
     key === 'insights' ? listMenuCategories() : Promise.resolve([]),
     key === 'offices' ? contactDirectoryOf() : none<IContactEntry>(),
+    loadLibraryRefs(page.sections, options),
   ]);
 
   return {
@@ -171,6 +175,7 @@ async function loadFor(
     contactDirectory,
     jobs,
     categories,
+    library,
     counts: { officeCount, practiceAreaCount },
     now: new Date(),
   };

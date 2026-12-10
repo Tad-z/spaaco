@@ -15,6 +15,7 @@ import { adminPeopleRoutes } from '../../src/routes/admin/people.routes.js';
 import { adminLegalRoutes } from '../../src/routes/admin/legal.routes.js';
 import { adminPracticeAreaRoutes } from '../../src/routes/admin/practice-area.routes.js';
 import { adminInsightRoutes } from '../../src/routes/admin/insight.routes.js';
+import { adminCustomPageRoutes } from '../../src/routes/admin/custom-page.routes.js';
 import { healthRoutes } from '../../src/routes/public/health.routes.js';
 import { siteRoutes } from '../../src/routes/public/site.routes.js';
 import { contentRoutes } from '../../src/routes/public/content.routes.js';
@@ -28,6 +29,7 @@ import { submissionRoutes } from '../../src/routes/public/submission.routes.js';
 import { newsletterRoutes } from '../../src/routes/public/newsletter.routes.js';
 import { fileRoutes } from '../../src/routes/public/file.routes.js';
 import { redirectRoutes } from '../../src/routes/public/redirect.routes.js';
+import { customPageRoutes } from '../../src/routes/public/custom-page.routes.js';
 import { API_PREFIX } from '../../src/routes/index.js';
 
 /**
@@ -94,6 +96,7 @@ export function registeredAdminRoutes(): RegisteredRoute[] {
     adminLegalRoutes,
     adminPracticeAreaRoutes,
     adminInsightRoutes,
+    adminCustomPageRoutes,
   ]) {
     collect((router as unknown as { stack: RouteLayer[] }).stack, `${API_PREFIX}/admin`, routes);
   }
@@ -127,6 +130,7 @@ export function registeredPublicRoutes(): RegisteredRoute[] {
     newsletterRoutes,
     fileRoutes,
     redirectRoutes,
+    customPageRoutes,
   ]) {
     collect((router as unknown as { stack: RouteLayer[] }).stack, API_PREFIX, routes);
   }
