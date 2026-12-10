@@ -133,6 +133,25 @@ Folders and tags; bulk upload with per-file results (unsupported files such as H
 - Calendar views: bookings in a date range by lawyer. CSV export.
 - Teams links and calendar sync are deferred. Notifications go through `notify()` routing by office.
 
+## Round 1 in progress (paused 2026-12-10 by the usage limit)
+
+Work is saved **uncommitted** in these worktrees, each branched from main `378bf99`. None has committed yet.
+
+- `C:/Users/user/Documents/spaaco-wt/r1-lane-1` (branch `r1-lane-1`): A1.1 Home, A1.2 About, A1.3 Practice areas. ADRs 084–086. It stopped while writing a Home serializer module.
+- `C:/Users/user/Documents/spaaco-wt/r1-lane-2` (branch `r1-lane-2`): A1.4 Our People, A1.5 Careers. ADRs 087–088. It stopped while writing the A1.4 test file.
+- `C:/Users/user/Documents/spaaco-wt/r1-lane-3` (branch `r1-lane-3`): A2 Legal pages. ADRs 089–090. It stopped while writing the body-to-sections conversion script.
+
+**To resume in a new session:**
+
+1. Launch one general-purpose agent per worktree, without worktree isolation.
+2. Tell each: "continue the task in this worktree from its uncommitted work (`git status`, `git diff`); follow docs/ADMIN_BUILD.md; commit per task; rebase onto main; run the full pre-commit checks; report back".
+3. Then fast-forward main to each lane in turn and run the full check once.
+
+Also still owed:
+
+- The full check on main after the lane B merge (`ce15f20`) never completed.
+- The A0 phase docs (FRONTEND_GUIDE, PROGRESS, RUNBOOK: the `db:migrate-roles` step, `ENCRYPTION_KEY`, 2FA enrolment, always-on instance for scheduling).
+
 ## Lane plan from here
 
 - **Round 1:** A1.1–A1.3 (lane 1), A1.4–A1.5 (lane 2), A2 (lane 3).
