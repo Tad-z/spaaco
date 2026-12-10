@@ -13,6 +13,7 @@ import { adminSearchRoutes } from '../../src/routes/admin/admin-search.routes.js
 import { adminRedirectRoutes } from '../../src/routes/admin/redirect.routes.js';
 import { adminPeopleRoutes } from '../../src/routes/admin/people.routes.js';
 import { adminLegalRoutes } from '../../src/routes/admin/legal.routes.js';
+import { adminPracticeAreaRoutes } from '../../src/routes/admin/practice-area.routes.js';
 import { healthRoutes } from '../../src/routes/public/health.routes.js';
 import { siteRoutes } from '../../src/routes/public/site.routes.js';
 import { contentRoutes } from '../../src/routes/public/content.routes.js';
@@ -90,6 +91,7 @@ export function registeredAdminRoutes(): RegisteredRoute[] {
     adminRedirectRoutes,
     adminPeopleRoutes,
     adminLegalRoutes,
+    adminPracticeAreaRoutes,
   ]) {
     collect((router as unknown as { stack: RouteLayer[] }).stack, `${API_PREFIX}/admin`, routes);
   }

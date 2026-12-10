@@ -43,15 +43,18 @@
     "coreServices": [
       {
         "title": "Litigation",
-        "description": "Representing clients in trial and appellate courts across Nigeria, with a focus on timely and cost-effective outcomes."
+        "description": "Representing clients in trial and appellate courts across Nigeria, with a focus on timely and cost-effective outcomes.",
+        "icon": null
       },
       {
         "title": "Arbitration",
-        "description": "Conducting domestic and international arbitrations under ICC, UNCITRAL, and LCIA rules, as well as ad-hoc references."
+        "description": "Conducting domestic and international arbitrations under ICC, UNCITRAL, and LCIA rules, as well as ad-hoc references.",
+        "icon": null
       },
       {
         "title": "Enforcement",
-        "description": "Enforcing arbitral awards and foreign judgments, including multi-jurisdictional enforcement proceedings."
+        "description": "Enforcing arbitral awards and foreign judgments, including multi-jurisdictional enforcement proceedings.",
+        "icon": null
       }
     ],
     "approach": {
@@ -112,6 +115,7 @@
       ],
       "email": null
     },
+    "keyContacts": [],
     "siblings": [
       {
         "slug": "company-secretarial",

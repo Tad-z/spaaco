@@ -98,18 +98,13 @@ const COLLECTIONS: readonly CollectionSpec[] = [
     name: 'PracticeArea',
     label: 'practice area',
     plural: 'practice areas',
-    requiredOnCreate: [
-      'title',
-      'shortLabel',
-      'summary',
-      'homeSummary',
-      'heroIntro',
-      'coreServices',
-    ],
+    requiredOnCreate: ['title'],
     note:
       'The Home tab bar uses `homeOrder`, which differs from the page order. `summary`, ' +
       '`homeSummary` and `heroIntro` are three different texts: the grid card, the Home card and ' +
-      'the detail hero.',
+      'the detail hero. A create needs only `title`: what it leaves out comes from the ' +
+      'practice-area template (ADR-086), `shortLabel` from the title and the Home and hero ' +
+      'texts from `summary`.',
     sample: {
       title: 'Tax',
       shortLabel: 'Tax',
@@ -128,6 +123,7 @@ const COLLECTIONS: readonly CollectionSpec[] = [
           title: 'Tax Advisory',
           description:
             'Advising businesses on compliance with Nigerian tax obligations and regulatory requirements.',
+          icon: 'scales',
         },
       ],
       approach: {
@@ -136,6 +132,8 @@ const COLLECTIONS: readonly CollectionSpec[] = [
       },
       industries: [INDUSTRY_ID],
       lead: PERSON_ID,
+      keyContacts: [PERSON_ID],
+      pinnedPublications: [],
       featuredOnHome: true,
       homeOrder: 6,
       showInFooter: true,

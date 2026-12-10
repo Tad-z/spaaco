@@ -70,7 +70,8 @@ export async function getLeaverSummary(id: string): Promise<LeaverSummary> {
   const person = await findLeaver(id);
   const [insights, keyContactFor] = await Promise.all([
     Insight.countDocuments(creditsFilter(person._id)),
-    PracticeArea.find({ lead: person._id })
+    // The lead card, or a key contact (ADR-086).
+    PracticeArea.find({ $or: [{ lead: person._id }, { keyContacts: person._id }] })
       .select('slug title')
       .sort({ order: 1 })
       .lean<{ _id: Types.ObjectId; slug: string; title: string }[]>(),
@@ -158,7 +159,12 @@ export async function markLeaver(
       { lead: person._id },
       { $set: { lead: null }, $inc: { revision: 1 } }
     );
-    keyContacts = result.modifiedCount;
+    // Key contacts too (ADR-086).
+    const contacts = await PracticeArea.updateMany(
+      { keyContacts: person._id },
+      { $pull: { keyContacts: person._id }, $inc: { revision: 1 } }
+    );
+    keyContacts = result.modifiedCount + contacts.modifiedCount;
     if (keyContacts > 0) invalidateEntity('practiceArea');
   }
 

@@ -11,6 +11,9 @@ import { deleteDraft, findDraft } from './draft.service.js';
 import { contentLabel, moveToTrash } from './trash.service.js';
 import { clearAutoRedirectFrom, redirectOnRename } from './redirect.service.js';
 import { publicPathFor } from '../helpers/redirect-path.helper.js';
+import { applyPracticeAreaTemplate } from '../helpers/practice-area-template.helper.js';
+import { readBeforeSync, syncAfterWrite } from './key-contacts.service.js';
+import type { KeyContactsBefore } from './key-contacts.service.js';
 import type { ErrorDetail } from '../types/api.js';
 
 /**
@@ -213,12 +216,14 @@ export async function createContent(
   context: ActorContext = {}
 ): Promise<ContentDoc> {
   const model = modelFor(collection);
-  await assertMediaKinds(config(collection).model, input);
-  const dated = await applyPublishedAt(model, undefined, input, context);
+  const templated = collection === 'practice-areas' ? applyPracticeAreaTemplate(input) : input;
+  await assertMediaKinds(config(collection).model, templated);
+  const dated = await applyPublishedAt(model, undefined, templated, context);
   const { input: data, legacy } = applyLegacyImport(dated.input, context);
 
   const created = await model.create({ ...data, createdBy: context.actorId ?? null });
   const doc = (created as unknown as { toObject: () => ContentDoc }).toObject();
+  await syncAfterWrite(collection, doc, null);
 
   invalidateEntity(config(collection).cacheEntity, doc.slug);
   await record({
@@ -258,6 +263,7 @@ export async function writeContentLive(
   const dated = await applyPublishedAt(model, id, input, context);
   const { input: data, legacy } = applyLegacyImport(dated.input, context);
   const before = await addressBefore(model, collection, id, data);
+  const linksBefore: KeyContactsBefore = await readBeforeSync(collection, id, data);
 
   const updated = await model
     .findOneAndUpdate(
@@ -270,6 +276,7 @@ export async function writeContentLive(
   if (updated) {
     invalidateEntity(config(collection).cacheEntity, updated.slug);
     await keepOldAddress(collection, before, updated.slug, context);
+    await syncAfterWrite(collection, updated, linksBefore);
     // Ordinary edits are not audited, but an import can move `publishedAt`,
     // which is otherwise only ever set by the audited publish action.
     if (legacy !== undefined) {
@@ -407,8 +414,10 @@ export async function setPublished(
 
   if (!updated) throw new NotFoundError(config(collection).label);
 
+  // Live at its address again (a leaver back, ADR-087; an archived area
+  // restored, ADR-086): an automatic redirect away from it goes.
   const path = publicPathFor(collection, updated.slug);
-  if (returning && path !== null) await clearAutoRedirectFrom(path, context);
+  if (published && path !== null) await clearAutoRedirectFrom(path, context);
 
   invalidateEntity(config(collection).cacheEntity, updated.slug);
   await record({

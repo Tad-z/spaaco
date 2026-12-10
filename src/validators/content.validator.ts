@@ -56,22 +56,33 @@ const insightLegacyImport = legacyImport
   .extend({ publishedAt: z.string().datetime({ offset: true }).optional() })
   .strict();
 
+// Only the title is needed to create one: the rest comes from the template
+// (ADR-086, `practice-area-template.helper.ts`).
 const practiceAreaCreate = z
   .object({
     slug: slug.optional(),
     title: text(200),
-    shortLabel: text(60),
+    shortLabel: text(60).optional(),
     // Three texts, because the designs show three (ADR-047).
-    summary: text(1000),
-    homeSummary: text(1000),
-    heroIntro: text(1000),
+    summary: text(1000).optional(),
+    homeSummary: text(1000).optional(),
+    heroIntro: text(1000).optional(),
     image: objectIdRef.optional(),
     heroImages: mediaIdList.optional(),
     overview: optionalText(3000).optional(),
     coreServices: z
-      .array(z.object({ title: text(160), description: text(600) }).strict())
+      .array(
+        z
+          .object({
+            title: text(160),
+            description: text(600),
+            icon: optionalText(60).optional(),
+          })
+          .strict()
+      )
       .min(1)
-      .max(6),
+      .max(6)
+      .optional(),
     approach: z
       .object({ text: text(1500), points: z.array(text(300)).max(10) })
       .strict()
@@ -79,6 +90,8 @@ const practiceAreaCreate = z
       .optional(),
     industries: z.array(objectId).max(20).optional(),
     lead: objectIdRef.optional(),
+    keyContacts: z.array(objectId).max(6).optional(),
+    pinnedPublications: z.array(objectId).max(6).optional(),
     featuredOnHome: z.boolean().optional(),
     homeOrder: z.number().int().min(0).max(100).nullable().optional(),
     showInFooter: z.boolean().optional(),

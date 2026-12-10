@@ -20,7 +20,8 @@
       "coreServices": [
         {
           "title": "Tax Advisory",
-          "description": "Advising businesses on compliance with Nigerian tax obligations and regulatory requirements."
+          "description": "Advising businesses on compliance with Nigerian tax obligations and regulatory requirements.",
+          "icon": "scales"
         }
       ],
       "approach": {
@@ -29,6 +30,8 @@
       },
       "industries": ["665f00000000000000000103"],
       "lead": "665f00000000000000000102",
+      "keyContacts": ["665f00000000000000000102"],
+      "pinnedPublications": [],
       "featuredOnHome": true,
       "homeOrder": 6,
       "showInFooter": true,

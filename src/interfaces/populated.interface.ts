@@ -44,13 +44,14 @@ export type IIndustryDoc = IIndustry & { _id: Types.ObjectId };
 
 export type IPracticeAreaDetailDoc = Omit<
   IPracticeArea,
-  'image' | 'heroImages' | 'industries' | 'lead'
+  'image' | 'heroImages' | 'industries' | 'lead' | 'keyContacts'
 > & {
   _id: Types.ObjectId;
   image: IMedia | null;
   heroImages: IMedia[];
   industries: IIndustryDoc[];
   lead: IPersonWithPhoto | null;
+  keyContacts?: IPersonWithPhoto[];
 };
 
 export type IPersonDetailDoc = Omit<IPersonWithPhoto, 'office' | 'publications'> & {

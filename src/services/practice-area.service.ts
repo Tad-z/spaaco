@@ -2,7 +2,8 @@ import type { Types } from 'mongoose';
 import { PracticeArea } from '../models/index.js';
 import { inIdOrder } from '../helpers/id-order.helper.js';
 import { NotFoundError } from '../core/errors.js';
-import { listInsightsByPracticeArea } from './insight.service.js';
+import { listInsightsByIds, listInsightsByPracticeArea } from './insight.service.js';
+import { CONTENT_LIMITS } from '../config/constants.js';
 import {
   personCardPopulate,
   publishedFilter,
@@ -81,15 +82,24 @@ export async function getPracticeAreaBySlug(
     .populate('heroImages')
     .populate({ ...publishedPopulate('industries', options), select: 'name slug' })
     .populate(personCardPopulate('lead', options))
+    .populate(personCardPopulate('keyContacts', options))
     .lean<IPracticeAreaDetailDoc | null>();
 
   if (!area) throw new NotFoundError('Practice area');
 
   // Loaded here rather than by the controller, so the handler stays one call.
-  const [siblings, publications] = await Promise.all([
+  const [siblings, pinned, latest] = await Promise.all([
     listPracticeAreaLinks(options),
+    listInsightsByIds(area.pinnedPublications ?? [], options),
     listInsightsByPracticeArea(area._id, options),
   ]);
+
+  // Pinned posts first, then the latest to fill the rest (ADR-086).
+  const pinnedIds = new Set(pinned.map((insight) => String(insight._id)));
+  const publications = [
+    ...pinned,
+    ...latest.filter((insight) => !pinnedIds.has(String(insight._id))),
+  ].slice(0, CONTENT_LIMITS.recentPublications);
 
   return { area, siblings, publications };
 }

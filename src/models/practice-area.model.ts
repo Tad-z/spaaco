@@ -14,6 +14,7 @@ const coreServiceSchema = new Schema<ICoreService>(
   {
     title: { type: String, required: true, trim: true, maxlength: 160 },
     description: { type: String, required: true, trim: true, maxlength: 600 },
+    icon: { type: String, default: null, trim: true, maxlength: 60 },
   },
   subSchema
 );
@@ -48,6 +49,9 @@ const practiceAreaSchema = new Schema<IPracticeArea>(
     approach: { type: approachSchema, default: null },
     industries: [{ type: Schema.Types.ObjectId, ref: 'Industry' }],
     lead: { type: Schema.Types.ObjectId, ref: 'Person', default: null },
+    // ADR-086: synced with people's practice areas; the first is the main contact.
+    keyContacts: [{ type: Schema.Types.ObjectId, ref: 'Person' }],
+    pinnedPublications: [{ type: Schema.Types.ObjectId, ref: 'Insight' }],
     featuredOnHome: { type: Boolean, default: true },
     homeOrder: { type: Number, default: null },
     showInFooter: { type: Boolean, default: true },

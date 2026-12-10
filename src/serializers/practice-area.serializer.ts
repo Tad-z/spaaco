@@ -107,7 +107,8 @@ export function toDetail(
   area: PracticeAreaDetailSource,
   lead: PracticeAreaLead | null,
   siblings: PracticeAreaLink[],
-  recentPublications: InsightCard[]
+  recentPublications: InsightCard[],
+  keyContacts: PracticeAreaLead[] = []
 ): PracticeAreaDetail {
   return {
     ...toCard(area),
@@ -118,12 +119,14 @@ export function toDetail(
     coreServices: (area.coreServices ?? []).map((service) => ({
       title: service.title,
       description: service.description,
+      icon: service.icon ?? null,
     })),
     approach: area.approach
       ? { text: area.approach.text, points: [...area.approach.points] }
       : null,
     industries: (area.industries ?? []).map(toIndustry),
     lead,
+    keyContacts,
     siblings,
     recentPublications,
     seo: {

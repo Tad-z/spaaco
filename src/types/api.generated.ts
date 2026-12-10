@@ -1048,7 +1048,7 @@ export interface paths {
          * List practice areas
          * @description Every status, not just published.
          *
-         *     The Home tab bar uses `homeOrder`, which differs from the page order. `summary`, `homeSummary` and `heroIntro` are three different texts: the grid card, the Home card and the detail hero.
+         *     The Home tab bar uses `homeOrder`, which differs from the page order. `summary`, `homeSummary` and `heroIntro` are three different texts: the grid card, the Home card and the detail hero. A create needs only `title`: what it leaves out comes from the practice-area template (ADR-086), `shortLabel` from the title and the Home and hero texts from `summary`.
          */
         get: operations["listPracticeAreaAdmin"];
         put?: never;
@@ -1056,7 +1056,7 @@ export interface paths {
          * Create a practice area
          * @description A slug is generated when none is given.
          *
-         *     The Home tab bar uses `homeOrder`, which differs from the page order. `summary`, `homeSummary` and `heroIntro` are three different texts: the grid card, the Home card and the detail hero.
+         *     The Home tab bar uses `homeOrder`, which differs from the page order. `summary`, `homeSummary` and `heroIntro` are three different texts: the grid card, the Home card and the detail hero. A create needs only `title`: what it leaves out comes from the practice-area template (ADR-086), `shortLabel` from the title and the Home and hero texts from `summary`.
          */
         post: operations["createPracticeArea"];
         delete?: never;
@@ -1099,7 +1099,7 @@ export interface paths {
          * Get one practice area in its editable shape
          * @description References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
          *
-         *     The Home tab bar uses `homeOrder`, which differs from the page order. `summary`, `homeSummary` and `heroIntro` are three different texts: the grid card, the Home card and the detail hero.
+         *     The Home tab bar uses `homeOrder`, which differs from the page order. `summary`, `homeSummary` and `heroIntro` are three different texts: the grid card, the Home card and the detail hero. A create needs only `title`: what it leaves out comes from the practice-area template (ADR-086), `shortLabel` from the title and the Home and hero texts from `summary`.
          */
         get: operations["getPracticeAreaAdmin"];
         put?: never;
@@ -3137,6 +3137,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/content/practice-areas/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy a practice area into a new draft
+         * @description A new draft area with the given name (ADR-086). With `copyContent` (the default) it
+         *     copies the source's texts, images, services, approach and industries; without it, it
+         *     starts from the template. Key contacts, pinned publications and search settings are
+         *     never copied. The source does not change.
+         */
+        post: operations["duplicatePracticeArea"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/practice-areas/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a live practice area
+         * @description Takes the area off the site and sends its old address to `redirectTo` (ADR-086). Like
+         *     unpublishing, it hides the area from the menu, landing grid, Home tabs, people's
+         *     profiles and tagged posts' chips, and nothing is deleted. An archived area is a draft
+         *     with a `publishedAt`; publishing it restores it and drops the redirect. 409 when the
+         *     area is not live.
+         */
+        post: operations["archivePracticeArea"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/settings": {
         parameters: {
             query?: never;
@@ -4888,6 +4935,11 @@ export interface components {
         CoreService: {
             title: string;
             description: string;
+            /**
+             * @description An icon key the frontend maps to its own set, such as `scales`, `document` or
+             *     `globe` (ADR-086). Always present (null when unset) on reads.
+             */
+            icon?: string | null;
         };
         PracticeAreaApproach: {
             text: string;
@@ -4922,11 +4974,22 @@ export interface components {
             coreServices: components["schemas"]["CoreService"][];
             approach: components["schemas"]["PracticeAreaApproach"] | null;
             industries: components["schemas"]["IndustryRef"][];
-            /** @description The "Practice Lead" card. Null when no published attorney is assigned. */
+            /**
+             * @description The "Practice Lead" card: the first key contact (ADR-086), or until any are set the
+             *     assigned lead. Null when no published attorney is assigned.
+             */
             lead: components["schemas"]["PracticeAreaLead"] | null;
+            /**
+             * @description The key contacts, in order, the first being the main contact (ADR-086). Draft
+             *     profiles are left out.
+             */
+            keyContacts: components["schemas"]["PracticeAreaLead"][];
             /** @description Every published practice area, in order, for the sidebar. */
             siblings: components["schemas"]["PracticeAreaLink"][];
-            /** @description The latest insights tagged with this area, never pro bono stories. */
+            /**
+             * @description The posts the editor pinned, in order, then the latest insights tagged with this
+             *     area to fill the rest (ADR-086); never pro bono stories.
+             */
             recentPublications: components["schemas"]["InsightCard"][];
             seo: components["schemas"]["SeoBasic"];
         };
@@ -6262,8 +6325,20 @@ export interface components {
             coreServices: components["schemas"]["CoreService"][];
             approach: components["schemas"]["PracticeAreaApproach"] | null;
             industries: components["schemas"]["ObjectId"][];
-            /** @description The attorney on the "Practice Lead" card. */
+            /**
+             * @description The attorney on the "Practice Lead" card until key contacts are set; the first key
+             *     contact replaces it publicly (ADR-086).
+             */
             lead: components["schemas"]["ObjectId"] | null;
+            /**
+             * @description People ids, in order, the first being the main contact (ADR-086). Kept in step with
+             *     profiles: once the area's change is live, a person added here gains the area on
+             *     their profile and one removed loses it; a profile that drops the area drops out of
+             *     its key contacts.
+             */
+            keyContacts: components["schemas"]["ObjectId"][];
+            /** @description Insight ids shown first in Recent Publications, in order (ADR-086). */
+            pinnedPublications: components["schemas"]["ObjectId"][];
             featuredOnHome: boolean;
             homeOrder: number | null;
             showInFooter: boolean;
@@ -6274,7 +6349,7 @@ export interface components {
         LeaverSummary: {
             /** @description Posts that credit them as author or co-author. */
             insights: number;
-            /** @description Practice areas where they are the key contact. */
+            /** @description Practice areas where they are the lead or a key contact (ADR-086). */
             keyContactFor: {
                 id: components["schemas"]["ObjectId"];
                 slug: components["schemas"]["Slug"];
@@ -6300,7 +6375,7 @@ export interface components {
             /** @description A published profile. Required with `reassign`, and only then. */
             reassignTo?: components["schemas"]["ObjectId"];
             /**
-             * @description Clear them as key contact (`lead`) on their practice areas.
+             * @description Clear them as `lead` and from `keyContacts` on their practice areas (ADR-086).
              * @default true
              */
             removeKeyContact: boolean;
@@ -6351,6 +6426,25 @@ export interface components {
              * @default false
              */
             keepGuest: boolean;
+        };
+        /** @description The new area's name and address, and whether to copy the content (ADR-086). */
+        PracticeAreaDuplicate: {
+            title: string;
+            /** @description Made from the title when left out. */
+            slug?: components["schemas"]["Slug"];
+            /**
+             * @description Copy texts and images too; false starts them from the template.
+             * @default true
+             */
+            copyContent: boolean;
+        };
+        /** @description Where visitors to the archived area's address go (ADR-086). */
+        PracticeAreaArchive: {
+            /**
+             * @description A path on the site. Defaults to the Practice Areas landing page.
+             * @default /practice-areas
+             */
+            redirectTo: string;
         };
         PersonAdmin: {
             draftState: components["schemas"]["DraftState"];
@@ -6621,21 +6715,33 @@ export interface components {
         PracticeAreaCreate: {
             slug?: components["schemas"]["Slug"];
             title: string;
-            shortLabel: string;
+            shortLabel?: string;
             /** @description The Practice Areas grid card. */
-            summary: string;
+            summary?: string;
             /** @description The Home carousel card. */
-            homeSummary: string;
+            homeSummary?: string;
             /** @description The detail page's hero paragraph. */
-            heroIntro: string;
+            heroIntro?: string;
             image?: components["schemas"]["ObjectId"] | null;
             heroImages?: components["schemas"]["ObjectId"][];
             overview?: string | null;
-            coreServices: components["schemas"]["CoreService"][];
+            coreServices?: components["schemas"]["CoreService"][];
             approach?: components["schemas"]["PracticeAreaApproach"] | null;
             industries?: components["schemas"]["ObjectId"][];
-            /** @description The attorney on the "Practice Lead" card. */
+            /**
+             * @description The attorney on the "Practice Lead" card until key contacts are set; the first key
+             *     contact replaces it publicly (ADR-086).
+             */
             lead?: components["schemas"]["ObjectId"] | null;
+            /**
+             * @description People ids, in order, the first being the main contact (ADR-086). Kept in step with
+             *     profiles: once the area's change is live, a person added here gains the area on
+             *     their profile and one removed loses it; a profile that drops the area drops out of
+             *     its key contacts.
+             */
+            keyContacts?: components["schemas"]["ObjectId"][];
+            /** @description Insight ids shown first in Recent Publications, in order (ADR-086). */
+            pinnedPublications?: components["schemas"]["ObjectId"][];
             featuredOnHome?: boolean;
             homeOrder?: number | null;
             showInFooter?: boolean;
@@ -6658,8 +6764,20 @@ export interface components {
             coreServices?: components["schemas"]["CoreService"][];
             approach?: components["schemas"]["PracticeAreaApproach"] | null;
             industries?: components["schemas"]["ObjectId"][];
-            /** @description The attorney on the "Practice Lead" card. */
+            /**
+             * @description The attorney on the "Practice Lead" card until key contacts are set; the first key
+             *     contact replaces it publicly (ADR-086).
+             */
             lead?: components["schemas"]["ObjectId"] | null;
+            /**
+             * @description People ids, in order, the first being the main contact (ADR-086). Kept in step with
+             *     profiles: once the area's change is live, a person added here gains the area on
+             *     their profile and one removed loses it; a profile that drops the area drops out of
+             *     its key contacts.
+             */
+            keyContacts?: components["schemas"]["ObjectId"][];
+            /** @description Insight ids shown first in Recent Publications, in order (ADR-086). */
+            pinnedPublications?: components["schemas"]["ObjectId"][];
             featuredOnHome?: boolean;
             homeOrder?: number | null;
             showInFooter?: boolean;
@@ -13885,6 +14003,76 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    duplicatePracticeArea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeAreaDuplicate"];
+            };
+        };
+        responses: {
+            /** @description The new draft. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PracticeAreaAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    archivePracticeArea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PracticeAreaArchive"];
+            };
+        };
+        responses: {
+            /** @description The archived practice area. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PracticeAreaAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
         };
     };

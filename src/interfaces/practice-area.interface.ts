@@ -5,6 +5,8 @@ import type { IContentFields, ISeoBasic } from './common.interface.js';
 export interface ICoreService {
   title: string;
   description: string;
+  /** An icon key the frontend maps to its own set (ADR-086). */
+  icon?: string | null;
 }
 
 /** "Our Approach": a paragraph and a short list of points. */
@@ -34,6 +36,13 @@ export interface IPracticeArea extends IContentFields {
   industries: Types.ObjectId[];
   /** The attorney on the "Practice Lead" card. */
   lead?: Types.ObjectId | null;
+  /**
+   * Key contacts, in order, the first being the main contact. Kept in step
+   * with people's practice areas (ADR-086).
+   */
+  keyContacts?: Types.ObjectId[];
+  /** Insights shown first in Recent Publications, in order (ADR-086). */
+  pinnedPublications?: Types.ObjectId[];
   featuredOnHome: boolean;
   /**
    * Position in the Home tab bar, which differs from the Practice Areas page

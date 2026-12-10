@@ -60,7 +60,7 @@ export const CONTENT_COLLECTIONS: Record<AdminCollection, ContentCollectionConfi
     cacheEntity: 'practiceArea',
     searchFields: ['title', 'shortLabel', 'summary'],
     mediaPaths: ['image', 'heroImages'],
-    personPaths: ['lead'],
+    personPaths: ['lead', 'keyContacts'],
     referencedBy: [
       { model: 'Insight', path: 'practiceAreas', label: 'title' },
       { model: 'Job', path: 'practiceArea', label: 'title' },
@@ -80,6 +80,7 @@ export const CONTENT_COLLECTIONS: Record<AdminCollection, ContentCollectionConfi
       { model: 'Insight', path: 'author', label: 'title' },
       { model: 'Insight', path: 'coAuthors.person', label: 'title' },
       { model: 'PracticeArea', path: 'lead', label: 'title' },
+      { model: 'PracticeArea', path: 'keyContacts', label: 'title' },
       { model: 'Page', path: 'story.quotePerson', label: 'key' },
     ],
     label: 'Attorney',
@@ -91,7 +92,10 @@ export const CONTENT_COLLECTIONS: Record<AdminCollection, ContentCollectionConfi
     searchFields: ['title', 'excerpt'],
     mediaPaths: ['coverImage', 'document', 'authorPhoto', 'coAuthors.photo'],
     personPaths: ['author', 'coAuthors.person'],
-    referencedBy: [{ model: 'Person', path: 'publications.insight', label: 'lastName' }],
+    referencedBy: [
+      { model: 'Person', path: 'publications.insight', label: 'lastName' },
+      { model: 'PracticeArea', path: 'pinnedPublications', label: 'title' },
+    ],
     label: 'Insight',
   },
   offices: {

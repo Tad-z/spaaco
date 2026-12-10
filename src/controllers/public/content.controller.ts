@@ -36,12 +36,17 @@ export async function getPracticeAreaHandler(req: Request, res: Response): Promi
     preview: req.preview,
   });
 
+  // The first key contact is the lead card; until any are set, the assigned lead (ADR-086).
+  const keyContacts = (area.keyContacts ?? []).map(toLead);
+  const lead = keyContacts[0] ?? (area.lead ? toLead(area.lead) : null);
+
   res.json({
     data: practiceAreaDetail(
       area,
-      area.lead ? toLead(area.lead) : null,
+      lead,
       siblings.map(practiceAreaLink),
-      publications.map(insightCard)
+      publications.map(insightCard),
+      keyContacts
     ),
   });
 }

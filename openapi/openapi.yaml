@@ -2247,7 +2247,7 @@ paths:
       description: |-
         Every status, not just published.
 
-        The Home tab bar uses `homeOrder`, which differs from the page order. `summary`, `homeSummary` and `heroIntro` are three different texts: the grid card, the Home card and the detail hero.
+        The Home tab bar uses `homeOrder`, which differs from the page order. `summary`, `homeSummary` and `heroIntro` are three different texts: the grid card, the Home card and the detail hero. A create needs only `title`: what it leaves out comes from the practice-area template (ADR-086), `shortLabel` from the title and the Home and hero texts from `summary`.
       security: &a1
         - bearerAuth: []
       parameters:
@@ -2293,7 +2293,7 @@ paths:
       description: |-
         A slug is generated when none is given.
 
-        The Home tab bar uses `homeOrder`, which differs from the page order. `summary`, `homeSummary` and `heroIntro` are three different texts: the grid card, the Home card and the detail hero.
+        The Home tab bar uses `homeOrder`, which differs from the page order. `summary`, `homeSummary` and `heroIntro` are three different texts: the grid card, the Home card and the detail hero. A create needs only `title`: what it leaves out comes from the practice-area template (ADR-086), `shortLabel` from the title and the Home and hero texts from `summary`.
       security: *a1
       requestBody:
         required: true
@@ -2365,7 +2365,7 @@ paths:
       description: |-
         References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
 
-        The Home tab bar uses `homeOrder`, which differs from the page order. `summary`, `homeSummary` and `heroIntro` are three different texts: the grid card, the Home card and the detail hero.
+        The Home tab bar uses `homeOrder`, which differs from the page order. `summary`, `homeSummary` and `heroIntro` are three different texts: the grid card, the Home card and the detail hero. A create needs only `title`: what it leaves out comes from the practice-area template (ADR-086), `shortLabel` from the title and the Home and hero texts from `summary`.
       security: *a1
       responses:
         '200':
@@ -6578,6 +6578,105 @@ paths:
           $ref: '#/components/responses/InternalError'
   # --- END GENERATED admin content paths ---
 
+  /api/v1/admin/content/practice-areas/{id}/duplicate:
+    post:
+      tags: [Admin content]
+      operationId: duplicatePracticeArea
+      summary: Copy a practice area into a new draft
+      description: |
+        A new draft area with the given name (ADR-086). With `copyContent` (the default) it
+        copies the source's texts, images, services, approach and industries; without it, it
+        starts from the template. Key contacts, pinned publications and search settings are
+        never copied. The source does not change.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PracticeAreaDuplicate'
+      responses:
+        '201':
+          description: The new draft.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PracticeAreaAdmin'
+              examples:
+                practice-areas:
+                  value:
+                    $ref: '../fixtures/responses/admin.practice-areas.detail.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/content/practice-areas/{id}/archive:
+    post:
+      tags: [Admin content]
+      operationId: archivePracticeArea
+      summary: Archive a live practice area
+      description: |
+        Takes the area off the site and sends its old address to `redirectTo` (ADR-086). Like
+        unpublishing, it hides the area from the menu, landing grid, Home tabs, people's
+        profiles and tagged posts' chips, and nothing is deleted. An archived area is a draft
+        with a `publishedAt`; publishing it restores it and drops the redirect. 409 when the
+        area is not live.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PracticeAreaArchive'
+      responses:
+        '200':
+          description: The archived practice area.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PracticeAreaAdmin'
+              examples:
+                practice-areas:
+                  value:
+                    $ref: '../fixtures/responses/admin.practice-areas.detail.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/v1/admin/settings:
     get:
       tags: [Admin singletons]
@@ -10317,6 +10416,12 @@ components:
           type: string
         description:
           type: string
+        icon:
+          type: [string, 'null']
+          maxLength: 60
+          description: |
+            An icon key the frontend maps to its own set, such as `scales`, `document` or
+            `globe` (ADR-086). Always present (null when unset) on reads.
 
     PracticeAreaApproach:
       type: object
@@ -10366,6 +10471,7 @@ components:
         - approach
         - industries
         - lead
+        - keyContacts
         - siblings
         - recentPublications
         - seo
@@ -10416,7 +10522,16 @@ components:
           oneOf:
             - $ref: '#/components/schemas/PracticeAreaLead'
             - type: 'null'
-          description: The "Practice Lead" card. Null when no published attorney is assigned.
+          description: |
+            The "Practice Lead" card: the first key contact (ADR-086), or until any are set the
+            assigned lead. Null when no published attorney is assigned.
+        keyContacts:
+          type: array
+          description: |
+            The key contacts, in order, the first being the main contact (ADR-086). Draft
+            profiles are left out.
+          items:
+            $ref: '#/components/schemas/PracticeAreaLead'
         siblings:
           type: array
           description: Every published practice area, in order, for the sidebar.
@@ -10425,7 +10540,9 @@ components:
         recentPublications:
           type: array
           maxItems: 6
-          description: The latest insights tagged with this area, never pro bono stories.
+          description: |
+            The posts the editor pinned, in order, then the latest insights tagged with this
+            area to fill the rest (ADR-086); never pro bono stories.
           items:
             $ref: '#/components/schemas/InsightCard'
         seo:
@@ -13092,6 +13209,8 @@ components:
         - approach
         - industries
         - lead
+        - keyContacts
+        - pinnedPublications
         - featuredOnHome
         - homeOrder
         - showInFooter
@@ -13143,7 +13262,23 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'
             - type: 'null'
-          description: The attorney on the "Practice Lead" card.
+          description: |
+            The attorney on the "Practice Lead" card until key contacts are set; the first key
+            contact replaces it publicly (ADR-086).
+        keyContacts:
+          type: array
+          maxItems: 6
+          description: |
+            People ids, in order, the first being the main contact (ADR-086). Kept in step with
+            profiles: once the area's change is live, a person added here gains the area on
+            their profile and one removed loses it; a profile that drops the area drops out of
+            its key contacts.
+          items: { $ref: '#/components/schemas/ObjectId' }
+        pinnedPublications:
+          type: array
+          maxItems: 6
+          description: Insight ids shown first in Recent Publications, in order (ADR-086).
+          items: { $ref: '#/components/schemas/ObjectId' }
         featuredOnHome: { type: boolean }
         homeOrder: { type: [integer, 'null'] }
         showInFooter: { type: boolean }
@@ -13162,7 +13297,7 @@ components:
           description: Posts that credit them as author or co-author.
         keyContactFor:
           type: array
-          description: Practice areas where they are the key contact.
+          description: Practice areas where they are the lead or a key contact (ADR-086).
           items:
             type: object
             additionalProperties: false
@@ -13198,7 +13333,7 @@ components:
         removeKeyContact:
           type: boolean
           default: true
-          description: Clear them as key contact (`lead`) on their practice areas.
+          description: Clear them as `lead` and from `keyContacts` on their practice areas (ADR-086).
         removeFromHome:
           type: boolean
           default: true
@@ -13276,6 +13411,35 @@ components:
           type: boolean
           default: false
           description: Keep the guest author, linked, instead of removing it.
+
+    PracticeAreaDuplicate:
+      type: object
+      additionalProperties: false
+      required: [title]
+      description: The new area's name and address, and whether to copy the content (ADR-086).
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        slug:
+          $ref: '#/components/schemas/Slug'
+          description: Made from the title when left out.
+        copyContent:
+          type: boolean
+          default: true
+          description: Copy texts and images too; false starts them from the template.
+
+    PracticeAreaArchive:
+      type: object
+      additionalProperties: false
+      description: Where visitors to the archived area's address go (ADR-086).
+      properties:
+        redirectTo:
+          type: string
+          maxLength: 300
+          default: /practice-areas
+          description: A path on the site. Defaults to the Practice Areas landing page.
 
     PersonAdmin:
       type: object
@@ -13794,11 +13958,6 @@ components:
       additionalProperties: false
       required:
         - title
-        - shortLabel
-        - summary
-        - homeSummary
-        - heroIntro
-        - coreServices
       description: Creates a practice area. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back.
       properties: &a1
         slug:
@@ -13846,7 +14005,25 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'
             - type: 'null'
-          description: The attorney on the "Practice Lead" card.
+          description: |
+            The attorney on the "Practice Lead" card until key contacts are set; the first key
+            contact replaces it publicly (ADR-086).
+        keyContacts:
+          type: array
+          maxItems: 6
+          description: |
+            People ids, in order, the first being the main contact (ADR-086). Kept in step with
+            profiles: once the area's change is live, a person added here gains the area on
+            their profile and one removed loses it; a profile that drops the area drops out of
+            its key contacts.
+          items:
+            $ref: '#/components/schemas/ObjectId'
+        pinnedPublications:
+          type: array
+          maxItems: 6
+          description: Insight ids shown first in Recent Publications, in order (ADR-086).
+          items:
+            $ref: '#/components/schemas/ObjectId'
         featuredOnHome:
           type: boolean
         homeOrder:

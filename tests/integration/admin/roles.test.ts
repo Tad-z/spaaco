@@ -129,6 +129,10 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/guest-authors/:id': ['edit_any_profile'],
   '/api/v1/admin/guest-authors/:id/link': ['edit_any_profile'],
 
+  // Practice areas: a copy is a new draft; archiving takes a page off the site (ADR-086).
+  '/api/v1/admin/content/practice-areas/:id/duplicate': ['edit_pages'],
+  '/api/v1/admin/content/practice-areas/:id/archive': ['publish_pages'],
+
   // Every signed-in account has its own bell and preferences (ADR-081).
   '/api/v1/admin/notifications': 'signed_in',
   '/api/v1/admin/notifications/read-all': 'signed_in',

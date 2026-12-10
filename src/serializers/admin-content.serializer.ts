@@ -164,10 +164,13 @@ const shapers: Record<AdminCollection, (doc: StoredDoc) => Record<string, unknow
     coreServices: plainList(doc.coreServices, (item) => ({
       title: item.title,
       description: item.description,
+      icon: item.icon ?? null,
     })),
     approach: approachOf(doc.approach),
     industries: idList(doc.industries),
     lead: idOrNull(doc.lead),
+    keyContacts: idList(doc.keyContacts),
+    pinnedPublications: idList(doc.pinnedPublications),
     featuredOnHome: doc.featuredOnHome ?? true,
     homeOrder: doc.homeOrder ?? null,
     showInFooter: doc.showInFooter ?? true,

@@ -297,10 +297,11 @@ describe('create', () => {
     const res = await request(app)
       .post(`${base}/practice-areas`)
       .set('Authorization', auth())
-      .send({ title: 'X' });
+      // Only the title is required; the template fills the rest (ADR-086).
+      .send({ shortLabel: 'X' });
 
     expect(res.status).toBe(400);
-    expect(res.body.error.details.map((d: { path: string }) => d.path)).toContain('shortLabel');
+    expect(res.body.error.details.map((d: { path: string }) => d.path)).toContain('title');
   });
 
   it('enforces a cross-field rule with the right path', async () => {

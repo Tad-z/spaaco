@@ -185,6 +185,8 @@ Home (per-slide text and buttons, carousel settings, event feature with show/hid
   - **Accept:** a hidden or out-of-date slide and a past event card are absent publicly; picked lists come back in the editor's order; a Home page with no picks reads as before.
 - [x] **A1.2 About (ADR-085).** Each About section's menu name and "show in menu" switch build the About Us menu in `/site`, in page order and without hidden sections; the Recognition section gains its paragraph.
   - **Accept:** renaming a section's menu entry renames it in the published menu; a hidden or switched-off section is not listed; an About page never edited this way keeps the old menu.
+- [x] **A1.3 Practice areas (ADR-086).** Create from the template with only a name; ordered key contacts kept in step with profiles; Core Services icons; pinned Recent Publications; duplicate into a draft; archive with a redirect, restored by publishing.
+  - **Accept:** adding a key contact adds the area to their profile and removing one takes it off; a profile that drops the area leaves its key contacts; pinned posts lead Recent Publications; an archived area 404s with its address redirected, and publishing it restores it.
 
 - [x] **A1.4 Our People (ADR-087).** Directory groups renamed and ordered, card options, profile recognition quotes and publications (publisher or link, year, PDF), the leaver flow, and guest authors linkable to a profile.
   - **Accept:** the public People page follows the firm's groups; marking a leaver hides them, handles their posts as chosen, clears their slots and redirects; linking a guest moves their posts.
