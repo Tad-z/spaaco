@@ -118,3 +118,9 @@ never silently lost.
 - 2026-12-09 feat(notifications): admin bell, per-user preferences and routing by office through `notify()` (ADR-081, A0.7).
 - 2026-12-09 feat(admin): admin search, link picker, and redirects with visit counts, a public resolve endpoint and automatic 301s on slug changes (ADR-082, ADR-083, A0.8).
 - 2026-12-10 docs: A0 phase docs (FRONTEND_GUIDE admin section rewritten for individual accounts and 2FA; RUNBOOK accounts, migration step, lost-authenticator and `ENCRYPTION_KEY` warnings; API.md catalogue).
+- 2026-12-10 feat(pages): Home editor with per-slide hero copy, carousel settings, a self-hiding event card and picked badges, tabs, people and publications (ADR-084, A1.1). Additive for the site.
+- 2026-12-10 feat(pages): About sections name the About Us menu; `/site` builds the dropdown from them (ADR-085, A1.2).
+- 2026-12-10 feat(practice-areas): create from a template, key contacts kept in step with profiles, duplicate and archive (ADR-086, A1.3).
+- 2026-12-10 feat(people): directory groups, recognition quotes, richer publications, the leaver flow (including Home picks) and guest authors (ADR-087, A1.4).
+- 2026-12-10 feat(careers): roles close themselves at 23:59 WAT; apply by email or form; five-minute closing revalidation job (ADR-088, A1.5).
+- 2026-12-10 feat(legal)!: numbered legal sections, new pages from a template, and approval before publish (ADR-089, ADR-090, A2). Breaking for the dashboard: `LegalPageAdmin` gains read-only `approval`; a `status` change needs `publish_pages`. No migration; optional `convert-legal-sections` script.

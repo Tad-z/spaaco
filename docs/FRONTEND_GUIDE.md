@@ -402,6 +402,25 @@ This is the "Save draft" and "Publish" pair in every editor of the designs (ADR-
 - **Link picker**: `GET /admin/link-targets?q=` lists everywhere a link can point, and flags live pages with no content yet.
 - **Redirects** (ADR-083): CRUD at `/admin/redirects`, each with its visits over the last 30 days. Changing a live item's slug adds a 301 automatically. **The public site** must call `GET /api/v1/redirects/resolve?path=/old/path` when a route would 404, and redirect if it gets an answer.
 
+### Pages, people, careers and legal (A1–A2)
+
+**For the public site** (every change is an added field; nothing you use today moves):
+
+- **Home:** render `hero.slides` (already filtered to the ones showing now) with `hero.carousel` settings; fall back to the old `hero.title/subtitle/images` only if `slides` is empty. Show `eventFeature` when it is not null. The recognition badges, practice-area tabs, people and publications arrive already picked and ordered.
+- **About Us menu:** `/site` builds it from the About page's sections. Each entry links to a fixed anchor: `#story`, `#track-record`, `#mission`, `#principles`, `#recognition`. Give those sections those ids.
+- **Practice area detail:** `keyContacts` (in order; the first is also `lead`), and Core Services may have an `icon` key.
+- **Profiles:** `recognition` quotes, and `publications` with `publisher`, `url`, `year` and an optional PDF.
+- **Jobs:** `requirements`, and `apply: { by, email, subject, url }`. With `by: "email"` build a `mailto:` from `email` and `subject`; with `by: "form"` link to `url`. Roles that close themselves vanish from the API after 23:59 WAT on their closing date. The careers empty state gains `email`.
+- **Legal pages:** any key now, not just `terms` and `privacy` (a Cookie Policy is coming). Render `sections` (already numbered, cross-references resolved) or keep using `body`, which is generated from them. When `noindex` is true, add `<meta name="robots" content="noindex">`. `updatedAt` is the date the live version was published.
+
+**For the dashboard:**
+
+- **Home and About editors:** every field is on `/admin/pages/home` and `/admin/pages/about` (slides, carousel, event card, picked id lists, `menuName`/`showInMenu`). Drafts, publish, versions and layout work as for any page.
+- **Practice areas:** the create wizard can send just `{ title }`, plus `keyContacts`; **Duplicate** and **Archive** are `POST …/duplicate` and `POST …/archive`.
+- **Our People:** directory groups and card options are on `/admin/pages/people`. **Mark as left** is `GET` then `POST /admin/people/{id}/leave`. Guest authors live at `/admin/guest-authors`.
+- **Careers:** jobs gain the apply fields and `autoClose`; the admin list item has a computed `closed` for the Open and Closed tabs. `workMode` is optional.
+- **Legal pages:** `GET /admin/legal` for the list, `POST /admin/legal` for a new page from a template, `sections` in the editor. **Send for approval** is `POST /admin/legal/{key}/approval` (with the approver picked from `…/approvers`); the approver sends it back with `…/approval/send-back` or simply publishes. `approval` and `publishedAt` are read-only: leave them out of a PUT. Only someone with `publish_pages` can change a legal page's `status`. Notification preferences gain `legal_approval`.
+
 ### The rest of the dashboard
 
 | What                                                                         | Where                                        |
@@ -416,7 +435,7 @@ This is the "Save draft" and "Publish" pair in every editor of the designs (ADR-
 | Who changed what                                                             | `/api/v1/admin/audit-logs`                   |
 | Accounts and roles                                                           | `/api/v1/admin/users`, `/api/v1/admin/roles` |
 
-Settings, pages and legal pages use `If-Match` too. A legal page is published or withdrawn by the `status` in its PUT body, since it has no publish button of its own.
+Settings, pages and legal pages use `If-Match` too. Once a legal page is live, edits are drafts until someone with `publish_pages` publishes them; changing its `status` in a PUT also needs `publish_pages`.
 
 ### Category cover cards
 

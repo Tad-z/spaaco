@@ -178,6 +178,10 @@ Two things about the free plan are worth knowing before they surprise you:
 
 **Scheduled publishing needs the process running (ADR-075).** A job inside the API publishes scheduled drafts every minute, and once at boot. On an instance that sleeps when idle, a schedule fires only when the instance next wakes, so a post scheduled for 08:00 can go live late. Use an always-on instance once the firm schedules anything.
 
+The other jobs inside the API, all started at boot: Trash purge (daily, ADR-077), the retention sweep (daily), and job-closing revalidation (every five minutes, ADR-088). The last one refreshes the site when a role closes itself at 23:59 WAT; the API already hides it from that moment, so a sleeping instance only delays the cache refresh, not the closing.
+
+**Legal pages after the A2 deploy:** no migration. Live Terms and Privacy keep their HTML `body` until the firm moves them to sections with `npx tsx scripts/convert-legal-sections.ts` (dry run by default; `--apply` saves drafts over the API for an approver to publish; needs `ADMIN_PASSWORD`, `ADMIN_TOTP_SECRET` and `API_URL`). Legal pages read as hidden from search engines by default, as the design asks; if the firm wants Terms or Privacy indexed, an editor sets `noindex: false` and publishes.
+
 ### 3.2 The container image
 
 Also supported, and what CI builds. Two stages: the toolchain stays in the

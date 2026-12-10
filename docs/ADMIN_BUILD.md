@@ -7,8 +7,8 @@ The one place to start for phases A0–A7 (ROADMAP "Admin dashboard", ADR-074). 
 | Phase                                                                                                                        | State                                                                                      |
 | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | A0 Foundations (drafts, versions, trash, layout, permissions, account security, notifications, search/link picker/redirects) | **Done**, on main at `ce15f20`. Full check green on main (2026-12-10). Phase docs written. |
-| A1 Pages and shared blocks                                                                                                   | Not started                                                                                |
-| A2 Legal pages                                                                                                               | Not started                                                                                |
+| A1 Pages and shared blocks                                                                                                   | A1.1–A1.5 **done** (ADR-084–088); A1.6–A1.7 in round 2                                     |
+| A2 Legal pages                                                                                                               | **Done** (ADR-089–090)                                                                     |
 | A3 Insights editorial                                                                                                        | Not started                                                                                |
 | A4 Media library                                                                                                             | Not started                                                                                |
 | A5 Responsible Business                                                                                                      | Not started                                                                                |
@@ -17,7 +17,11 @@ The one place to start for phases A0–A7 (ROADMAP "Admin dashboard", ADR-074). 
 
 **Deferred (ADR-074):** Microsoft 365 / Teams, SPAACO AI chat, newsletter sending, analytics/view counts, practice-management conflict search, SMS/WhatsApp, SSO, event RSVPs, content calendar, accessibility check, AI summaries.
 
-**Open question for the user:** the design's permission table gives Comms editor the `careers` permission, so it can now read applications and CVs (the old editor could not). Keep, or restrict applications to HR?
+**Open questions for the user:**
+
+- The design's permission table gives Comms editor the `careers` permission, so it can now read applications and CVs (the old editor could not). Keep, or restrict applications to HR?
+- Practice-area key contacts (ADR-086): removing an area from a profile removes them as a key contact, but adding an area does not make them one. Want the reverse too?
+- Careers "Apply by: Link to a form" (ADR-088) is an external form link (`applyUrl`). Or should it mean the site's own application form?
 
 ## The design
 
@@ -133,19 +137,15 @@ Folders and tags; bulk upload with per-file results (unsupported files such as H
 - Calendar views: bookings in a date range by lawyer. CSV export.
 - Teams links and calendar sync are deferred. Notifications go through `notify()` routing by office.
 
-## Round 1 in progress (paused 2026-12-10 by the usage limit)
+## Round 2 in progress
 
-Work is saved **uncommitted** in these worktrees, each branched from main `378bf99`. None has committed yet.
+Round 1 (A1.1–A1.5, A2) is merged, checked (3074 tests) and documented. Round 2 lanes, each in `C:/Users/user/Documents/spaaco-wt/<lane>`:
 
-- `C:/Users/user/Documents/spaaco-wt/r1-lane-1` (branch `r1-lane-1`): A1.1 Home, A1.2 About, A1.3 Practice areas. ADRs 084–086. It stopped while writing a Home serializer module.
-- `C:/Users/user/Documents/spaaco-wt/r1-lane-2` (branch `r1-lane-2`): A1.4 Our People, A1.5 Careers. ADRs 087–088. It stopped while writing the A1.4 test file.
-- `C:/Users/user/Documents/spaaco-wt/r1-lane-3` (branch `r1-lane-3`): A2 Legal pages. ADRs 089–090. It stopped while writing the body-to-sections conversion script.
+- `r2-lane-1`: A1.6–A1.7, ADRs from 101.
+- `r2-lane-2`: A3 Insights editorial, ADRs from 091.
+- `r2-lane-3`: A4 Media library, ADRs from 096.
 
-**To resume in a new session:**
-
-1. Launch one general-purpose agent per worktree, without worktree isolation.
-2. Tell each: "continue the task in this worktree from its uncommitted work (`git status`, `git diff`); follow docs/ADMIN_BUILD.md; commit per task; rebase onto main; run the full pre-commit checks; report back".
-3. Then fast-forward main to each lane in turn and run the full check once.
+If a lane stops on a limit, resume its agent with SendMessage; in a new session, launch a fresh agent on the worktree with "continue from the uncommitted work".
 
 ## Lane plan from here
 
