@@ -1,9 +1,9 @@
 import { Schema, model } from 'mongoose';
 import type { Model } from 'mongoose';
 import type { IInsight } from '../interfaces/insight.interface.js';
-import { INSIGHT_CATEGORIES, INSIGHT_FORMATS } from '../constants/enums.js';
+import { INSIGHT_CATEGORIES, INSIGHT_FORMATS, INSIGHT_TYPES } from '../constants/enums.js';
 import { contentPlugin } from './plugins/content.plugin.js';
-import { legacyImportSchema } from './schemas/common.schemas.js';
+import { legacyImportSchema, seoSchema } from './schemas/common.schemas.js';
 
 /** An attorney on the site, or anyone else by name with an optional photo (ADR-064). */
 const coAuthorSchema = new Schema(
@@ -15,12 +15,57 @@ const coAuthorSchema = new Schema(
   { _id: false, versionKey: false }
 );
 
+const subSchema = { _id: false, versionKey: false } as const;
+
+// The post types' own fields (ADR-091).
+const eventSchema = new Schema(
+  {
+    startsAt: { type: Date, default: null },
+    endsAt: { type: Date, default: null },
+    venue: { type: String, default: null, trim: true, maxlength: 300 },
+    registrationUrl: { type: String, default: null, trim: true, maxlength: 2048 },
+    closeRegistration: { type: Boolean, default: true },
+  },
+  subSchema
+);
+
+const newsletterSchema = new Schema(
+  {
+    issue: { type: String, default: null, trim: true, maxlength: 60 },
+    contents: { type: [{ type: String, trim: true, maxlength: 300 }], default: [] },
+  },
+  subSchema
+);
+
+const publicationSchema = new Schema(
+  {
+    publisher: { type: String, default: null, trim: true, maxlength: 120 },
+    shareDocument: { type: Boolean, default: false },
+  },
+  subSchema
+);
+
 const insightSchema = new Schema<IInsight>(
   {
     title: { type: String, required: true, trim: true, maxlength: 300 },
     excerpt: { type: String, default: null, trim: true, maxlength: 1000 },
     body: { type: String, default: null },
     format: { type: String, required: true, enum: INSIGHT_FORMATS.values, default: 'article' },
+    // Follows `format` when a write sets only that, such as the seed or an import (ADR-091).
+    type: {
+      type: String,
+      required: true,
+      enum: INSIGHT_TYPES.values,
+      default: function (this: IInsight): IInsight['type'] {
+        return this.format === 'video' ? 'video' : 'article';
+      },
+    },
+    event: { type: eventSchema, default: null },
+    linkedPerson: { type: Schema.Types.ObjectId, ref: 'Person', default: null },
+    linkedPost: { type: Schema.Types.ObjectId, ref: 'Insight', default: null },
+    newsletter: { type: newsletterSchema, default: null },
+    publication: { type: publicationSchema, default: null },
+    seo: { type: seoSchema, default: () => ({}) },
     videoUrl: {
       type: String,
       default: null,
@@ -47,7 +92,13 @@ const insightSchema = new Schema<IInsight>(
       default: null,
       validate: {
         validator: function (this: IInsight, value: unknown): boolean {
-          return value === null || value === undefined || !this.externalUrl;
+          // An external publication has both: the link and the PDF (ADR-091).
+          return (
+            value === null ||
+            value === undefined ||
+            !this.externalUrl ||
+            this.type === 'external_publication'
+          );
         },
         message: 'set either externalUrl or document, not both',
       },

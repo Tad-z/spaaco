@@ -131,6 +131,13 @@ const plainList = (
         .map(shape)
     : [];
 
+/** An embedded object shaped, or null when it is not there. */
+const objectOrNull = (
+  value: unknown,
+  shape: (item: Record<string, unknown>) => Record<string, unknown>
+): Record<string, unknown> | null =>
+  typeof value === 'object' && value !== null ? shape(value as Record<string, unknown>) : null;
+
 const approachOf = (value: unknown): { text: unknown; points: unknown[] } | null => {
   if (typeof value !== 'object' || value === null) return null;
   const approach = value as { text?: unknown; points?: unknown };
@@ -223,6 +230,32 @@ const shapers: Record<AdminCollection, (doc: StoredDoc) => Record<string, unknow
     body: doc.body ?? null,
     format: doc.format,
     videoUrl: doc.videoUrl ?? null,
+    // Saved before post types: its format says which (ADR-091).
+    type: doc.type ?? (doc.format === 'video' ? 'video' : 'article'),
+    event: objectOrNull(doc.event, (event) => ({
+      startsAt: ISO(event.startsAt),
+      endsAt: ISO(event.endsAt),
+      venue: event.venue ?? null,
+      registrationUrl: event.registrationUrl ?? null,
+      closeRegistration: event.closeRegistration !== false,
+    })),
+    linkedPerson: idOrNull(doc.linkedPerson),
+    linkedPost: idOrNull(doc.linkedPost),
+    newsletter: objectOrNull(doc.newsletter, (newsletter) => ({
+      issue: newsletter.issue ?? null,
+      contents: Array.isArray(newsletter.contents) ? newsletter.contents : [],
+    })),
+    publication: objectOrNull(doc.publication, (publication) => ({
+      publisher: publication.publisher ?? null,
+      shareDocument: publication.shareDocument === true,
+    })),
+    seo: {
+      ...(objectOrNull(doc.seo, (seo) => ({
+        title: seo.title ?? null,
+        description: seo.description ?? null,
+        ogImage: idOrNull(seo.ogImage),
+      })) ?? { title: null, description: null, ogImage: null }),
+    },
     categories: doc.categories ?? [],
     practiceAreas: idList(doc.practiceAreas),
     author: idOrNull(doc.author),

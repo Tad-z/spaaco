@@ -1516,7 +1516,7 @@ export interface paths {
          * List insights
          * @description Every status, not just published.
          *
-         *     A null `author` means the firm wrote it. `videoUrl` is required when `format` is `video`. At most one of `externalUrl` and `document` may be set, and at most one of `author` and `authorName`. `authorPhoto` is set only with `authorName`.
+         *     A null `author` means the firm wrote it. `type` decides the post's fields and sets `format` (ADR-091); without `type`, `format` alone gives an article or a video. `videoUrl` is required on a video. At most one of `externalUrl` and `document` may be set, except on an external publication, and at most one of `author` and `authorName`. `authorPhoto` is set only with `authorName`.
          */
         get: operations["listInsightAdmin"];
         put?: never;
@@ -1524,7 +1524,7 @@ export interface paths {
          * Create a insight
          * @description A slug is generated when none is given.
          *
-         *     A null `author` means the firm wrote it. `videoUrl` is required when `format` is `video`. At most one of `externalUrl` and `document` may be set, and at most one of `author` and `authorName`. `authorPhoto` is set only with `authorName`.
+         *     A null `author` means the firm wrote it. `type` decides the post's fields and sets `format` (ADR-091); without `type`, `format` alone gives an article or a video. `videoUrl` is required on a video. At most one of `externalUrl` and `document` may be set, except on an external publication, and at most one of `author` and `authorName`. `authorPhoto` is set only with `authorName`.
          */
         post: operations["createInsight"];
         delete?: never;
@@ -1567,7 +1567,7 @@ export interface paths {
          * Get one insight in its editable shape
          * @description References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
          *
-         *     A null `author` means the firm wrote it. `videoUrl` is required when `format` is `video`. At most one of `externalUrl` and `document` may be set, and at most one of `author` and `authorName`. `authorPhoto` is set only with `authorName`.
+         *     A null `author` means the firm wrote it. `type` decides the post's fields and sets `format` (ADR-091); without `type`, `format` alone gives an article or a video. `videoUrl` is required on a video. At most one of `externalUrl` and `document` may be set, except on an external publication, and at most one of `author` and `authorName`. `authorPhoto` is set only with `authorName`.
          */
         get: operations["getInsightAdmin"];
         put?: never;
@@ -5029,10 +5029,85 @@ export interface components {
          */
         InsightCategory: "firm_news" | "articles" | "insights" | "regulatory_updates" | "events" | "pro_bono";
         /**
-         * @description Controls whether the card reads "Read More" or "Watch Video".
+         * @description Controls whether the card reads "Read More" or "Watch Video". Follows `type` (ADR-091):
+         *     `video` for a video post, `article` for every other type.
          * @enum {string}
          */
         InsightFormat: "article" | "video";
+        /**
+         * @description What kind of post it is (ADR-091), which decides the fields the dashboard shows. `event`
+         *     uses `event`, `announcement` `linkedPerson`, `gallery` the `gallery` list, `newsletter`
+         *     `newsletter` and `document`, `external_publication` `publication`, `externalUrl` and
+         *     `document`, and `video` `videoUrl`.
+         * @enum {string}
+         */
+        InsightType: "article" | "announcement" | "regulatory_update" | "event" | "gallery" | "newsletter" | "external_publication" | "video" | "essay";
+        /** @description An event post's details (ADR-091). */
+        InsightEventWrite: {
+            /** Format: date-time */
+            startsAt: string | null;
+            /** Format: date-time */
+            endsAt: string | null;
+            venue: string | null;
+            registrationUrl: string | null;
+            /** @description Hide the registration link once the event is past. */
+            closeRegistration: boolean;
+        };
+        /**
+         * @description An event post's details (ADR-091). `isPast` is computed when read: the end, or the start
+         *     when there is no end, has gone by. A past event's `registrationUrl` is null when the firm
+         *     chose to close registration after the event.
+         */
+        InsightEvent: {
+            /** Format: date-time */
+            startsAt: string | null;
+            /** Format: date-time */
+            endsAt: string | null;
+            venue: string | null;
+            registrationUrl: string | null;
+            isPast: boolean;
+        };
+        /** @description A newsletter issue (ADR-091). The PDF is the post's `document`. */
+        InsightNewsletter: {
+            /** @example December 2026 */
+            issue: string | null;
+            /** @description The "In this issue" list, in order. */
+            contents: string[];
+        };
+        /**
+         * @description Where an external publication appeared (ADR-091). The link is `externalUrl` and the PDF
+         *     `document`; both may be set on this type.
+         */
+        InsightPublicationWrite: {
+            /** @example ICLG */
+            publisher: string | null;
+            /** @description The publisher's terms let the firm share the PDF. Without it only the link is shown. */
+            shareDocument: boolean;
+        };
+        /**
+         * @description An external publication (ADR-091): the "Read on {publisher}" link and, when the firm may
+         *     share it, the PDF to download.
+         */
+        InsightPublication: {
+            publisher: string | null;
+            url: string | null;
+            document: components["schemas"]["NullableDocument"];
+        };
+        /**
+         * @description Search and share settings (ADR-091, design Z4). `ogImage` is the share image, an image
+         *     from the media library; the dashboard's "Use the cover image" sets it to the cover.
+         */
+        InsightSeoWrite: {
+            title: string | null;
+            description: string | null;
+            ogImage: components["schemas"]["ObjectId"] | null;
+        };
+        InsightRef: {
+            id: components["schemas"]["ObjectId"];
+            slug: components["schemas"]["Slug"];
+            title: string;
+            type: components["schemas"]["InsightType"];
+        };
         /** @enum {string} */
         EmploymentType: "full_time" | "part_time" | "contract" | "internship" | "nysc";
         /** @enum {string} */
@@ -5329,6 +5404,9 @@ export interface components {
             title: string;
             excerpt: string | null;
             format: components["schemas"]["InsightFormat"];
+            type: components["schemas"]["InsightType"];
+            /** @description Set on an event post only. */
+            event: components["schemas"]["InsightEvent"] | null;
             categories: components["schemas"]["InsightCategory"][];
             categoryLabels: string[];
             practiceAreas: components["schemas"]["PracticeAreaRef"][];
@@ -5351,6 +5429,9 @@ export interface components {
             title: string;
             excerpt: string | null;
             format: components["schemas"]["InsightFormat"];
+            type: components["schemas"]["InsightType"];
+            /** @description Set on an event post only. */
+            event: components["schemas"]["InsightEvent"] | null;
             categories: components["schemas"]["InsightCategory"][];
             categoryLabels: string[];
             practiceAreas: components["schemas"]["PracticeAreaRef"][];
@@ -5382,6 +5463,20 @@ export interface components {
              *     Business outreach. Empty when there are none.
              */
             gallery: components["schemas"]["GalleryItem"][];
+            /** @description An announcement's profile card (ADR-091). Null when none, or the profile is not live. */
+            linkedPerson: components["schemas"]["PersonSummary"] | null;
+            /** @description Set on a newsletter issue only. */
+            newsletter: components["schemas"]["InsightNewsletter"] | null;
+            /** @description Set on an external publication only. */
+            publication: components["schemas"]["InsightPublication"] | null;
+            /**
+             * @description A live post this one links to at the top (ADR-091): a gallery's event, or the post a
+             *     follow-up updates.
+             */
+            linkedPost: components["schemas"]["InsightRef"] | null;
+            /** @description Live posts that link to this one, newest first, such as its photo gallery or a follow-up. */
+            linkedFrom: components["schemas"]["InsightRef"][];
+            seo: components["schemas"]["Seo"];
         };
         Coordinates: {
             lat: number;
@@ -6652,6 +6747,15 @@ export interface components {
             body: string | null;
             format: components["schemas"]["InsightFormat"];
             videoUrl: string | null;
+            type: components["schemas"]["InsightType"];
+            event: components["schemas"]["InsightEventWrite"] | null;
+            /** @description An announcement's profile card, a person from Our People. */
+            linkedPerson: components["schemas"]["ObjectId"] | null;
+            /** @description Another post linked at the top of this one, such as a gallery's event or the post a follow-up updates. */
+            linkedPost: components["schemas"]["ObjectId"] | null;
+            newsletter: components["schemas"]["InsightNewsletter"] | null;
+            publication: components["schemas"]["InsightPublicationWrite"] | null;
+            seo: components["schemas"]["InsightSeoWrite"];
             /**
              * @description Exactly one category: an insight sits in one tab (ADR-069). Still a list, so the
              *     response shape is unchanged.
@@ -6676,7 +6780,10 @@ export interface components {
             coverImage: components["schemas"]["ObjectId"] | null;
             /** @description Images and videos from the media library, in display order (ADR-072). */
             gallery: components["schemas"]["ObjectId"][];
-            /** @description Where "Read Article" goes. At most one of `externalUrl` and `document`. */
+            /**
+             * @description Where "Read Article" goes. At most one of `externalUrl` and `document`, except on an
+             *     external publication, which has both.
+             */
             externalUrl: string | null;
             /** @description An uploaded PDF (a document in the media library) that "Read Article" opens. */
             document: components["schemas"]["ObjectId"] | null;
@@ -7013,8 +7120,17 @@ export interface components {
             title: string;
             excerpt?: string | null;
             body?: string | null;
-            format: components["schemas"]["InsightFormat"];
+            format?: components["schemas"]["InsightFormat"];
             videoUrl?: string | null;
+            type?: components["schemas"]["InsightType"];
+            event?: components["schemas"]["InsightEventWrite"] | null;
+            /** @description An announcement's profile card, a person from Our People. */
+            linkedPerson?: components["schemas"]["ObjectId"] | null;
+            /** @description Another post linked at the top of this one, such as a gallery's event or the post a follow-up updates. */
+            linkedPost?: components["schemas"]["ObjectId"] | null;
+            newsletter?: components["schemas"]["InsightNewsletter"] | null;
+            publication?: components["schemas"]["InsightPublicationWrite"] | null;
+            seo?: components["schemas"]["InsightSeoWrite"];
             /**
              * @description Exactly one category: an insight sits in one tab (ADR-069). Still a list, so the
              *     response shape is unchanged.
@@ -7039,7 +7155,10 @@ export interface components {
             coverImage?: components["schemas"]["ObjectId"] | null;
             /** @description Images and videos from the media library, in display order (ADR-072). */
             gallery?: components["schemas"]["ObjectId"][];
-            /** @description Where "Read Article" goes. At most one of `externalUrl` and `document`. */
+            /**
+             * @description Where "Read Article" goes. At most one of `externalUrl` and `document`, except on an
+             *     external publication, which has both.
+             */
             externalUrl?: string | null;
             /** @description An uploaded PDF (a document in the media library) that "Read Article" opens. */
             document?: components["schemas"]["ObjectId"] | null;
@@ -7059,6 +7178,15 @@ export interface components {
             body?: string | null;
             format?: components["schemas"]["InsightFormat"];
             videoUrl?: string | null;
+            type?: components["schemas"]["InsightType"];
+            event?: components["schemas"]["InsightEventWrite"] | null;
+            /** @description An announcement's profile card, a person from Our People. */
+            linkedPerson?: components["schemas"]["ObjectId"] | null;
+            /** @description Another post linked at the top of this one, such as a gallery's event or the post a follow-up updates. */
+            linkedPost?: components["schemas"]["ObjectId"] | null;
+            newsletter?: components["schemas"]["InsightNewsletter"] | null;
+            publication?: components["schemas"]["InsightPublicationWrite"] | null;
+            seo?: components["schemas"]["InsightSeoWrite"];
             /**
              * @description Exactly one category: an insight sits in one tab (ADR-069). Still a list, so the
              *     response shape is unchanged.
@@ -7083,7 +7211,10 @@ export interface components {
             coverImage?: components["schemas"]["ObjectId"] | null;
             /** @description Images and videos from the media library, in display order (ADR-072). */
             gallery?: components["schemas"]["ObjectId"][];
-            /** @description Where "Read Article" goes. At most one of `externalUrl` and `document`. */
+            /**
+             * @description Where "Read Article" goes. At most one of `externalUrl` and `document`, except on an
+             *     external publication, which has both.
+             */
             externalUrl?: string | null;
             /** @description An uploaded PDF (a document in the media library) that "Read Article" opens. */
             document?: components["schemas"]["ObjectId"] | null;

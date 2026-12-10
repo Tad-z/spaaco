@@ -4,7 +4,9 @@ import {
   EMPLOYMENT_TYPES,
   INSIGHT_CATEGORIES,
   INSIGHT_FORMATS,
+  INSIGHT_TYPES,
   JOB_APPLY_BY,
+  formatForType,
   LEGACY_SOURCES,
   PERSON_ROLES,
   WORK_MODES,
@@ -16,9 +18,11 @@ import {
   pagination,
   richText as richTextOf,
   safeUrl,
+  seo,
   seoBasic,
   slug,
 } from './common.validator.js';
+import type { InsightFormat, InsightType } from '../types/api.js';
 import { ADMIN_COLLECTIONS } from '../constants/content-collections.js';
 import type { AdminCollection } from '../constants/content-collections.js';
 
@@ -188,13 +192,43 @@ const coAuthor = z
     message: 'a photo goes with a name; an attorney uses their profile photo',
   });
 
+const isoDateTime = z.string().datetime({ offset: true });
+
+/** An event post's details (ADR-091). */
+const insightEvent = z
+  .object({
+    startsAt: isoDateTime.nullable(),
+    endsAt: isoDateTime.nullable(),
+    venue: optionalText(300),
+    registrationUrl: safeUrl.nullable(),
+    closeRegistration: z.boolean(),
+  })
+  .strict();
+
 const insightBase = z
   .object({
     slug: slug.optional(),
     title: text(300),
     excerpt: optionalText(1000).optional(),
     body: nullableRichText.optional(),
-    format: z.enum(INSIGHT_FORMATS.values),
+    // `type` decides the fields and sets `format`; `format` alone is still
+    // accepted from a client that predates types (ADR-091).
+    format: z.enum(INSIGHT_FORMATS.values).optional(),
+    type: z.enum(INSIGHT_TYPES.values).optional(),
+    event: insightEvent.nullable().optional(),
+    linkedPerson: objectIdRef.optional(),
+    linkedPost: objectIdRef.optional(),
+    newsletter: z
+      .object({ issue: optionalText(60), contents: z.array(text(300)).max(40) })
+      .strict()
+      .nullable()
+      .optional(),
+    publication: z
+      .object({ publisher: optionalText(120), shareDocument: z.boolean() })
+      .strict()
+      .nullable()
+      .optional(),
+    seo: seo.strict().optional(),
     videoUrl: safeUrl.nullable().optional(),
     externalUrl: safeUrl.nullable().optional(),
     document: objectIdRef.optional(),
@@ -245,11 +279,49 @@ const AUTHOR_PHOTO_ISSUE: z.CustomErrorParams = {
   message: "authorPhoto is the named writer's photo; an attorney uses their profile photo",
 };
 
+/** `format` must agree with `type` when a body sends both (ADR-091). */
+const TYPE_FORMAT_ISSUE: z.CustomErrorParams = {
+  path: ['format'],
+  message: 'format must be "video" for a video post and "article" for every other type',
+};
+
+interface TypedInsight {
+  type?: InsightType;
+  format?: InsightFormat;
+  videoUrl?: string | null;
+  externalUrl?: string | null;
+  document?: string | null;
+}
+
+const isVideo = (value: TypedInsight): boolean =>
+  value.type === undefined ? value.format === 'video' : value.type === 'video';
+
+const typeAgrees = (value: TypedInsight): boolean =>
+  value.type === undefined ||
+  value.format === undefined ||
+  formatForType(value.type) === value.format;
+
+/** An external publication has both a link and a PDF; every other post one at most. */
+const oneTarget = (value: TypedInsight): boolean =>
+  !(value.externalUrl && value.document) || value.type === 'external_publication';
+
+/**
+ * Fill in whichever of `type` and `format` is missing, so the stored pair always
+ * agrees: `format` follows `type`, and `format` alone gives an article or a video.
+ */
+const withTypeAndFormat = <T extends TypedInsight>(value: T): T => {
+  if (value.type !== undefined) return { ...value, format: formatForType(value.type) };
+  if (value.format !== undefined) return { ...value, type: value.format };
+  return value;
+};
+
 const insightCreate = insightBase
-  .refine((value) => value.format !== 'video' || Boolean(value.videoUrl), VIDEO_URL_ISSUE)
-  .refine((value) => !(value.externalUrl && value.document), ONE_TARGET_ISSUE)
+  .refine(typeAgrees, TYPE_FORMAT_ISSUE)
+  .refine((value) => !isVideo(value) || Boolean(value.videoUrl), VIDEO_URL_ISSUE)
+  .refine(oneTarget, ONE_TARGET_ISSUE)
   .refine((value) => !(value.author && value.authorName), ONE_AUTHOR_ISSUE)
-  .refine((value) => !(value.author && value.authorPhoto), AUTHOR_PHOTO_ISSUE);
+  .refine((value) => !(value.author && value.authorPhoto), AUTHOR_PHOTO_ISSUE)
+  .transform(withTypeAndFormat);
 
 const officeCreate = z
   .object({
@@ -334,10 +406,12 @@ const jobCreate = z
 const insightUpdate = insightBase
   .partial()
   .strict()
-  .refine((value) => value.format !== 'video' || Boolean(value.videoUrl), VIDEO_URL_ISSUE)
-  .refine((value) => !(value.externalUrl && value.document), ONE_TARGET_ISSUE)
+  .refine(typeAgrees, TYPE_FORMAT_ISSUE)
+  .refine((value) => !isVideo(value) || Boolean(value.videoUrl), VIDEO_URL_ISSUE)
+  .refine(oneTarget, ONE_TARGET_ISSUE)
   .refine((value) => !(value.author && value.authorName), ONE_AUTHOR_ISSUE)
-  .refine((value) => !(value.author && value.authorPhoto), AUTHOR_PHOTO_ISSUE);
+  .refine((value) => !(value.author && value.authorPhoto), AUTHOR_PHOTO_ISSUE)
+  .transform(withTypeAndFormat);
 
 export const CONTENT_CREATE_SCHEMAS: Record<AdminCollection, ZodTypeAny> = {
   'practice-areas': practiceAreaCreate,

@@ -14,7 +14,7 @@ import { EXCLUDED_FROM_MAIN_LISTING, INSIGHT_CATEGORIES } from '../constants/enu
 import { pickCategoryCover } from '../helpers/category-cover.helper.js';
 import { inIdOrder } from '../helpers/id-order.helper.js';
 import type { IMedia } from '../interfaces/media.interface.js';
-import type { IInsightDoc } from '../interfaces/populated.interface.js';
+import type { IInsightDoc, IInsightRefDoc } from '../interfaces/populated.interface.js';
 import type { InsightCategory } from '../types/api.js';
 
 export type { IInsightDoc } from '../interfaces/populated.interface.js';
@@ -29,7 +29,10 @@ export interface ListInsightsOptions extends PreviewOptions {
 
 /** What a card renders. Notably not `body`: a card never shows one. */
 const CARD_FIELDS =
-  'slug title excerpt format videoUrl categories practiceAreas author authorName authorPhoto coverImage featured publishedAt order';
+  'slug title excerpt format type event videoUrl categories practiceAreas author authorName authorPhoto coverImage featured publishedAt order';
+
+/** What a link to another post shows (ADR-091). */
+const REF_FIELDS = 'slug title type format';
 
 /**
  * The condition every listing applies unless it asks for an excluded category
@@ -156,9 +159,19 @@ export async function getInsightBySlug(
     .populate('gallery')
     .populate(publishedPopulate('practiceAreas', options))
     .populate(personCardPopulate('author', options))
+    // The post types' links (ADR-091): an announcement's profile card, the
+    // post this one links to, and the share image.
+    .populate(personCardPopulate('linkedPerson', options))
+    .populate({ ...publishedPopulate('linkedPost', options), select: REF_FIELDS })
+    .populate('seo.ogImage')
     .lean<IInsightDoc | null>();
 
   if (!insight) throw new NotFoundError('Insight');
+  insight.linkedFrom = await Insight.find({ ...publishedFilter(options), linkedPost: insight._id })
+    .select(REF_FIELDS)
+    .sort({ publishedAt: -1, _id: 1 })
+    .limit(CONTENT_LIMITS.linkedFrom)
+    .lean<IInsightRefDoc[]>();
   const [shown] = await withCategoryCovers([insight]);
 
   // A pro bono story's neighbours are other pro bono stories; everything

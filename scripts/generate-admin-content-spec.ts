@@ -182,17 +182,26 @@ const COLLECTIONS: readonly CollectionSpec[] = [
     name: 'Insight',
     label: 'insight',
     plural: 'insights',
-    requiredOnCreate: ['title', 'format', 'categories'],
+    requiredOnCreate: ['title', 'categories'],
     note:
-      'A null `author` means the firm wrote it. `videoUrl` is required when `format` is `video`. ' +
-      'At most one of `externalUrl` and `document` may be set, and at most one of `author` and ' +
-      '`authorName`. `authorPhoto` is set only with `authorName`.',
+      "A null `author` means the firm wrote it. `type` decides the post's fields and sets " +
+      '`format` (ADR-091); without `type`, `format` alone gives an article or a video. ' +
+      '`videoUrl` is required on a video. At most one of `externalUrl` and `document` may be ' +
+      'set, except on an external publication, and at most one of `author` and `authorName`. ' +
+      '`authorPhoto` is set only with `authorName`.',
     sample: {
       title: 'Regulatory Update On The 2026 Supreme Court Practice Directions',
       excerpt: null,
       body: '<p>[PENDING FROM FIRM]</p>',
       format: 'article',
       videoUrl: null,
+      type: 'regulatory_update',
+      event: null,
+      linkedPerson: null,
+      linkedPost: null,
+      newsletter: null,
+      publication: null,
+      seo: { title: null, description: null, ogImage: null },
       categories: ['regulatory_updates'],
       practiceAreas: [],
       author: null,

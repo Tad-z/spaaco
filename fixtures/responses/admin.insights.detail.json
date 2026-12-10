@@ -13,6 +13,17 @@
     "body": "<p>[PENDING FROM FIRM]</p>",
     "format": "article",
     "videoUrl": null,
+    "type": "regulatory_update",
+    "event": null,
+    "linkedPerson": null,
+    "linkedPost": null,
+    "newsletter": null,
+    "publication": null,
+    "seo": {
+      "title": null,
+      "description": null,
+      "ogImage": null
+    },
     "categories": ["regulatory_updates"],
     "practiceAreas": [],
     "author": null,

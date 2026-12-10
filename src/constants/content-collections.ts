@@ -79,6 +79,7 @@ export const CONTENT_COLLECTIONS: Record<AdminCollection, ContentCollectionConfi
     referencedBy: [
       { model: 'Insight', path: 'author', label: 'title' },
       { model: 'Insight', path: 'coAuthors.person', label: 'title' },
+      { model: 'Insight', path: 'linkedPerson', label: 'title' },
       { model: 'PracticeArea', path: 'lead', label: 'title' },
       { model: 'PracticeArea', path: 'keyContacts', label: 'title' },
       { model: 'Page', path: 'story.quotePerson', label: 'key' },
@@ -90,11 +91,13 @@ export const CONTENT_COLLECTIONS: Record<AdminCollection, ContentCollectionConfi
     slugSource: 'title',
     cacheEntity: 'insight',
     searchFields: ['title', 'excerpt'],
-    mediaPaths: ['coverImage', 'document', 'authorPhoto', 'coAuthors.photo'],
-    personPaths: ['author', 'coAuthors.person'],
+    mediaPaths: ['coverImage', 'document', 'authorPhoto', 'coAuthors.photo', 'seo.ogImage'],
+    personPaths: ['author', 'coAuthors.person', 'linkedPerson'],
     referencedBy: [
       { model: 'Person', path: 'publications.insight', label: 'lastName' },
       { model: 'PracticeArea', path: 'pinnedPublications', label: 'title' },
+      // A gallery's event, or the post a follow-up updates (ADR-091).
+      { model: 'Insight', path: 'linkedPost', label: 'title' },
     ],
     label: 'Insight',
   },

@@ -134,6 +134,15 @@ export const MEDIA_REFS: readonly MediaRef[] = [
     kind: 'image',
   },
   {
+    // The share image (ADR-091, design Z4).
+    model: 'Insight',
+    collection: 'insights',
+    path: 'seo.ogImage',
+    label: 'title',
+    tagField: 'slug',
+    kind: 'image',
+  },
+  {
     // Inside the co-author list, an array of sub-documents (ADR-064).
     model: 'Insight',
     collection: 'insights',

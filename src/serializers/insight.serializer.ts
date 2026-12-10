@@ -5,9 +5,20 @@ import type {
   InsightCta,
   InsightDetail,
   InsightDetailCta,
+  InsightEvent,
+  InsightNewsletter,
+  InsightPublication,
+  InsightRef,
+  InsightType,
   Link,
+  Seo,
 } from '../types/api.js';
-import type { IInsight } from '../interfaces/insight.interface.js';
+import type {
+  IInsight,
+  IInsightEvent,
+  IInsightNewsletter,
+  IInsightPublication,
+} from '../interfaces/insight.interface.js';
 import type { IMedia } from '../interfaces/media.interface.js';
 import { EXCLUDED_FROM_MAIN_LISTING, INSIGHT_CATEGORIES } from '../constants/enums.js';
 import { toGallery, toNullableDocument, toNullableImage } from './image.serializer.js';
@@ -31,6 +42,9 @@ export interface InsightCardSource {
   title: string;
   excerpt?: string | null;
   format: IInsight['format'];
+  /** Absent on a post saved before types (ADR-091); its format says which. */
+  type?: InsightType | null;
+  event?: IInsightEvent | null;
   categories: IInsight['categories'];
   publishedAt?: Date | null;
   featured: boolean;
@@ -60,6 +74,22 @@ export interface InsightDetailSource extends InsightCardSource {
   coAuthors?: InsightCoAuthorSource[];
   /** Populated photos and videos, in order (ADR-072). */
   gallery?: readonly (IMedia | null)[];
+  /** The post types' fields (ADR-091). */
+  linkedPerson?: PersonSummarySource | null;
+  newsletter?: IInsightNewsletter | null;
+  publication?: IInsightPublication | null;
+  linkedPost?: InsightRefSource | null;
+  linkedFrom?: readonly InsightRefSource[];
+  seo?: { title?: string | null; description?: string | null; ogImage?: IMedia | null } | null;
+}
+
+/** Another post, as a link (ADR-091). */
+export interface InsightRefSource {
+  _id: { toString: () => string };
+  slug: string;
+  title: string;
+  type?: InsightType | null;
+  format: IInsight['format'];
 }
 
 const FIRM_NAME = 'SPA AJIBADE & Co.';
@@ -123,6 +153,40 @@ export function toCoAuthors(coAuthors: readonly InsightCoAuthorSource[] = []): I
   });
 }
 
+/** A post's type; one saved before types is an article or a video by its format (ADR-091). */
+export const typeOf = (insight: {
+  type?: InsightType | null;
+  format: IInsight['format'];
+}): InsightType => insight.type ?? (insight.format === 'video' ? 'video' : 'article');
+
+/**
+ * An event's details, with `isPast` worked out now: the end, or the start when
+ * there is no end, has gone by. A past event hides its registration link when
+ * the firm chose to close registration (ADR-091).
+ */
+export function toEvent(event: IInsightEvent, now: Date = new Date()): InsightEvent {
+  const last = event.endsAt ?? event.startsAt ?? null;
+  const isPast = last !== null && last.getTime() < now.getTime();
+
+  return {
+    startsAt: event.startsAt?.toISOString() ?? null,
+    endsAt: event.endsAt?.toISOString() ?? null,
+    venue: event.venue ?? null,
+    registrationUrl: isPast && event.closeRegistration ? null : (event.registrationUrl ?? null),
+    isPast,
+  };
+}
+
+const toEventOf = (insight: InsightCardSource): InsightEvent | null =>
+  typeOf(insight) === 'event' && insight.event ? toEvent(insight.event) : null;
+
+export const toRef = (insight: InsightRefSource): InsightRef => ({
+  id: insight._id.toString(),
+  slug: insight.slug,
+  title: insight.title,
+  type: typeOf(insight),
+});
+
 /** Article cards read "Read More"; video cards read "Watch Video". */
 export function toCta(format: IInsight['format']): InsightCta {
   return format === 'video'
@@ -151,6 +215,8 @@ export function toCard(insight: InsightCardSource): InsightCard {
     title: insight.title,
     excerpt: insight.excerpt ?? null,
     format: insight.format,
+    type: typeOf(insight),
+    event: toEventOf(insight),
     categories: insight.categories,
     categoryLabels: insight.categories.map((category) => INSIGHT_CATEGORIES.labels[category]),
     practiceAreas: (insight.practiceAreas ?? []).map(practiceAreaRef),
@@ -172,11 +238,45 @@ export function toDetailCta(insight: InsightDetailSource): InsightDetailCta | nu
     return insight.videoUrl ? { label: 'Watch Video', url: insight.videoUrl } : null;
   }
 
-  if (insight.externalUrl) return { label: 'Read Article', url: insight.externalUrl };
+  // An external publication reads "Read on ICLG", and offers its PDF only when
+  // the publisher's terms allow it (ADR-091).
+  const external = typeOf(insight) === 'external_publication';
+  const publisher = insight.publication?.publisher;
 
-  const document = toNullableDocument(insight.document);
+  if (insight.externalUrl) {
+    const label = external && publisher ? `Read on ${publisher}` : 'Read Article';
+    return { label, url: insight.externalUrl };
+  }
+
+  const document = sharedDocument(insight);
   return document ? { label: 'Read Article', url: document.url } : null;
 }
+
+/** The uploaded PDF, unless it is an external publication the firm may not share. */
+const sharedDocument = (insight: InsightDetailSource): ReturnType<typeof toNullableDocument> =>
+  typeOf(insight) === 'external_publication' && insight.publication?.shareDocument !== true
+    ? null
+    : toNullableDocument(insight.document);
+
+function toPublication(insight: InsightDetailSource): InsightPublication | null {
+  if (typeOf(insight) !== 'external_publication') return null;
+  return {
+    publisher: insight.publication?.publisher ?? null,
+    url: insight.externalUrl ?? null,
+    document: sharedDocument(insight),
+  };
+}
+
+function toNewsletter(insight: InsightDetailSource): InsightNewsletter | null {
+  if (typeOf(insight) !== 'newsletter' || !insight.newsletter) return null;
+  return { issue: insight.newsletter.issue ?? null, contents: [...insight.newsletter.contents] };
+}
+
+const toInsightSeo = (seo: InsightDetailSource['seo']): Seo => ({
+  title: seo?.title ?? null,
+  description: seo?.description ?? null,
+  ogImage: toNullableImage(seo?.ogImage),
+});
 
 /** Pro bono stories belong to the Responsible Business page; everything else to the listing. */
 export function toBackLink(insight: Pick<InsightCardSource, 'categories'>): Link {
@@ -200,5 +300,13 @@ export function toDetail(insight: InsightDetailSource, related: InsightCard[] = 
     related,
     coAuthors: toCoAuthors(insight.coAuthors),
     gallery: toGallery(insight.gallery),
+    linkedPerson: isPopulatedPerson(insight.linkedPerson)
+      ? personSummary(insight.linkedPerson)
+      : null,
+    newsletter: toNewsletter(insight),
+    publication: toPublication(insight),
+    linkedPost: insight.linkedPost ? toRef(insight.linkedPost) : null,
+    linkedFrom: (insight.linkedFrom ?? []).map(toRef),
+    seo: toInsightSeo(insight.seo),
   };
 }

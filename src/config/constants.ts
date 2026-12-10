@@ -59,6 +59,8 @@ export const SEARCH = {
 /** How many related/featured items each surface shows. */
 export const CONTENT_LIMITS = {
   relatedInsights: 3,
+  // Posts linking to one post: its gallery, its follow-ups (ADR-091).
+  linkedFrom: 10,
   /** "Recent Publications" on an attorney's profile and a practice area's page. */
   recentPublications: 6,
   featuredInsights: 3,

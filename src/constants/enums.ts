@@ -4,6 +4,7 @@ import type {
   EmploymentType,
   InsightCategory,
   InsightFormat,
+  InsightType,
   LegacySource,
   LinkKind,
   MediaKind,
@@ -119,6 +120,36 @@ export const INSIGHT_FORMATS = {
   values: ['article', 'video'] as const satisfies readonly InsightFormat[],
   labels: { article: 'Article', video: 'Video' } satisfies Record<InsightFormat, string>,
 } as const;
+
+/** Post types (ADR-091): the type decides which fields a post has. */
+export const INSIGHT_TYPES = {
+  values: [
+    'article',
+    'announcement',
+    'regulatory_update',
+    'event',
+    'gallery',
+    'newsletter',
+    'external_publication',
+    'video',
+    'essay',
+  ] as const satisfies readonly InsightType[],
+  labels: {
+    article: 'Article',
+    announcement: 'Announcement',
+    regulatory_update: 'Regulatory update',
+    event: 'Event',
+    gallery: 'Photo gallery',
+    newsletter: 'Newsletter issue',
+    external_publication: 'External publication',
+    video: 'Video',
+    essay: 'Essay entry',
+  } satisfies Record<InsightType, string>,
+} as const;
+
+/** A post's `format` follows its type: a video is watched, everything else read (ADR-091). */
+export const formatForType = (type: InsightType): InsightFormat =>
+  type === 'video' ? 'video' : 'article';
 
 export const EMPLOYMENT_TYPES = {
   values: [

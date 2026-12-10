@@ -1,12 +1,42 @@
 import type { Types } from 'mongoose';
 import type { IContentFields, ILegacyImport } from './common.interface.js';
-import type { InsightCategory, InsightFormat } from '../types/api.js';
+import type { InsightCategory, InsightFormat, InsightType } from '../types/api.js';
 
 /** An attorney on the site (`person`), or anyone else by `name` with an optional `photo`. */
 export interface IInsightCoAuthor {
   person?: Types.ObjectId | null;
   name?: string | null;
   photo?: Types.ObjectId | null;
+}
+
+/** An event post's details (ADR-091). */
+export interface IInsightEvent {
+  startsAt?: Date | null;
+  endsAt?: Date | null;
+  venue?: string | null;
+  registrationUrl?: string | null;
+  /** Hide the registration link once the event is past. */
+  closeRegistration: boolean;
+}
+
+/** A newsletter issue's label and contents list (ADR-091). */
+export interface IInsightNewsletter {
+  issue?: string | null;
+  contents: string[];
+}
+
+/** Where an external publication appeared (ADR-091). */
+export interface IInsightPublication {
+  publisher?: string | null;
+  /** The publisher's terms let the firm share the PDF. */
+  shareDocument: boolean;
+}
+
+/** Search and share settings (ADR-091, Z4). */
+export interface IInsightSeo {
+  title?: string | null;
+  description?: string | null;
+  ogImage?: Types.ObjectId | null;
 }
 
 /** An article, news item, video or pro bono story. */
@@ -16,6 +46,16 @@ export interface IInsight extends IContentFields {
   /** Sanitised HTML. Null for video insights. */
   body?: string | null;
   format: InsightFormat;
+  /** The post type, which decides its fields; `format` follows it (ADR-091). */
+  type: InsightType;
+  event?: IInsightEvent | null;
+  /** An announcement's profile card. */
+  linkedPerson?: Types.ObjectId | null;
+  /** A post linked at the top of this one: a gallery's event, or the post a follow-up updates. */
+  linkedPost?: Types.ObjectId | null;
+  newsletter?: IInsightNewsletter | null;
+  publication?: IInsightPublication | null;
+  seo?: IInsightSeo | null;
   /** Required when `format` is `video`. A YouTube, Vimeo or Cloudinary link. */
   videoUrl?: string | null;
   /** Where the article's "Read Article" link goes. At most one of this and `document`. */

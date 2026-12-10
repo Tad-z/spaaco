@@ -374,12 +374,14 @@ export async function assertInsightExclusives(
 
   const current = await model
     .findById(id)
-    .select(touched.flatMap(({ fields }) => fields).join(' '))
+    .select([...touched.flatMap(({ fields }) => fields), 'type'].join(' '))
     .lean<Record<string, unknown> | null>();
   if (!current) return;
 
   const merged = { ...current, ...input };
   for (const { fields, message, detail } of touched) {
+    // An external publication links to the original and offers the PDF (ADR-091).
+    if (fields[0] === 'externalUrl' && merged.type === 'external_publication') continue;
     if (fields.every((field) => merged[field])) throw new ValidationError(message, [detail]);
   }
 }

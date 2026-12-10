@@ -202,6 +202,9 @@ Home (per-slide text and buttons, carousel settings, event feature with show/hid
 
 Nine post types; categories as an editable list; review workflow with inline comments, resubmit with changes highlighted, approve and schedule; bulk re-tag and unpublish; unpublish options; featured carousel; listing settings; share and search settings; duplicate warning.
 
+- [x] **A3.1 Post types and share settings (ADR-091).** Nine post types with their own fields (event details, linked profile, newsletter issue, external publication with publisher and PDF permission, linked post), and search and share settings per post.
+  - **Accept:** an event's type sets its format and the public post reads as past after its date, hiding registration when chosen; an external publication offers its PDF only when allowed.
+
 ### Phase A4: Media library
 
 Folders, tags, bulk upload with an unsupported-files list, SVG (sanitised) and the design's size limits, Trash, nightly unused-files and broken-links reports, and fixing a broken link with a library file plus a redirect.

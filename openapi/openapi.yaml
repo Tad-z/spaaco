@@ -3213,7 +3213,7 @@ paths:
       description: |-
         Every status, not just published.
 
-        A null `author` means the firm wrote it. `videoUrl` is required when `format` is `video`. At most one of `externalUrl` and `document` may be set, and at most one of `author` and `authorName`. `authorPhoto` is set only with `authorName`.
+        A null `author` means the firm wrote it. `type` decides the post's fields and sets `format` (ADR-091); without `type`, `format` alone gives an article or a video. `videoUrl` is required on a video. At most one of `externalUrl` and `document` may be set, except on an external publication, and at most one of `author` and `authorName`. `authorPhoto` is set only with `authorName`.
       security: &a5
         - bearerAuth: []
       parameters:
@@ -3259,7 +3259,7 @@ paths:
       description: |-
         A slug is generated when none is given.
 
-        A null `author` means the firm wrote it. `videoUrl` is required when `format` is `video`. At most one of `externalUrl` and `document` may be set, and at most one of `author` and `authorName`. `authorPhoto` is set only with `authorName`.
+        A null `author` means the firm wrote it. `type` decides the post's fields and sets `format` (ADR-091); without `type`, `format` alone gives an article or a video. `videoUrl` is required on a video. At most one of `externalUrl` and `document` may be set, except on an external publication, and at most one of `author` and `authorName`. `authorPhoto` is set only with `authorName`.
       security: *a5
       requestBody:
         required: true
@@ -3331,7 +3331,7 @@ paths:
       description: |-
         References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
 
-        A null `author` means the firm wrote it. `videoUrl` is required when `format` is `video`. At most one of `externalUrl` and `document` may be set, and at most one of `author` and `authorName`. `authorPhoto` is set only with `authorName`.
+        A null `author` means the firm wrote it. `type` decides the post's fields and sets `format` (ADR-091); without `type`, `format` alone gives an article or a video. `videoUrl` is required on a video. At most one of `externalUrl` and `document` may be set, except on an external publication, and at most one of `author` and `authorName`. `authorPhoto` is set only with `authorName`.
       security: *a5
       responses:
         '200':
@@ -10631,7 +10631,123 @@ components:
     InsightFormat:
       type: string
       enum: [article, video]
-      description: Controls whether the card reads "Read More" or "Watch Video".
+      description: |
+        Controls whether the card reads "Read More" or "Watch Video". Follows `type` (ADR-091):
+        `video` for a video post, `article` for every other type.
+
+    InsightType:
+      type: string
+      enum:
+        - article
+        - announcement
+        - regulatory_update
+        - event
+        - gallery
+        - newsletter
+        - external_publication
+        - video
+        - essay
+      description: |
+        What kind of post it is (ADR-091), which decides the fields the dashboard shows. `event`
+        uses `event`, `announcement` `linkedPerson`, `gallery` the `gallery` list, `newsletter`
+        `newsletter` and `document`, `external_publication` `publication`, `externalUrl` and
+        `document`, and `video` `videoUrl`.
+
+    InsightEventWrite:
+      type: object
+      additionalProperties: false
+      required: [startsAt, endsAt, venue, registrationUrl, closeRegistration]
+      description: An event post's details (ADR-091).
+      properties:
+        startsAt: { type: [string, 'null'], format: date-time }
+        endsAt: { type: [string, 'null'], format: date-time }
+        venue: { type: [string, 'null'], maxLength: 300 }
+        registrationUrl: { type: [string, 'null'], maxLength: 2048 }
+        closeRegistration:
+          type: boolean
+          description: Hide the registration link once the event is past.
+
+    InsightEvent:
+      type: object
+      additionalProperties: false
+      required: [startsAt, endsAt, venue, registrationUrl, isPast]
+      description: |
+        An event post's details (ADR-091). `isPast` is computed when read: the end, or the start
+        when there is no end, has gone by. A past event's `registrationUrl` is null when the firm
+        chose to close registration after the event.
+      properties:
+        startsAt: { type: [string, 'null'], format: date-time }
+        endsAt: { type: [string, 'null'], format: date-time }
+        venue: { type: [string, 'null'] }
+        registrationUrl: { type: [string, 'null'] }
+        isPast: { type: boolean }
+
+    InsightNewsletter:
+      type: object
+      additionalProperties: false
+      required: [issue, contents]
+      description: A newsletter issue (ADR-091). The PDF is the post's `document`.
+      properties:
+        issue:
+          type: [string, 'null']
+          maxLength: 60
+          examples: ['December 2026']
+        contents:
+          type: array
+          maxItems: 40
+          description: The "In this issue" list, in order.
+          items: { type: string, maxLength: 300 }
+
+    InsightPublicationWrite:
+      type: object
+      additionalProperties: false
+      required: [publisher, shareDocument]
+      description: |
+        Where an external publication appeared (ADR-091). The link is `externalUrl` and the PDF
+        `document`; both may be set on this type.
+      properties:
+        publisher: { type: [string, 'null'], maxLength: 120, examples: ['ICLG'] }
+        shareDocument:
+          type: boolean
+          description: The publisher's terms let the firm share the PDF. Without it only the link is shown.
+
+    InsightPublication:
+      type: object
+      additionalProperties: false
+      required: [publisher, url, document]
+      description: |
+        An external publication (ADR-091): the "Read on {publisher}" link and, when the firm may
+        share it, the PDF to download.
+      properties:
+        publisher: { type: [string, 'null'] }
+        url: { type: [string, 'null'] }
+        document:
+          $ref: '#/components/schemas/NullableDocument'
+
+    InsightSeoWrite:
+      type: object
+      additionalProperties: false
+      required: [title, description, ogImage]
+      description: |
+        Search and share settings (ADR-091, design Z4). `ogImage` is the share image, an image
+        from the media library; the dashboard's "Use the cover image" sets it to the cover.
+      properties:
+        title: { type: [string, 'null'], maxLength: 200 }
+        description: { type: [string, 'null'], maxLength: 400 }
+        ogImage:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+
+    InsightRef:
+      type: object
+      additionalProperties: false
+      required: [id, slug, title, type]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        slug: { $ref: '#/components/schemas/Slug' }
+        title: { type: string }
+        type: { $ref: '#/components/schemas/InsightType' }
 
     EmploymentType:
       type: string
@@ -11221,6 +11337,8 @@ components:
         - title
         - excerpt
         - format
+        - type
+        - event
         - categories
         - categoryLabels
         - practiceAreas
@@ -11241,6 +11359,13 @@ components:
           type: [string, 'null']
         format:
           $ref: '#/components/schemas/InsightFormat'
+        type:
+          $ref: '#/components/schemas/InsightType'
+        event:
+          oneOf:
+            - $ref: '#/components/schemas/InsightEvent'
+            - type: 'null'
+          description: Set on an event post only.
         categories:
           type: array
           minItems: 1
@@ -11287,6 +11412,8 @@ components:
         - title
         - excerpt
         - format
+        - type
+        - event
         - categories
         - categoryLabels
         - practiceAreas
@@ -11302,6 +11429,12 @@ components:
         - related
         - coAuthors
         - gallery
+        - linkedPerson
+        - newsletter
+        - publication
+        - linkedPost
+        - linkedFrom
+        - seo
       properties:
         id:
           $ref: '#/components/schemas/ObjectId'
@@ -11313,6 +11446,13 @@ components:
           type: [string, 'null']
         format:
           $ref: '#/components/schemas/InsightFormat'
+        type:
+          $ref: '#/components/schemas/InsightType'
+        event:
+          oneOf:
+            - $ref: '#/components/schemas/InsightEvent'
+            - type: 'null'
+          description: Set on an event post only.
         categories:
           type: array
           minItems: 1
@@ -11380,6 +11520,35 @@ components:
             Business outreach. Empty when there are none.
           items:
             $ref: '#/components/schemas/GalleryItem'
+        linkedPerson:
+          oneOf:
+            - $ref: '#/components/schemas/PersonSummary'
+            - type: 'null'
+          description: An announcement's profile card (ADR-091). Null when none, or the profile is not live.
+        newsletter:
+          oneOf:
+            - $ref: '#/components/schemas/InsightNewsletter'
+            - type: 'null'
+          description: Set on a newsletter issue only.
+        publication:
+          oneOf:
+            - $ref: '#/components/schemas/InsightPublication'
+            - type: 'null'
+          description: Set on an external publication only.
+        linkedPost:
+          oneOf:
+            - $ref: '#/components/schemas/InsightRef'
+            - type: 'null'
+          description: |
+            A live post this one links to at the top (ADR-091): a gallery's event, or the post a
+            follow-up updates.
+        linkedFrom:
+          type: array
+          description: Live posts that link to this one, newest first, such as its photo gallery or a follow-up.
+          items:
+            $ref: '#/components/schemas/InsightRef'
+        seo:
+          $ref: '#/components/schemas/Seo'
 
     Coordinates:
       type: object
@@ -13865,6 +14034,13 @@ components:
         - body
         - format
         - videoUrl
+        - type
+        - event
+        - linkedPerson
+        - linkedPost
+        - newsletter
+        - publication
+        - seo
         - categories
         - practiceAreas
         - author
@@ -13894,6 +14070,30 @@ components:
         body: { type: [string, 'null'] }
         format: { $ref: '#/components/schemas/InsightFormat' }
         videoUrl: { type: [string, 'null'] }
+        type: { $ref: '#/components/schemas/InsightType' }
+        event:
+          oneOf:
+            - $ref: '#/components/schemas/InsightEventWrite'
+            - type: 'null'
+        linkedPerson:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: An announcement's profile card, a person from Our People.
+        linkedPost:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: Another post linked at the top of this one, such as a gallery's event or the post a follow-up updates.
+        newsletter:
+          oneOf:
+            - $ref: '#/components/schemas/InsightNewsletter'
+            - type: 'null'
+        publication:
+          oneOf:
+            - $ref: '#/components/schemas/InsightPublicationWrite'
+            - type: 'null'
+        seo: { $ref: '#/components/schemas/InsightSeoWrite' }
         categories:
           type: array
           minItems: 1
@@ -13941,7 +14141,9 @@ components:
           items: { $ref: '#/components/schemas/ObjectId' }
         externalUrl:
           type: [string, 'null']
-          description: Where "Read Article" goes. At most one of `externalUrl` and `document`.
+          description: |
+            Where "Read Article" goes. At most one of `externalUrl` and `document`, except on an
+            external publication, which has both.
         document:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'
@@ -14498,7 +14700,6 @@ components:
       additionalProperties: false
       required:
         - title
-        - format
         - categories
       description: Creates a insight. This is the editable shape without the server-owned fields, so what a GET returns can be sent straight back.
       properties: &a3
@@ -14520,6 +14721,32 @@ components:
           type:
             - string
             - 'null'
+        type:
+          $ref: '#/components/schemas/InsightType'
+        event:
+          oneOf:
+            - $ref: '#/components/schemas/InsightEventWrite'
+            - type: 'null'
+        linkedPerson:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: An announcement's profile card, a person from Our People.
+        linkedPost:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: Another post linked at the top of this one, such as a gallery's event or the post a follow-up updates.
+        newsletter:
+          oneOf:
+            - $ref: '#/components/schemas/InsightNewsletter'
+            - type: 'null'
+        publication:
+          oneOf:
+            - $ref: '#/components/schemas/InsightPublicationWrite'
+            - type: 'null'
+        seo:
+          $ref: '#/components/schemas/InsightSeoWrite'
         categories:
           type: array
           minItems: 1
@@ -14574,7 +14801,9 @@ components:
           type:
             - string
             - 'null'
-          description: Where "Read Article" goes. At most one of `externalUrl` and `document`.
+          description: |
+            Where "Read Article" goes. At most one of `externalUrl` and `document`, except on an
+            external publication, which has both.
         document:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'

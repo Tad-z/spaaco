@@ -64,11 +64,36 @@ export type IPersonDetailDoc = Omit<IPersonWithPhoto, 'office' | 'publications'>
   })[];
 };
 
+/** Another post, as a link to it (ADR-091). */
+export interface IInsightRefDoc {
+  _id: Types.ObjectId;
+  slug: string;
+  title: string;
+  type?: IInsight['type'];
+  format: IInsight['format'];
+}
+
 export type IInsightDoc = Omit<
   IInsight,
-  'coverImage' | 'document' | 'practiceAreas' | 'author' | 'authorPhoto' | 'coAuthors' | 'gallery'
+  | 'coverImage'
+  | 'document'
+  | 'practiceAreas'
+  | 'author'
+  | 'authorPhoto'
+  | 'coAuthors'
+  | 'gallery'
+  | 'linkedPerson'
+  | 'linkedPost'
+  | 'seo'
 > & {
   _id: Types.ObjectId;
+  /** Populated only on the detail read (ADR-091): an announcement's profile card. */
+  linkedPerson?: IPersonWithPhoto | null;
+  /** Populated only on the detail read; null when the post is not live. */
+  linkedPost?: IInsightRefDoc | null;
+  /** Live posts linking to this one; loaded only on the detail read. */
+  linkedFrom?: IInsightRefDoc[];
+  seo?: { title?: string | null; description?: string | null; ogImage?: IMedia | null } | null;
   coverImage: IMedia | null;
   /** Populated only on the detail read (ADR-072). */
   gallery?: (IMedia | null)[];

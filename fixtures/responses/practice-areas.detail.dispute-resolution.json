@@ -161,6 +161,8 @@
         "title": "Regulatory Update On The 2026 Supreme Court Practice Directions",
         "excerpt": null,
         "format": "article",
+        "type": "article",
+        "event": null,
         "categories": ["regulatory_updates"],
         "categoryLabels": ["Regulatory Updates"],
         "practiceAreas": [
