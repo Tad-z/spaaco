@@ -25,7 +25,13 @@ import type {
  */
 
 export interface NotifyPayloads {
-  new_booking: { reference: string; enquiryId: Types.ObjectId; officeId: Types.ObjectId | null };
+  /** A mandate enquiry, or a booking with a time (ADR-112). */
+  new_booking: {
+    reference: string;
+    enquiryId?: Types.ObjectId;
+    bookingId?: Types.ObjectId;
+    officeId: Types.ObjectId | null;
+  };
   new_message: { reference: string; messageId: Types.ObjectId };
   new_application: { reference: string; applicationId: Types.ObjectId };
   /** Raised by the review workflow (A3). */
@@ -89,9 +95,15 @@ async function contentFor<E extends NotificationType>(
     case 'new_booking': {
       const booking = p as NotifyPayloads['new_booking'];
       return {
-        title: `New mandate enquiry ${booking.reference}`,
+        title:
+          booking.bookingId === undefined
+            ? `New mandate enquiry ${booking.reference}`
+            : `New booking ${booking.reference}`,
         body: await officeLabel(booking.officeId),
-        link: `/enquiries/${booking.enquiryId.toHexString()}`,
+        link:
+          booking.bookingId === undefined
+            ? `/enquiries/${booking.enquiryId?.toHexString() ?? ''}`
+            : `/bookings/${booking.bookingId.toHexString()}`,
       };
     }
     case 'new_message': {

@@ -1,0 +1,31 @@
+{
+  "data": {
+    "meetingMinutes": 30,
+    "gapMinutes": 15,
+    "horizonWeeks": 6,
+    "earliest": "next_working_day",
+    "publicHolidays": ["2026-12-25", "2026-12-26", "2027-01-01"],
+    "confirmationMessage": "Thank you. Your request has been sent.",
+    "remindDayBefore": true,
+    "attachIcs": true,
+    "replyTo": "lagosoffice@spaajibade.com",
+    "emails": {
+      "received": {
+        "subject": "We have received your booking ({reference})",
+        "body": "Dear {firstName},\n\nThank you for booking a meeting with {lawyer} on {dateTime} (Lagos time). We will confirm it shortly.\n\nYour reference is {reference}. Please quote it in any correspondence.\n\nS.P.A. Ajibade & Co."
+      },
+      "confirmed": {
+        "subject": "Your meeting with {lawyer} is confirmed",
+        "body": "Dear {firstName},\n\nYour meeting with {lawyer} is confirmed for {dateTime} (Lagos time).\n\nWhere: {where}\n\nWe will remind you the day before.\n\nS.P.A. Ajibade & Co."
+      },
+      "lawyerNew": {
+        "subject": "New booking {reference}",
+        "body": "{lawyer},\n\nA client has booked a meeting with you on {dateTime} (Lagos time), reference {reference}.\n\nOpen it in the dashboard: {link}\n\nThe client's details are in the dashboard and deliberately not in this email."
+      },
+      "reminder": {
+        "subject": "Reminder: your meeting with {lawyer} tomorrow",
+        "body": "Dear {firstName},\n\nA reminder of your meeting tomorrow, {dateTime} (Lagos time), with {lawyer}.\n\nWhere: {where}\n\nNeed to change it? Reply to this email.\n\nS.P.A. Ajibade & Co."
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "data": {
+    "id": "665f1a2b3c4d5e6f70819301",
+    "person": {
+      "id": "665f00000000000000001015",
+      "slug": "babatunde-ajibade",
+      "displayName": "Dr. Babatunde Ajibade, SAN",
+      "roleLabel": "Managing Partner"
+    },
+    "office": {
+      "id": "665f00000000000000002001",
+      "slug": "lagos",
+      "name": "Lagos"
+    },
+    "meetingModes": ["teams", "in_person"],
+    "weeklyHours": [
+      {
+        "day": "mon",
+        "start": "10:00",
+        "end": "13:00"
+      },
+      {
+        "day": "wed",
+        "start": "10:00",
+        "end": "13:00"
+      }
+    ],
+    "bookable": true,
+    "timeOff": []
+  }
+}

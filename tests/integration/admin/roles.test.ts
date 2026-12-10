@@ -112,6 +112,21 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/newsletter/subscribers': ['bookings_messages'],
   '/api/v1/admin/newsletter/subscribers/export': ['bookings_messages'],
   '/api/v1/admin/newsletter/subscribers/:id': ['bookings_messages'],
+  // Bookings: the inbox, the calendar, lawyers' hours and booking settings (ADR-111 to ADR-113).
+  '/api/v1/admin/bookings': ['bookings_messages'],
+  '/api/v1/admin/bookings/export': ['bookings_messages'],
+  '/api/v1/admin/bookings/calendar': ['bookings_messages'],
+  '/api/v1/admin/bookings/:id': ['bookings_messages'],
+  '/api/v1/admin/bookings/:id/status': ['bookings_messages'],
+  '/api/v1/admin/bookings/:id/reschedule': ['bookings_messages'],
+  '/api/v1/admin/bookings/:id/reassign': ['bookings_messages'],
+  '/api/v1/admin/bookings/:id/slots': ['bookings_messages'],
+  '/api/v1/admin/bookings/:id/lawyers': ['bookings_messages'],
+  '/api/v1/admin/bookings/:id/notes': ['bookings_messages'],
+  '/api/v1/admin/booking-settings': ['bookings_messages'],
+  '/api/v1/admin/booking-lawyers': ['bookings_messages'],
+  '/api/v1/admin/booking-lawyers/:id': ['bookings_messages'],
+  '/api/v1/admin/booking-lawyers/:id/time-off': ['bookings_messages'],
 
   // Careers: applicants and their CVs.
   '/api/v1/admin/applications': ['careers'],
@@ -251,6 +266,7 @@ const BODIES: Record<string, Record<string, unknown>> = {
 /** A query a route needs to answer 200 rather than 400. */
 const QUERIES: Record<string, Record<string, string>> = {
   'get /api/v1/admin/search': { q: 'tax' },
+  'get /api/v1/admin/bookings/calendar': { from: '2026-12-14', to: '2026-12-20' },
 };
 
 const send = (route: { method: string; path: string }, token?: string): request.Test => {

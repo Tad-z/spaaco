@@ -30,6 +30,15 @@ export function createResendMailer(
           text: mail.text,
           ...(mail.html === undefined ? {} : { html: mail.html }),
           ...(mail.replyTo === undefined ? {} : { reply_to: mail.replyTo }),
+          ...(mail.attachments === undefined
+            ? {}
+            : {
+                attachments: mail.attachments.map((file) => ({
+                  filename: file.filename,
+                  content: Buffer.from(file.content, 'utf8').toString('base64'),
+                  content_type: file.contentType,
+                })),
+              }),
         }),
       });
 

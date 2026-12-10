@@ -235,3 +235,10 @@ Messages (reply from the admin, forward to an office, statuses), subscribers (fi
 ### Phase A7: Bookings
 
 Discuss a Mandate as real scheduling: bookable lawyers from Our People, weekly hours, time off, public holidays, meeting rules, a public free-slots API, the pipeline (new, confirmed, met, engaged, declined, cancelled, on hold), reschedule, reassign, a manual conflict flag, notes, editable emails with placeholders and reminders, and calendar views. Calendar sync, Teams links and the practice-management conflict search wait for the integrations phase.
+
+- [x] **A7.1 Lawyers, hours, time off, meeting rules and free slots (ADR-111).** Bookable lawyers from Our People with weekly hours, office and meeting modes; time off listing the bookings it affects; public holidays; meeting length, gap, horizon and earliest booking; public `GET /bookings/lawyers` and `GET /bookings/slots`.
+  - **Accept:** slots follow the hours, skip holidays and time off, keep the gap around booked meetings and respect the earliest day and horizon, in Lagos time.
+- [x] **A7.2 Booking and the inbox (ADR-112).** `POST /bookings` with the enquiry's captcha, consent and rate limit; the pipeline (new, confirmed, met, engaged, declined, cancelled, on hold) with notes, history, reschedule, reassign, list, calendar range and CSV export.
+  - **Accept:** two clients racing for one slot get one booking and one 409; a move the pipeline does not allow is a 409; rescheduling or reassigning only lands on a free slot.
+- [ ] **A7.3 Booking emails and reminders (ADR-113).** Editable templates with placeholders (received, confirmed, lawyer, reminder), an `.ics` on confirmation and moves, and the day-before reminder job. Teams links, calendar sync and SMS deferred.
+  - **Accept:** the lawyer's email carries no client details; the reminder goes once, from 09:00 Lagos the day before.

@@ -105,6 +105,15 @@ tags:
   - name: Redirects
     description: What the site asks before showing a 404 (ADR-083).
 
+  - name: Bookings
+    description: |
+      Discuss a Mandate as a booking with a time slot (ADR-111, ADR-112): bookable lawyers,
+      their free slots, and the booking itself. Rate limited; the booking is captcha protected.
+  - name: Admin bookings
+    description: |
+      The bookings inbox, calendar, lawyers' hours and time off, meeting rules and booking emails
+      (ADR-111 to ADR-113). Needs `bookings_messages`.
+
 paths:
   /api/v1/health:
     get:
@@ -10786,6 +10795,742 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/bookings/lawyers:
+    get:
+      tags: [Bookings]
+      operationId: listBookableLawyers
+      summary: Lawyers a client can book
+      description: |
+        The "Select Staff" step of Discuss a Mandate (ADR-111): every bookable lawyer whose profile
+        is published, with their card, office and how they meet clients. Never cached, so a lawyer
+        taken off the list disappears at once.
+      responses:
+        '200':
+          description: The bookable lawyers.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/BookableLawyer' }
+              examples:
+                lawyers:
+                  value:
+                    $ref: '../fixtures/responses/bookings.lawyers.json'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/bookings/slots:
+    get:
+      tags: [Bookings]
+      operationId: listBookingSlots
+      summary: Free times for one lawyer
+      description: |
+        The "Book Time" step (ADR-111). Slots follow the lawyer's weekly hours, skip their time
+        off and public holidays, keep the gap around meetings already booked, and respect the
+        earliest-booking rule and how far ahead clients can book. Times are UTC instants; show
+        them in Lagos time (UTC+1). At most 31 days per request; days outside the bookable
+        window simply have no slots.
+      parameters:
+        - name: lawyer
+          in: query
+          required: true
+          description: A bookable lawyer's `id` from `GET /bookings/lawyers`.
+          schema: { $ref: '#/components/schemas/ObjectId' }
+        - name: from
+          in: query
+          required: true
+          description: First Lagos day, `YYYY-MM-DD`.
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          description: Last Lagos day, inclusive.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: The free slots, earliest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/BookingSlots' }
+              example:
+                data:
+                  lawyer: 665f1a2b3c4d5e6f70819301
+                  meetingMinutes: 30
+                  slots:
+                    - { start: '2026-12-14T09:00:00.000Z', end: '2026-12-14T09:30:00.000Z' }
+                    - { start: '2026-12-14T09:30:00.000Z', end: '2026-12-14T10:00:00.000Z' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/booking-settings:
+    get:
+      tags: [Admin bookings]
+      operationId: getBookingSettings
+      summary: Meeting rules, public holidays and booking emails
+      description: |
+        Booking settings (K8, K9, Z3; ADR-111, ADR-113). Defaults until first saved. The body is a
+        valid `PUT` body. Needs `bookings_messages`.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminBookingSettings'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Admin bookings]
+      operationId: replaceBookingSettings
+      summary: Save the booking settings
+      description: |
+        Applies at once (no draft). A new meeting length applies to new bookings only; existing
+        bookings keep theirs. Audit-logged.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingSettings' }
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminBookingSettings'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/booking-lawyers:
+    get:
+      tags: [Admin bookings]
+      operationId: listAdminBookingLawyers
+      summary: Bookable lawyers, their hours and time off
+      description: Every lawyer added to bookings, bookable or not (K6, K7). Needs `bookings_messages`.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The lawyers, by name.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/BookingLawyerAdmin' }
+              examples:
+                lawyers:
+                  value:
+                    $ref: '../fixtures/responses/admin.booking-lawyers.list.json'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Admin bookings]
+      operationId: createBookingLawyer
+      summary: Make someone from Our People bookable
+      description: |
+        Picks a profile from Our People and sets their weekly hours, office and meeting modes (K7).
+        A person already added is a 409; an unknown person is a 400. Their photo, name and practice
+        areas keep coming from the profile.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingLawyerCreate' }
+            example:
+              person: 665f1a2b3c4d5e6f70819293
+              office: 665f1a2b3c4d5e6f70819294
+              meetingModes: [teams, in_person]
+              weeklyHours:
+                - { day: mon, start: '10:00', end: '15:00' }
+                - { day: wed, start: '10:00', end: '15:00' }
+      responses:
+        '201':
+          $ref: '#/components/responses/AdminBookingLawyer'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/booking-lawyers/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    put:
+      tags: [Admin bookings]
+      operationId: replaceBookingLawyer
+      summary: Change a lawyer's hours, office, meeting modes or bookable switch
+      description: |
+        Bookings already made are kept when hours change; they are listed in the calendar for the
+        firm to move if needed. Turning `bookable` off removes them from Select Staff.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingLawyerWrite' }
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminBookingLawyer'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/booking-lawyers/{id}/time-off:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    post:
+      tags: [Admin bookings]
+      operationId: addBookingTimeOff
+      summary: Add leave, a court day or other time off
+      description: |
+        Whole Lagos days, `from` to `to` inclusive (K6). No slots are offered on those days.
+        `meta.affected` lists the bookings the lawyer already has then (still holding the time),
+        so the firm can reschedule or reassign them; they are not changed.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingTimeOffWrite' }
+            example: { from: '2026-12-14', to: '2026-12-18', type: leave }
+      responses:
+        '201':
+          description: Added; the lawyer, and the bookings it affects.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/BookingLawyerAdmin' }
+                  meta:
+                    type: object
+                    additionalProperties: false
+                    required: [affected]
+                    properties:
+                      affected:
+                        type: array
+                        items: { $ref: '#/components/schemas/BookingRef' }
+              examples:
+                added:
+                  value:
+                    $ref: '../fixtures/responses/admin.booking-lawyers.time-off.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/bookings:
+    post:
+      tags: [Bookings]
+      operationId: createBooking
+      summary: Book a meeting through Discuss a Mandate
+      description: |
+        The three steps in one request (ADR-112): the enquiry fields (Your Info), a bookable
+        `lawyer` (Select Staff) and a free `startsAt` from `GET /bookings/slots` (Book Time), with
+        the meeting `mode`. Rate limited to 5 requests per 10 minutes per IP, captcha protected,
+        and consent is required, exactly as for `POST /enquiries`. The response carries the
+        reference and the firm's on-screen confirmation message, nothing personal.
+
+        A time that is no longer free is a 409 (pick another slot). A lawyer who cannot be booked,
+        or a mode they do not offer, is a 400. A non-empty `website` honeypot receives a 201 and
+        nothing is stored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingRequest'
+            example:
+              fullName: Chiamaka Obi
+              email: chiamaka.obi@example.com
+              phone: '+2348030000101'
+              organization: Obi Foods Ltd
+              summary: VAT on services we export to Ghana. We were assessed last month and want advice.
+              lawyer: 665f1a2b3c4d5e6f70819301
+              startsAt: '2026-12-14T09:00:00.000Z'
+              mode: teams
+              sourcePath: /practice-areas/tax
+              consent: true
+              consentTextVersion: '2026-01'
+              turnstileToken: test
+              website: ''
+      responses:
+        '201':
+          description: Booked.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/BookingReceipt' }
+              example:
+                data:
+                  reference: BKG-7F3K2A
+                  confirmationMessage: Thank you. Your request has been sent.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/bookings:
+    get:
+      tags: [Admin bookings]
+      operationId: listAdminBookings
+      summary: The bookings list
+      description: |
+        Bookings, latest meeting first, with the list's filters and search over client, company,
+        brief and lawyer name (B3). `meta.newCount` is the "3 new" badge,
+        whatever the filters. Personal data; every read is audit-logged.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BookingStatusFilter'
+        - $ref: '#/components/parameters/BookingLawyerFilter'
+        - $ref: '#/components/parameters/BookingOfficeFilter'
+        - $ref: '#/components/parameters/BookingSearch'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of bookings.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/BookingAdmin' }
+                  meta: { $ref: '#/components/schemas/BookingListMeta' }
+              examples:
+                bookings:
+                  value:
+                    $ref: '../fixtures/responses/admin.bookings.list.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/bookings/export:
+    get:
+      tags: [Admin bookings]
+      operationId: exportAdminBookings
+      summary: Download what the filters show, as CSV
+      description: |
+        The list's columns (client, company, lawyer, when, office, status), up to 5,000 rows, latest meeting first; times are
+        Lagos time. Audit-logged with the row count, and refused if that entry cannot be written.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BookingStatusFilter'
+        - $ref: '#/components/parameters/BookingLawyerFilter'
+        - $ref: '#/components/parameters/BookingOfficeFilter'
+        - $ref: '#/components/parameters/BookingSearch'
+      responses:
+        '200':
+          description: A UTF-8 CSV file with a header row.
+          headers:
+            Content-Disposition:
+              description: '`attachment; filename="bookings-YYYY-MM-DD.csv"`'
+              schema: { type: string }
+          content:
+            text/csv:
+              schema:
+                type: string
+              example: |
+                client,company,lawyer,when (Lagos),office,status
+                Chiamaka Obi,Obi Foods Ltd,Dr. John Onyido,2026-12-01 10:00,Lagos,New
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/bookings/calendar:
+    get:
+      tags: [Admin bookings]
+      operationId: getBookingCalendar
+      summary: Bookings in a date range, for the day, week and month views
+      description: |
+        Every booking whose meeting starts in the range (Lagos days, at most 62), with the
+        lawyers' time off in it (B1). Filter by lawyer, office or status
+        as the views do. Audit-logged.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - $ref: '#/components/parameters/BookingStatusFilter'
+        - $ref: '#/components/parameters/BookingLawyerFilter'
+        - $ref: '#/components/parameters/BookingOfficeFilter'
+      responses:
+        '200':
+          description: The range.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/BookingCalendar' }
+              examples:
+                week:
+                  value:
+                    $ref: '../fixtures/responses/admin.bookings.calendar.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/bookings/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags: [Admin bookings]
+      operationId: getAdminBooking
+      summary: One booking
+      description: The booking detail (B2), with its notes and history. Audit-logged.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminBooking'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/bookings/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    post:
+      tags: [Admin bookings]
+      operationId: changeBookingStatus
+      summary: Confirm, flag, mark met, engage, decline, cancel or reopen
+      description: |
+        Moves a booking along the pipeline (ADR-112). The allowed moves are
+        new → confirmed, on_hold, declined, cancelled; on_hold → new, confirmed, declined,
+        cancelled; confirmed → met, on_hold, declined, cancelled; met → engaged, declined;
+        declined → new, met; cancelled → new. Any other move is a 409.
+
+        `confirmed` always emails the client the confirmation template (with the `.ics` when set). `on_hold` needs a `note` for the partner, tells the lawyer and
+        not the client. For declined, cancelled and engaged, `notifyClient` with a `message` emails the client the firm's own words. Reopening a meeting still ahead needs its time to be free (409 if not).
+        Each change adds a history line and is audit-logged.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingStatusChange' }
+            example:
+              status: declined
+              reason: Client chose not to go ahead
+              notifyClient: true
+              message: Thank you for meeting Dr. Mayomi. As agreed, we will not take this forward for now.
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminBooking'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/bookings/{id}/reschedule:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    post:
+      tags: [Admin bookings]
+      operationId: rescheduleBooking
+      summary: Move a booking to another free slot
+      description: |
+        Same lawyer, same length (B3). `startsAt` must be one of
+        `GET /admin/bookings/{id}/slots`; otherwise 409. Only new, on-hold and confirmed bookings
+        move. With `notifyClient` the client gets the firm's message, the new time and the updated
+        `.ics`; the day-before reminder is re-armed.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingReschedule' }
+            example:
+              startsAt: '2026-12-03T10:00:00.000Z'
+              notifyClient: true
+              message: Dr. Onyido is in court on Thursday afternoon, so we have moved your meeting to the morning.
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminBooking'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/bookings/{id}/reassign:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    post:
+      tags: [Admin bookings]
+      operationId: reassignBooking
+      summary: Give a booking to another free lawyer
+      description: |
+        Same time (B4). The lawyer must be bookable (404 otherwise) and free then, as
+        `GET /admin/bookings/{id}/lawyers` lists (409 otherwise). The booking takes the new
+        lawyer's office. `notifyNewLawyer` emails the new lawyer their booking (the reference and a link, not the
+        brief), `notifyPreviousLawyer` tells the previous one, and `notifyClient` tells the client.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingReassign' }
+            example:
+              {
+                lawyer: 665f1a2b3c4d5e6f70819302,
+                notifyClient: true,
+                notifyNewLawyer: true,
+                notifyPreviousLawyer: true,
+              }
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminBooking'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/bookings/{id}/slots:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags: [Admin bookings]
+      operationId: listAdminBookingSlots
+      summary: The booked lawyer's free slots, for rescheduling
+      description: |
+        As the public slots, for this booking's lawyer and length, ignoring the booking itself, and
+        from now rather than from the client's earliest-booking day. At most 31 days.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: The free slots, earliest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/BookingSlots' }
+              example:
+                data:
+                  lawyer: 665f1a2b3c4d5e6f70819301
+                  meetingMinutes: 30
+                  slots:
+                    - { start: '2026-12-03T08:00:00.000Z', end: '2026-12-03T08:30:00.000Z' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/bookings/{id}/lawyers:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags: [Admin bookings]
+      operationId: listFreeBookingLawyers
+      summary: Other lawyers free at this booking's time
+      description: For "Reassign to another lawyer" (B4). Busy lawyers are left out.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The free lawyers.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/BookingLawyerAdmin' }
+              examples:
+                lawyers:
+                  value:
+                    $ref: '../fixtures/responses/admin.booking-lawyers.list.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/bookings/{id}/notes:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    post:
+      tags: [Admin bookings]
+      operationId: addBookingNote
+      summary: Add an internal note
+      description: Only the firm sees notes. Kept with the author's name and the time.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingNoteCreate' }
+            example: { text: Client previously wrote to us about VAT in 2025. }
+      responses:
+        '201':
+          $ref: '#/components/responses/AdminBooking'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -10797,6 +11542,28 @@ components:
         together with `?preview=true`, which includes draft content in the response.
 
   parameters:
+    BookingStatusFilter:
+      name: status
+      in: query
+      required: false
+      schema: { $ref: '#/components/schemas/BookingStatus' }
+    BookingLawyerFilter:
+      name: lawyer
+      in: query
+      required: false
+      description: A bookable lawyer's `id`.
+      schema: { $ref: '#/components/schemas/ObjectId' }
+    BookingOfficeFilter:
+      name: office
+      in: query
+      required: false
+      schema: { $ref: '#/components/schemas/ObjectId' }
+    BookingSearch:
+      name: q
+      in: query
+      required: false
+      description: Client, company, brief or lawyer name.
+      schema: { type: string, minLength: 1, maxLength: 100 }
     Preview:
       name: preview
       in: query
@@ -11322,6 +12089,53 @@ components:
           example:
             data:
               reference: ENQ-7F3K2A
+
+    AdminBookingSettings:
+      description: The booking settings.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [data]
+            properties:
+              data:
+                $ref: '#/components/schemas/BookingSettings'
+          examples:
+            settings:
+              value:
+                $ref: '../fixtures/responses/admin.booking-settings.json'
+    AdminBookingLawyer:
+      description: One bookable lawyer.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [data]
+            properties:
+              data:
+                $ref: '#/components/schemas/BookingLawyerAdmin'
+          examples:
+            lawyer:
+              value:
+                $ref: '../fixtures/responses/admin.booking-lawyers.detail.json'
+
+    AdminBooking:
+      description: One booking.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [data]
+            properties:
+              data:
+                $ref: '#/components/schemas/BookingAdmin'
+          examples:
+            booking:
+              value:
+                $ref: '../fixtures/responses/admin.bookings.detail.json'
 
   schemas:
     ObjectId:
@@ -18837,3 +19651,467 @@ components:
       properties:
         to: { type: string }
         type: { $ref: '#/components/schemas/RedirectType' }
+    BookingStatus:
+      type: string
+      description: |
+        Where a booking is in the pipeline (ADR-112). `on_hold` is a possible conflict waiting for
+        a partner; the client is not told.
+      enum: [new, confirmed, on_hold, met, engaged, declined, cancelled]
+    MeetingMode:
+      type: string
+      description: How a lawyer meets clients. Teams links are added by hand until the Microsoft 365 connection exists.
+      enum: [teams, in_person]
+    Weekday:
+      type: string
+      enum: [mon, tue, wed, thu, fri, sat, sun]
+    TimeOffType:
+      type: string
+      enum: [leave, court, other]
+    BookingEarliest:
+      type: string
+      description: |
+        The first day a client can book. `same_day` allows any later time today, `next_day`
+        tomorrow, and `next_working_day` the next Monday to Friday that is not a public holiday.
+      enum: [same_day, next_day, next_working_day]
+    BookingWeeklyWindow:
+      type: object
+      additionalProperties: false
+      required: [day, start, end]
+      description: One stretch of a weekday, Lagos time. A day may have more than one.
+      properties:
+        day: { $ref: '#/components/schemas/Weekday' }
+        start: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', examples: ['10:00'] }
+        end: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', examples: ['16:00'] }
+    BookingTimeOffWrite:
+      type: object
+      additionalProperties: false
+      required: [from, to, type]
+      properties:
+        from: { type: string, format: date, description: 'First Lagos day off.' }
+        to: { type: string, format: date, description: 'Last Lagos day off, inclusive.' }
+        type: { $ref: '#/components/schemas/TimeOffType' }
+    BookingTimeOff:
+      type: object
+      additionalProperties: false
+      required: [id, from, to, type]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        type: { $ref: '#/components/schemas/TimeOffType' }
+    BookableLawyer:
+      type: object
+      additionalProperties: false
+      required: [id, person, office, meetingModes]
+      description: A lawyer on the Select Staff step. `id` is what `slots` and a booking take.
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        person: { $ref: '#/components/schemas/PersonSummary' }
+        office:
+          oneOf:
+            - $ref: '#/components/schemas/OfficeRef'
+            - type: 'null'
+        meetingModes:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/MeetingMode' }
+    BookingSlot:
+      type: object
+      additionalProperties: false
+      required: [start, end]
+      properties:
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+    BookingSlots:
+      type: object
+      additionalProperties: false
+      required: [lawyer, meetingMinutes, slots]
+      properties:
+        lawyer: { $ref: '#/components/schemas/ObjectId' }
+        meetingMinutes: { type: integer }
+        slots:
+          type: array
+          items: { $ref: '#/components/schemas/BookingSlot' }
+    BookingPersonRef:
+      type: object
+      additionalProperties: false
+      required: [id, slug, displayName, roleLabel]
+      description: The Our People profile behind a bookable lawyer.
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        slug: { $ref: '#/components/schemas/Slug' }
+        displayName: { type: string }
+        roleLabel: { type: string }
+    BookingLawyerWrite:
+      type: object
+      additionalProperties: false
+      required: [office, meetingModes, weeklyHours]
+      properties:
+        office:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: The office they meet clients at; it routes booking alerts (ADR-081).
+        meetingModes:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/MeetingMode' }
+        weeklyHours:
+          type: array
+          maxItems: 21
+          description: An empty list means never bookable, whatever `bookable` says.
+          items: { $ref: '#/components/schemas/BookingWeeklyWindow' }
+        bookable:
+          type: boolean
+          default: true
+          description: Shown on Select Staff. Off keeps their bookings and hides them from clients.
+    BookingLawyerCreate:
+      type: object
+      additionalProperties: false
+      required: [person, office, meetingModes, weeklyHours]
+      description: A `BookingLawyerWrite` plus the People profile.
+      properties:
+        person: { $ref: '#/components/schemas/ObjectId' }
+        office:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+        meetingModes:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/MeetingMode' }
+        weeklyHours:
+          type: array
+          maxItems: 21
+          items: { $ref: '#/components/schemas/BookingWeeklyWindow' }
+        bookable: { type: boolean, default: true }
+    BookingLawyerAdmin:
+      type: object
+      additionalProperties: false
+      required: [id, person, office, meetingModes, weeklyHours, bookable, timeOff]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        person:
+          oneOf:
+            - $ref: '#/components/schemas/BookingPersonRef'
+            - type: 'null'
+          description: Null only if the profile was deleted.
+        office:
+          oneOf:
+            - $ref: '#/components/schemas/OfficeRef'
+            - type: 'null'
+        meetingModes:
+          type: array
+          items: { $ref: '#/components/schemas/MeetingMode' }
+        weeklyHours:
+          type: array
+          items: { $ref: '#/components/schemas/BookingWeeklyWindow' }
+        bookable: { type: boolean }
+        timeOff:
+          type: array
+          description: Earliest first.
+          items: { $ref: '#/components/schemas/BookingTimeOff' }
+    BookingRef:
+      type: object
+      additionalProperties: false
+      required: [id, reference, fullName, startsAt, status]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        reference: { type: string }
+        fullName: { type: string }
+        startsAt: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/BookingStatus' }
+    BookingEmailTemplate:
+      type: object
+      additionalProperties: false
+      required: [subject, body]
+      description: |
+        Plain text. Placeholders in braces are filled for each booking: `{firstName}`, `{lawyer}`,
+        `{dateTime}` (Lagos time), `{where}` (Microsoft Teams with its link, or the office and its
+        address), `{meetingLink}` (the Teams link, or "to follow"), `{officeAddress}` and
+        `{reference}`. The lawyer's email also has `{link}` (the booking in the dashboard) and never
+        gets `{firstName}` or anything else the client typed.
+      properties:
+        subject: { type: string, minLength: 1, maxLength: 200 }
+        body: { type: string, minLength: 1, maxLength: 5000 }
+    BookingEmails:
+      type: object
+      additionalProperties: false
+      required: [received, confirmed, lawyerNew, reminder]
+      properties:
+        received:
+          $ref: '#/components/schemas/BookingEmailTemplate'
+          description: To the client at once.
+        confirmed:
+          $ref: '#/components/schemas/BookingEmailTemplate'
+          description: To the client when the firm confirms.
+        lawyerNew:
+          $ref: '#/components/schemas/BookingEmailTemplate'
+          description: To the lawyer booked, and to a lawyer a booking is reassigned to.
+        reminder:
+          $ref: '#/components/schemas/BookingEmailTemplate'
+          description: To the client at 09:00 Lagos time the day before a confirmed meeting.
+    BookingSettings:
+      type: object
+      additionalProperties: false
+      required:
+        - meetingMinutes
+        - gapMinutes
+        - horizonWeeks
+        - earliest
+        - publicHolidays
+        - confirmationMessage
+        - remindDayBefore
+        - attachIcs
+        - replyTo
+        - emails
+      properties:
+        meetingMinutes: { type: integer, enum: [30, 45, 60] }
+        gapMinutes:
+          type: integer
+          minimum: 0
+          maximum: 120
+          description: Kept free either side of a booked meeting.
+        horizonWeeks:
+          { type: integer, minimum: 1, maximum: 26, description: 'How far ahead clients can book.' }
+        earliest: { $ref: '#/components/schemas/BookingEarliest' }
+        publicHolidays:
+          type: array
+          maxItems: 60
+          description: |
+            Lagos days nobody is bookable (25, 26 Dec and 1 Jan in the design). No screen edits them
+            yet; the dashboard sends back what it read.
+          items: { type: string, format: date }
+        confirmationMessage:
+          type: string
+          minLength: 1
+          maxLength: 300
+          description: Shown on screen after a client books; returned by `POST /bookings`.
+        remindDayBefore: { type: boolean, description: 'Send the reminder email.' }
+        attachIcs:
+          { type: boolean, description: 'Attach the meeting (.ics) to the confirmation email.' }
+        replyTo:
+          type: [string, 'null']
+          format: email
+          maxLength: 254
+          description: Where a client's reply to a booking email goes.
+        emails: { $ref: '#/components/schemas/BookingEmails' }
+    BookingRequest:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          fullName,
+          email,
+          summary,
+          lawyer,
+          startsAt,
+          mode,
+          consent,
+          consentTextVersion,
+          turnstileToken,
+        ]
+      description: The enquiry form's fields (without `preferredOffice`) plus the lawyer, time and mode.
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 254 }
+        phone: { type: string, maxLength: 20 }
+        organization: { type: string, maxLength: 160 }
+        summary: { type: string, minLength: 20, maxLength: 2000 }
+        lawyer:
+          $ref: '#/components/schemas/ObjectId'
+          description: A bookable lawyer's `id` from `GET /bookings/lawyers`.
+        startsAt:
+          type: string
+          format: date-time
+          description: A slot's `start` from `GET /bookings/slots`.
+        mode: { $ref: '#/components/schemas/MeetingMode' }
+        sourcePath:
+          type: string
+          maxLength: 300
+          description: The page the form was opened on, such as `/practice-areas/tax`.
+        consent: { const: true }
+        consentTextVersion: { type: string, maxLength: 40 }
+        turnstileToken: { type: string, maxLength: 2048 }
+        website: { type: string, maxLength: 200, description: 'Honeypot; leave empty.' }
+    BookingReceipt:
+      type: object
+      additionalProperties: false
+      required: [reference, confirmationMessage]
+      properties:
+        reference: { type: string, examples: ['BKG-7F3K2A'] }
+        confirmationMessage:
+          type: string
+          description: The firm's on-screen message (booking settings).
+    BookingLawyerRef:
+      type: object
+      additionalProperties: false
+      required: [id, displayName]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        displayName: { type: string }
+    BookingNote:
+      type: object
+      additionalProperties: false
+      required: [id, text, byName, at]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        text: { type: string }
+        byName: { type: [string, 'null'] }
+        at: { type: string, format: date-time }
+    BookingHistoryEntry:
+      type: object
+      additionalProperties: false
+      required: [at, action, text, byName]
+      properties:
+        at: { type: string, format: date-time }
+        action:
+          type: string
+          description: booked, emailed, a status, rescheduled, reassigned or reminded.
+        text:
+          { type: string, examples: ['Moved from 2026-12-03 15:00 to 2026-12-03 11:00 by Ada.'] }
+        byName: { type: [string, 'null'] }
+    BookingAdmin:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - reference
+        - status
+        - fullName
+        - organization
+        - email
+        - phone
+        - summary
+        - lawyer
+        - office
+        - startsAt
+        - durationMinutes
+        - mode
+        - conflictNote
+        - notes
+        - history
+        - createdAt
+      description: |
+        A booking as the dashboard shows it. Personal data. `ipHash` and the user agent are stored
+        for abuse investigation and never returned.
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        reference: { type: string }
+        status: { $ref: '#/components/schemas/BookingStatus' }
+        fullName: { type: string }
+        organization: { type: [string, 'null'] }
+        email: { type: string }
+        phone: { type: [string, 'null'] }
+        summary: { type: string, description: 'Their brief.' }
+        lawyer:
+          oneOf:
+            - $ref: '#/components/schemas/BookingLawyerRef'
+            - type: 'null'
+        office:
+          oneOf:
+            - $ref: '#/components/schemas/OfficeRef'
+            - type: 'null'
+        startsAt: { type: string, format: date-time }
+        durationMinutes: { type: integer }
+        mode: { $ref: '#/components/schemas/MeetingMode' }
+        conflictNote:
+          type: [string, 'null']
+          description: The note for the partner when it was put on hold.
+        notes:
+          type: array
+          items: { $ref: '#/components/schemas/BookingNote' }
+        history:
+          type: array
+          description: Oldest first.
+          items: { $ref: '#/components/schemas/BookingHistoryEntry' }
+        createdAt: { type: string, format: date-time }
+    BookingListMeta:
+      type: object
+      additionalProperties: false
+      required: [page, pageSize, total, totalPages, newCount]
+      properties:
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1 }
+        total: { type: integer, minimum: 0 }
+        totalPages: { type: integer, minimum: 0 }
+        newCount: { type: integer, minimum: 0, description: 'Bookings waiting in New, unfiltered.' }
+    BookingCalendar:
+      type: object
+      additionalProperties: false
+      required: [bookings, timeOff]
+      properties:
+        bookings:
+          type: array
+          description: Earliest first.
+          items: { $ref: '#/components/schemas/BookingAdmin' }
+        timeOff:
+          type: array
+          description: Time off overlapping the range (the "Court · Onyido" blocks).
+          items:
+            type: object
+            additionalProperties: false
+            required: [lawyer, from, to, type]
+            properties:
+              lawyer: { $ref: '#/components/schemas/BookingLawyerRef' }
+              from: { type: string, format: date }
+              to: { type: string, format: date }
+              type: { $ref: '#/components/schemas/TimeOffType' }
+    BookingStatusChange:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { $ref: '#/components/schemas/BookingStatus' }
+        reason:
+          { type: string, minLength: 1, maxLength: 200, description: 'For declined or cancelled.' }
+        note: { type: string, minLength: 1, maxLength: 1000, description: 'Required for on_hold.' }
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: The firm's message to the client for declined, cancelled or engaged; required with `notifyClient`.
+        notifyClient: { type: boolean, default: false }
+        remind: { type: boolean, description: 'Send the day-before reminder (confirming).' }
+        matter:
+          type: object
+          additionalProperties: false
+          description: When engaging.
+          properties:
+            name: { type: [string, 'null'], maxLength: 200 }
+            practiceArea:
+              oneOf:
+                - $ref: '#/components/schemas/ObjectId'
+                - type: 'null'
+            lead:
+              oneOf:
+                - $ref: '#/components/schemas/ObjectId'
+                - type: 'null'
+    BookingReschedule:
+      type: object
+      additionalProperties: false
+      required: [startsAt]
+      properties:
+        startsAt: { type: string, format: date-time }
+        notifyClient: { type: boolean, default: true }
+        message: { type: string, minLength: 1, maxLength: 2000 }
+    BookingReassign:
+      type: object
+      additionalProperties: false
+      required: [lawyer]
+      properties:
+        lawyer: { $ref: '#/components/schemas/ObjectId' }
+        notifyClient: { type: boolean, default: true }
+        notifyNewLawyer:
+          { type: boolean, default: true, description: 'Email the new lawyer their booking.' }
+        notifyPreviousLawyer:
+          { type: boolean, default: true, description: 'Let the previous lawyer know.' }
+        message: { type: string, minLength: 1, maxLength: 2000 }
+    BookingNoteCreate:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 2000 }

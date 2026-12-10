@@ -5,9 +5,11 @@ import { setupTestDb } from '../../support/setup-db.js';
 import { createTestUser } from '../../support/auth.js';
 import { runSeed } from '../../../scripts/seed.js';
 import { makeMedia } from '../../support/factories.js';
+import type { Types } from 'mongoose';
 import {
   Award,
   CustomPage,
+  BookingLawyer,
   Faq,
   Industry,
   Insight,
@@ -249,7 +251,9 @@ function publicGetPaths(): string[] {
 async function concreteUrls(): Promise<string[]> {
   const [practiceArea, person, insight, job, directory] = await Promise.all([
     PracticeArea.findOne({ status: 'published' }).select('slug').lean<{ slug: string } | null>(),
-    Person.findOne({ status: 'published' }).select('slug').lean<{ slug: string } | null>(),
+    Person.findOne({ status: 'published' })
+      .select('slug')
+      .lean<{ _id: Types.ObjectId; slug: string } | null>(),
     Insight.findOne({ status: 'published' }).select('slug').lean<{ slug: string } | null>(),
     Job.findOne({ status: 'published' }).select('_id').lean<{ _id: unknown } | null>(),
     RecognitionDirectory.findOne({ status: 'published' })
@@ -305,6 +309,17 @@ async function concreteUrls(): Promise<string[]> {
         { upsert: true }
       );
       urls.push(`${path}?path=/our-team`);
+      continue;
+    }
+
+    if (path === `${API_PREFIX}/bookings/slots`) {
+      // A published lawyer made bookable, so the slots answer 200 (ADR-111).
+      const lawyer = await BookingLawyer.create({
+        person: person?._id,
+        meetingModes: ['teams'],
+        weeklyHours: [{ day: 'mon', start: '10:00', end: '12:00' }],
+      });
+      urls.push(`${path}?lawyer=${lawyer._id.toString()}&from=2026-12-14&to=2026-12-20`);
       continue;
     }
 

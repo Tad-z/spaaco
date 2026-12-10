@@ -74,7 +74,8 @@ async function firmName(): Promise<string> {
   return settings?.firmName ?? 'S. P. A. Ajibade & Co.';
 }
 
-const firstNameOf = (fullName: string): string => fullName.trim().split(/\s+/)[0] ?? fullName;
+export const firstNameOf = (fullName: string): string =>
+  fullName.trim().split(/\s+/)[0] ?? fullName;
 
 /**
  * Verify the token, or fail with the field named.
@@ -118,7 +119,7 @@ async function acknowledge(
  * unique index turns one into a 500 on a perfectly good submission. One retry
  * makes the odds of a visible failure vanishingly small.
  */
-async function createWithReference<T>(
+export async function createWithReference<T>(
   prefix: ReferencePrefix,
   create: (reference: string) => Promise<T>
 ): Promise<T> {
@@ -132,11 +133,11 @@ async function createWithReference<T>(
   }
 }
 
-const isDuplicateKey = (error: unknown): boolean =>
+export const isDuplicateKey = (error: unknown): boolean =>
   error instanceof Error && 'code' in error && (error as { code: unknown }).code === 11000;
 
 /** What every stored submission carries about its sender and their consent. */
-function envelope(
+export function envelope(
   reference: string,
   body: { consentTextVersion: string },
   context: RequestContext

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BOOKING_EARLIEST,
+  BOOKING_STATUSES,
   BROKEN_LINK_REASONS,
   BUTTON_STYLES,
   EMPLOYMENT_TYPES,
@@ -8,12 +10,15 @@ import {
   INSIGHT_FORMATS,
   LINK_KINDS,
   MEDIA_KINDS,
+  MEETING_MODES,
   NOTIFICATION_TYPES,
   PAGE_KEYS,
   PERSON_ROLE_FILTERS,
   PERSON_ROLES,
   PUBLIC_INSIGHT_CATEGORIES,
   REDIRECT_SOURCES,
+  TIME_OFF_TYPES,
+  WEEKDAYS,
   WORK_MODES,
 } from '../../../src/constants/enums.js';
 import { BUILT_IN_ROLES, PERMISSIONS } from '../../../src/constants/permissions.js';
@@ -50,6 +55,11 @@ const cases = [
   { name: 'RedirectSource', constant: REDIRECT_SOURCES },
   { name: 'ButtonStyle', constant: BUTTON_STYLES },
   { name: 'BrokenLinkReason', constant: BROKEN_LINK_REASONS },
+  { name: 'BookingStatus', constant: BOOKING_STATUSES },
+  { name: 'MeetingMode', constant: MEETING_MODES },
+  { name: 'Weekday', constant: WEEKDAYS },
+  { name: 'TimeOffType', constant: TIME_OFF_TYPES },
+  { name: 'BookingEarliest', constant: BOOKING_EARLIEST },
   { name: 'BuiltInRole', constant: BUILT_IN_ROLES },
   { name: 'Permission', constant: PERMISSIONS },
 ] as const;

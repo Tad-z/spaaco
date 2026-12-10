@@ -1,0 +1,49 @@
+{
+  "data": {
+    "id": "665f1a2b3c4d5e6f70819301",
+    "person": {
+      "id": "665f00000000000000001015",
+      "slug": "babatunde-ajibade",
+      "displayName": "Dr. Babatunde Ajibade, SAN",
+      "roleLabel": "Managing Partner"
+    },
+    "office": {
+      "id": "665f00000000000000002001",
+      "slug": "lagos",
+      "name": "Lagos"
+    },
+    "meetingModes": ["teams", "in_person"],
+    "weeklyHours": [
+      {
+        "day": "mon",
+        "start": "10:00",
+        "end": "13:00"
+      },
+      {
+        "day": "wed",
+        "start": "10:00",
+        "end": "13:00"
+      }
+    ],
+    "bookable": true,
+    "timeOff": [
+      {
+        "id": "665f1a2b3c4d5e6f70819310",
+        "from": "2026-12-14",
+        "to": "2026-12-18",
+        "type": "leave"
+      }
+    ]
+  },
+  "meta": {
+    "affected": [
+      {
+        "id": "665f1a2b3c4d5e6f70819320",
+        "reference": "BKG-7F3K2A",
+        "fullName": "Kunle Ajayi",
+        "startsAt": "2026-12-15T14:00:00.000Z",
+        "status": "confirmed"
+      }
+    ]
+  }
+}

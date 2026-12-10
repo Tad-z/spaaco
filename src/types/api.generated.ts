@@ -5408,6 +5408,421 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/lawyers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lawyers a client can book
+         * @description The "Select Staff" step of Discuss a Mandate (ADR-111): every bookable lawyer whose profile
+         *     is published, with their card, office and how they meet clients. Never cached, so a lawyer
+         *     taken off the list disappears at once.
+         */
+        get: operations["listBookableLawyers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Free times for one lawyer
+         * @description The "Book Time" step (ADR-111). Slots follow the lawyer's weekly hours, skip their time
+         *     off and public holidays, keep the gap around meetings already booked, and respect the
+         *     earliest-booking rule and how far ahead clients can book. Times are UTC instants; show
+         *     them in Lagos time (UTC+1). At most 31 days per request; days outside the bookable
+         *     window simply have no slots.
+         */
+        get: operations["listBookingSlots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/booking-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meeting rules, public holidays and booking emails
+         * @description Booking settings (K8, K9, Z3; ADR-111, ADR-113). Defaults until first saved. The body is a
+         *     valid `PUT` body. Needs `bookings_messages`.
+         */
+        get: operations["getBookingSettings"];
+        /**
+         * Save the booking settings
+         * @description Applies at once (no draft). A new meeting length applies to new bookings only; existing
+         *     bookings keep theirs. Audit-logged.
+         */
+        put: operations["replaceBookingSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/booking-lawyers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bookable lawyers, their hours and time off
+         * @description Every lawyer added to bookings, bookable or not (K6, K7). Needs `bookings_messages`.
+         */
+        get: operations["listAdminBookingLawyers"];
+        put?: never;
+        /**
+         * Make someone from Our People bookable
+         * @description Picks a profile from Our People and sets their weekly hours, office and meeting modes (K7).
+         *     A person already added is a 409; an unknown person is a 400. Their photo, name and practice
+         *     areas keep coming from the profile.
+         */
+        post: operations["createBookingLawyer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/booking-lawyers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a lawyer's hours, office, meeting modes or bookable switch
+         * @description Bookings already made are kept when hours change; they are listed in the calendar for the
+         *     firm to move if needed. Turning `bookable` off removes them from Select Staff.
+         */
+        put: operations["replaceBookingLawyer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/booking-lawyers/{id}/time-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add leave, a court day or other time off
+         * @description Whole Lagos days, `from` to `to` inclusive (K6). No slots are offered on those days.
+         *     `meta.affected` lists the bookings the lawyer already has then (still holding the time),
+         *     so the firm can reschedule or reassign them; they are not changed.
+         */
+        post: operations["addBookingTimeOff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Book a meeting through Discuss a Mandate
+         * @description The three steps in one request (ADR-112): the enquiry fields (Your Info), a bookable
+         *     `lawyer` (Select Staff) and a free `startsAt` from `GET /bookings/slots` (Book Time), with
+         *     the meeting `mode`. Rate limited to 5 requests per 10 minutes per IP, captcha protected,
+         *     and consent is required, exactly as for `POST /enquiries`. The response carries the
+         *     reference and the firm's on-screen confirmation message, nothing personal.
+         *
+         *     A time that is no longer free is a 409 (pick another slot). A lawyer who cannot be booked,
+         *     or a mode they do not offer, is a 400. A non-empty `website` honeypot receives a 201 and
+         *     nothing is stored.
+         */
+        post: operations["createBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The bookings list
+         * @description Bookings, latest meeting first, with the list's filters and search over client, company,
+         *     brief and lawyer name (B3). `meta.newCount` is the "3 new" badge,
+         *     whatever the filters. Personal data; every read is audit-logged.
+         */
+        get: operations["listAdminBookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download what the filters show, as CSV
+         * @description The list's columns (client, company, lawyer, when, office, status), up to 5,000 rows, latest meeting first; times are
+         *     Lagos time. Audit-logged with the row count, and refused if that entry cannot be written.
+         */
+        get: operations["exportAdminBookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bookings in a date range, for the day, week and month views
+         * @description Every booking whose meeting starts in the range (Lagos days, at most 62), with the
+         *     lawyers' time off in it (B1). Filter by lawyer, office or status
+         *     as the views do. Audit-logged.
+         */
+        get: operations["getBookingCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One booking
+         * @description The booking detail (B2), with its notes and history. Audit-logged.
+         */
+        get: operations["getAdminBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm, flag, mark met, engage, decline, cancel or reopen
+         * @description Moves a booking along the pipeline (ADR-112). The allowed moves are
+         *     new → confirmed, on_hold, declined, cancelled; on_hold → new, confirmed, declined,
+         *     cancelled; confirmed → met, on_hold, declined, cancelled; met → engaged, declined;
+         *     declined → new, met; cancelled → new. Any other move is a 409.
+         *
+         *     `confirmed` always emails the client the confirmation template (with the `.ics` when set). `on_hold` needs a `note` for the partner, tells the lawyer and
+         *     not the client. For declined, cancelled and engaged, `notifyClient` with a `message` emails the client the firm's own words. Reopening a meeting still ahead needs its time to be free (409 if not).
+         *     Each change adds a history line and is audit-logged.
+         */
+        post: operations["changeBookingStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a booking to another free slot
+         * @description Same lawyer, same length (B3). `startsAt` must be one of
+         *     `GET /admin/bookings/{id}/slots`; otherwise 409. Only new, on-hold and confirmed bookings
+         *     move. With `notifyClient` the client gets the firm's message, the new time and the updated
+         *     `.ics`; the day-before reminder is re-armed.
+         */
+        post: operations["rescheduleBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{id}/reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a booking to another free lawyer
+         * @description Same time (B4). The lawyer must be bookable (404 otherwise) and free then, as
+         *     `GET /admin/bookings/{id}/lawyers` lists (409 otherwise). The booking takes the new
+         *     lawyer's office. `notifyNewLawyer` emails the new lawyer their booking (the reference and a link, not the
+         *     brief), `notifyPreviousLawyer` tells the previous one, and `notifyClient` tells the client.
+         */
+        post: operations["reassignBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{id}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The booked lawyer's free slots, for rescheduling
+         * @description As the public slots, for this booking's lawyer and length, ignoring the booking itself, and
+         *     from now rather than from the client's earliest-booking day. At most 31 days.
+         */
+        get: operations["listAdminBookingSlots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{id}/lawyers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Other lawyers free at this booking's time
+         * @description For "Reassign to another lawyer" (B4). Busy lawyers are left out.
+         */
+        get: operations["listFreeBookingLawyers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add an internal note
+         * @description Only the firm sees notes. Kept with the author's name and the time.
+         */
+        post: operations["addBookingNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -9557,6 +9972,313 @@ export interface components {
             to: string;
             type: components["schemas"]["RedirectType"];
         };
+        /**
+         * @description Where a booking is in the pipeline (ADR-112). `on_hold` is a possible conflict waiting for
+         *     a partner; the client is not told.
+         * @enum {string}
+         */
+        BookingStatus: "new" | "confirmed" | "on_hold" | "met" | "engaged" | "declined" | "cancelled";
+        /**
+         * @description How a lawyer meets clients. Teams links are added by hand until the Microsoft 365 connection exists.
+         * @enum {string}
+         */
+        MeetingMode: "teams" | "in_person";
+        /** @enum {string} */
+        Weekday: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+        /** @enum {string} */
+        TimeOffType: "leave" | "court" | "other";
+        /**
+         * @description The first day a client can book. `same_day` allows any later time today, `next_day`
+         *     tomorrow, and `next_working_day` the next Monday to Friday that is not a public holiday.
+         * @enum {string}
+         */
+        BookingEarliest: "same_day" | "next_day" | "next_working_day";
+        /** @description One stretch of a weekday, Lagos time. A day may have more than one. */
+        BookingWeeklyWindow: {
+            day: components["schemas"]["Weekday"];
+            /** @example 10:00 */
+            start: string;
+            /** @example 16:00 */
+            end: string;
+        };
+        BookingTimeOffWrite: {
+            /**
+             * Format: date
+             * @description First Lagos day off.
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description Last Lagos day off, inclusive.
+             */
+            to: string;
+            type: components["schemas"]["TimeOffType"];
+        };
+        BookingTimeOff: {
+            id: components["schemas"]["ObjectId"];
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            type: components["schemas"]["TimeOffType"];
+        };
+        /** @description A lawyer on the Select Staff step. `id` is what `slots` and a booking take. */
+        BookableLawyer: {
+            id: components["schemas"]["ObjectId"];
+            person: components["schemas"]["PersonSummary"];
+            office: components["schemas"]["OfficeRef"] | null;
+            meetingModes: components["schemas"]["MeetingMode"][];
+        };
+        BookingSlot: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+        };
+        BookingSlots: {
+            lawyer: components["schemas"]["ObjectId"];
+            meetingMinutes: number;
+            slots: components["schemas"]["BookingSlot"][];
+        };
+        /** @description The Our People profile behind a bookable lawyer. */
+        BookingPersonRef: {
+            id: components["schemas"]["ObjectId"];
+            slug: components["schemas"]["Slug"];
+            displayName: string;
+            roleLabel: string;
+        };
+        BookingLawyerWrite: {
+            /** @description The office they meet clients at; it routes booking alerts (ADR-081). */
+            office: components["schemas"]["ObjectId"] | null;
+            meetingModes: components["schemas"]["MeetingMode"][];
+            /** @description An empty list means never bookable, whatever `bookable` says. */
+            weeklyHours: components["schemas"]["BookingWeeklyWindow"][];
+            /**
+             * @description Shown on Select Staff. Off keeps their bookings and hides them from clients.
+             * @default true
+             */
+            bookable: boolean;
+        };
+        /** @description A `BookingLawyerWrite` plus the People profile. */
+        BookingLawyerCreate: {
+            person: components["schemas"]["ObjectId"];
+            office: components["schemas"]["ObjectId"] | null;
+            meetingModes: components["schemas"]["MeetingMode"][];
+            weeklyHours: components["schemas"]["BookingWeeklyWindow"][];
+            /** @default true */
+            bookable: boolean;
+        };
+        BookingLawyerAdmin: {
+            id: components["schemas"]["ObjectId"];
+            /** @description Null only if the profile was deleted. */
+            person: components["schemas"]["BookingPersonRef"] | null;
+            office: components["schemas"]["OfficeRef"] | null;
+            meetingModes: components["schemas"]["MeetingMode"][];
+            weeklyHours: components["schemas"]["BookingWeeklyWindow"][];
+            bookable: boolean;
+            /** @description Earliest first. */
+            timeOff: components["schemas"]["BookingTimeOff"][];
+        };
+        BookingRef: {
+            id: components["schemas"]["ObjectId"];
+            reference: string;
+            fullName: string;
+            /** Format: date-time */
+            startsAt: string;
+            status: components["schemas"]["BookingStatus"];
+        };
+        /**
+         * @description Plain text. Placeholders in braces are filled for each booking: `{firstName}`, `{lawyer}`,
+         *     `{dateTime}` (Lagos time), `{where}` (Microsoft Teams with its link, or the office and its
+         *     address), `{meetingLink}` (the Teams link, or "to follow"), `{officeAddress}` and
+         *     `{reference}`. The lawyer's email also has `{link}` (the booking in the dashboard) and never
+         *     gets `{firstName}` or anything else the client typed.
+         */
+        BookingEmailTemplate: {
+            subject: string;
+            body: string;
+        };
+        BookingEmails: {
+            /** @description To the client at once. */
+            received: components["schemas"]["BookingEmailTemplate"];
+            /** @description To the client when the firm confirms. */
+            confirmed: components["schemas"]["BookingEmailTemplate"];
+            /** @description To the lawyer booked, and to a lawyer a booking is reassigned to. */
+            lawyerNew: components["schemas"]["BookingEmailTemplate"];
+            /** @description To the client at 09:00 Lagos time the day before a confirmed meeting. */
+            reminder: components["schemas"]["BookingEmailTemplate"];
+        };
+        BookingSettings: {
+            /** @enum {integer} */
+            meetingMinutes: 30 | 45 | 60;
+            /** @description Kept free either side of a booked meeting. */
+            gapMinutes: number;
+            /** @description How far ahead clients can book. */
+            horizonWeeks: number;
+            earliest: components["schemas"]["BookingEarliest"];
+            /**
+             * @description Lagos days nobody is bookable (25, 26 Dec and 1 Jan in the design). No screen edits them
+             *     yet; the dashboard sends back what it read.
+             */
+            publicHolidays: string[];
+            /** @description Shown on screen after a client books; returned by `POST /bookings`. */
+            confirmationMessage: string;
+            /** @description Send the reminder email. */
+            remindDayBefore: boolean;
+            /** @description Attach the meeting (.ics) to the confirmation email. */
+            attachIcs: boolean;
+            /**
+             * Format: email
+             * @description Where a client's reply to a booking email goes.
+             */
+            replyTo: string | null;
+            emails: components["schemas"]["BookingEmails"];
+        };
+        /** @description The enquiry form's fields (without `preferredOffice`) plus the lawyer, time and mode. */
+        BookingRequest: {
+            fullName: string;
+            /** Format: email */
+            email: string;
+            phone?: string;
+            organization?: string;
+            summary: string;
+            /** @description A bookable lawyer's `id` from `GET /bookings/lawyers`. */
+            lawyer: components["schemas"]["ObjectId"];
+            /**
+             * Format: date-time
+             * @description A slot's `start` from `GET /bookings/slots`.
+             */
+            startsAt: string;
+            mode: components["schemas"]["MeetingMode"];
+            /** @description The page the form was opened on, such as `/practice-areas/tax`. */
+            sourcePath?: string;
+            /** @constant */
+            consent: true;
+            consentTextVersion: string;
+            turnstileToken: string;
+            /** @description Honeypot; leave empty. */
+            website?: string;
+        };
+        BookingReceipt: {
+            /** @example BKG-7F3K2A */
+            reference: string;
+            /** @description The firm's on-screen message (booking settings). */
+            confirmationMessage: string;
+        };
+        BookingLawyerRef: {
+            id: components["schemas"]["ObjectId"];
+            displayName: string;
+        };
+        BookingNote: {
+            id: components["schemas"]["ObjectId"];
+            text: string;
+            byName: string | null;
+            /** Format: date-time */
+            at: string;
+        };
+        BookingHistoryEntry: {
+            /** Format: date-time */
+            at: string;
+            /** @description booked, emailed, a status, rescheduled, reassigned or reminded. */
+            action: string;
+            /** @example Moved from 2026-12-03 15:00 to 2026-12-03 11:00 by Ada. */
+            text: string;
+            byName: string | null;
+        };
+        /**
+         * @description A booking as the dashboard shows it. Personal data. `ipHash` and the user agent are stored
+         *     for abuse investigation and never returned.
+         */
+        BookingAdmin: {
+            id: components["schemas"]["ObjectId"];
+            reference: string;
+            status: components["schemas"]["BookingStatus"];
+            fullName: string;
+            organization: string | null;
+            email: string;
+            phone: string | null;
+            /** @description Their brief. */
+            summary: string;
+            lawyer: components["schemas"]["BookingLawyerRef"] | null;
+            office: components["schemas"]["OfficeRef"] | null;
+            /** Format: date-time */
+            startsAt: string;
+            durationMinutes: number;
+            mode: components["schemas"]["MeetingMode"];
+            /** @description The note for the partner when it was put on hold. */
+            conflictNote: string | null;
+            notes: components["schemas"]["BookingNote"][];
+            /** @description Oldest first. */
+            history: components["schemas"]["BookingHistoryEntry"][];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        BookingListMeta: {
+            page: number;
+            pageSize: number;
+            total: number;
+            totalPages: number;
+            /** @description Bookings waiting in New, unfiltered. */
+            newCount: number;
+        };
+        BookingCalendar: {
+            /** @description Earliest first. */
+            bookings: components["schemas"]["BookingAdmin"][];
+            /** @description Time off overlapping the range (the "Court · Onyido" blocks). */
+            timeOff: {
+                lawyer: components["schemas"]["BookingLawyerRef"];
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+                type: components["schemas"]["TimeOffType"];
+            }[];
+        };
+        BookingStatusChange: {
+            status: components["schemas"]["BookingStatus"];
+            /** @description For declined or cancelled. */
+            reason?: string;
+            /** @description Required for on_hold. */
+            note?: string;
+            /** @description The firm's message to the client for declined, cancelled or engaged; required with `notifyClient`. */
+            message?: string;
+            /** @default false */
+            notifyClient: boolean;
+            /** @description Send the day-before reminder (confirming). */
+            remind?: boolean;
+            /** @description When engaging. */
+            matter?: {
+                name?: string | null;
+                practiceArea?: components["schemas"]["ObjectId"] | null;
+                lead?: components["schemas"]["ObjectId"] | null;
+            };
+        };
+        BookingReschedule: {
+            /** Format: date-time */
+            startsAt: string;
+            /** @default true */
+            notifyClient: boolean;
+            message?: string;
+        };
+        BookingReassign: {
+            lawyer: components["schemas"]["ObjectId"];
+            /** @default true */
+            notifyClient: boolean;
+            /**
+             * @description Email the new lawyer their booking.
+             * @default true
+             */
+            notifyNewLawyer: boolean;
+            /**
+             * @description Let the previous lawyer know.
+             * @default true
+             */
+            notifyPreviousLawyer: boolean;
+            message?: string;
+        };
+        BookingNoteCreate: {
+            text: string;
+        };
     };
     responses: {
         /** @description The request failed validation. */
@@ -9896,8 +10618,47 @@ export interface components {
                 };
             };
         };
+        /** @description The booking settings. */
+        AdminBookingSettings: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["BookingSettings"];
+                };
+            };
+        };
+        /** @description One bookable lawyer. */
+        AdminBookingLawyer: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["BookingLawyerAdmin"];
+                };
+            };
+        };
+        /** @description One booking. */
+        AdminBooking: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["BookingAdmin"];
+                };
+            };
+        };
     };
     parameters: {
+        BookingStatusFilter: components["schemas"]["BookingStatus"];
+        /** @description A bookable lawyer's `id`. */
+        BookingLawyerFilter: components["schemas"]["ObjectId"];
+        BookingOfficeFilter: components["schemas"]["ObjectId"];
+        /** @description Client, company, brief or lawyer name. */
+        BookingSearch: string;
         /** @description Include draft content. Ignored unless the request also carries a valid admin bearer token. */
         Preview: boolean;
         /** @description Which page to compose. */
@@ -19237,6 +19998,639 @@ export interface operations {
             400: components["responses"]["ValidationError"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listBookableLawyers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The bookable lawyers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BookableLawyer"][];
+                    };
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listBookingSlots: {
+        parameters: {
+            query: {
+                /** @description A bookable lawyer's `id` from `GET /bookings/lawyers`. */
+                lawyer: components["schemas"]["ObjectId"];
+                /** @description First Lagos day, `YYYY-MM-DD`. */
+                from: string;
+                /** @description Last Lagos day, inclusive. */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The free slots, earliest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "lawyer": "665f1a2b3c4d5e6f70819301",
+                     *         "meetingMinutes": 30,
+                     *         "slots": [
+                     *           {
+                     *             "start": "2026-12-14T09:00:00.000Z",
+                     *             "end": "2026-12-14T09:30:00.000Z"
+                     *           },
+                     *           {
+                     *             "start": "2026-12-14T09:30:00.000Z",
+                     *             "end": "2026-12-14T10:00:00.000Z"
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["BookingSlots"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getBookingSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AdminBookingSettings"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    replaceBookingSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingSettings"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AdminBookingSettings"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listAdminBookingLawyers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lawyers, by name. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BookingLawyerAdmin"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createBookingLawyer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "person": "665f1a2b3c4d5e6f70819293",
+                 *       "office": "665f1a2b3c4d5e6f70819294",
+                 *       "meetingModes": [
+                 *         "teams",
+                 *         "in_person"
+                 *       ],
+                 *       "weeklyHours": [
+                 *         {
+                 *           "day": "mon",
+                 *           "start": "10:00",
+                 *           "end": "15:00"
+                 *         },
+                 *         {
+                 *           "day": "wed",
+                 *           "start": "10:00",
+                 *           "end": "15:00"
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["BookingLawyerCreate"];
+            };
+        };
+        responses: {
+            201: components["responses"]["AdminBookingLawyer"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    replaceBookingLawyer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingLawyerWrite"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AdminBookingLawyer"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    addBookingTimeOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "from": "2026-12-14",
+                 *       "to": "2026-12-18",
+                 *       "type": "leave"
+                 *     }
+                 */
+                "application/json": components["schemas"]["BookingTimeOffWrite"];
+            };
+        };
+        responses: {
+            /** @description Added; the lawyer, and the bookings it affects. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BookingLawyerAdmin"];
+                        meta: {
+                            affected: components["schemas"]["BookingRef"][];
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "fullName": "Chiamaka Obi",
+                 *       "email": "chiamaka.obi@example.com",
+                 *       "phone": "+2348030000101",
+                 *       "organization": "Obi Foods Ltd",
+                 *       "summary": "VAT on services we export to Ghana. We were assessed last month and want advice.",
+                 *       "lawyer": "665f1a2b3c4d5e6f70819301",
+                 *       "startsAt": "2026-12-14T09:00:00.000Z",
+                 *       "mode": "teams",
+                 *       "sourcePath": "/practice-areas/tax",
+                 *       "consent": true,
+                 *       "consentTextVersion": "2026-01",
+                 *       "turnstileToken": "test",
+                 *       "website": ""
+                 *     }
+                 */
+                "application/json": components["schemas"]["BookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Booked. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "reference": "BKG-7F3K2A",
+                     *         "confirmationMessage": "Thank you. Your request has been sent."
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["BookingReceipt"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listAdminBookings: {
+        parameters: {
+            query?: {
+                status?: components["parameters"]["BookingStatusFilter"];
+                /** @description A bookable lawyer's `id`. */
+                lawyer?: components["parameters"]["BookingLawyerFilter"];
+                office?: components["parameters"]["BookingOfficeFilter"];
+                /** @description Client, company, brief or lawyer name. */
+                q?: components["parameters"]["BookingSearch"];
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of bookings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BookingAdmin"][];
+                        meta: components["schemas"]["BookingListMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    exportAdminBookings: {
+        parameters: {
+            query?: {
+                status?: components["parameters"]["BookingStatusFilter"];
+                /** @description A bookable lawyer's `id`. */
+                lawyer?: components["parameters"]["BookingLawyerFilter"];
+                office?: components["parameters"]["BookingOfficeFilter"];
+                /** @description Client, company, brief or lawyer name. */
+                q?: components["parameters"]["BookingSearch"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A UTF-8 CSV file with a header row. */
+            200: {
+                headers: {
+                    /** @description `attachment; filename="bookings-YYYY-MM-DD.csv"` */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example client,company,lawyer,when (Lagos),office,status
+                     *     Chiamaka Obi,Obi Foods Ltd,Dr. John Onyido,2026-12-01 10:00,Lagos,New
+                     */
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getBookingCalendar: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                status?: components["parameters"]["BookingStatusFilter"];
+                /** @description A bookable lawyer's `id`. */
+                lawyer?: components["parameters"]["BookingLawyerFilter"];
+                office?: components["parameters"]["BookingOfficeFilter"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The range. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BookingCalendar"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getAdminBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AdminBooking"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    changeBookingStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "status": "declined",
+                 *       "reason": "Client chose not to go ahead",
+                 *       "notifyClient": true,
+                 *       "message": "Thank you for meeting Dr. Mayomi. As agreed, we will not take this forward for now."
+                 *     }
+                 */
+                "application/json": components["schemas"]["BookingStatusChange"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AdminBooking"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    rescheduleBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "startsAt": "2026-12-03T10:00:00.000Z",
+                 *       "notifyClient": true,
+                 *       "message": "Dr. Onyido is in court on Thursday afternoon, so we have moved your meeting to the morning."
+                 *     }
+                 */
+                "application/json": components["schemas"]["BookingReschedule"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AdminBooking"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    reassignBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "lawyer": "665f1a2b3c4d5e6f70819302",
+                 *       "notifyClient": true,
+                 *       "notifyNewLawyer": true,
+                 *       "notifyPreviousLawyer": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["BookingReassign"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AdminBooking"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listAdminBookingSlots: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The free slots, earliest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "lawyer": "665f1a2b3c4d5e6f70819301",
+                     *         "meetingMinutes": 30,
+                     *         "slots": [
+                     *           {
+                     *             "start": "2026-12-03T08:00:00.000Z",
+                     *             "end": "2026-12-03T08:30:00.000Z"
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["BookingSlots"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listFreeBookingLawyers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The free lawyers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BookingLawyerAdmin"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    addBookingNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "text": "Client previously wrote to us about VAT in 2025."
+                 *     }
+                 */
+                "application/json": components["schemas"]["BookingNoteCreate"];
+            };
+        };
+        responses: {
+            201: components["responses"]["AdminBooking"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };
     };

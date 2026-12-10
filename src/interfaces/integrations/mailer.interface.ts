@@ -16,6 +16,14 @@ export interface SentMail {
   readonly from?: string;
   /** Where a human reply should go, when it is not the sending address. */
   readonly replyTo?: string;
+  /** Small text files, such as a meeting invitation (`.ics`, ADR-113). */
+  readonly attachments?: readonly MailAttachment[];
+}
+
+export interface MailAttachment {
+  readonly filename: string;
+  readonly content: string;
+  readonly contentType: string;
 }
 
 export interface IMailer {

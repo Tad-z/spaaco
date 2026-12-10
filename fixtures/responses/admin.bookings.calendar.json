@@ -1,0 +1,69 @@
+{
+  "data": {
+    "bookings": [
+      {
+        "id": "665f1a2b3c4d5e6f70819320",
+        "reference": "BKG-7F3K2A",
+        "status": "confirmed",
+        "fullName": "Chiamaka Obi",
+        "organization": "Obi Foods Ltd",
+        "email": "chiamaka.obi@example.com",
+        "phone": "+234 803 000 0101",
+        "summary": "VAT on services we export to Ghana. We were assessed last month and want advice before we reply.",
+        "lawyer": {
+          "id": "665f1a2b3c4d5e6f70819301",
+          "displayName": "Dr. John Onyido"
+        },
+        "office": {
+          "id": "665f00000000000000002001",
+          "slug": "lagos",
+          "name": "Lagos"
+        },
+        "startsAt": "2026-12-01T09:00:00.000Z",
+        "durationMinutes": 30,
+        "mode": "teams",
+        "conflictNote": null,
+        "notes": [
+          {
+            "id": "665f1a2b3c4d5e6f70819330",
+            "text": "Client previously wrote to us about VAT in 2025.",
+            "byName": "Ada Okafor",
+            "at": "2026-11-30T08:00:00.000Z"
+          }
+        ],
+        "history": [
+          {
+            "at": "2026-11-30T07:14:00.000Z",
+            "action": "booked",
+            "text": "Booked through Discuss a Mandate on /practice-areas/tax",
+            "byName": null
+          },
+          {
+            "at": "2026-11-30T07:14:00.000Z",
+            "action": "emailed",
+            "text": "Emailed to Dr. John Onyido",
+            "byName": null
+          },
+          {
+            "at": "2026-11-30T08:05:00.000Z",
+            "action": "confirmed",
+            "text": "Confirmed by Ada Okafor. Client emailed.",
+            "byName": "Ada Okafor"
+          }
+        ],
+        "createdAt": "2026-11-30T07:14:00.000Z"
+      }
+    ],
+    "timeOff": [
+      {
+        "lawyer": {
+          "id": "665f1a2b3c4d5e6f70819301",
+          "displayName": "Dr. John Onyido"
+        },
+        "from": "2026-12-03",
+        "to": "2026-12-03",
+        "type": "court"
+      }
+    ]
+  }
+}

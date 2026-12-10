@@ -13,6 +13,7 @@ import { newsletterRoutes } from './public/newsletter.routes.js';
 import { fileRoutes } from './public/file.routes.js';
 import { redirectRoutes } from './public/redirect.routes.js';
 import { customPageRoutes } from './public/custom-page.routes.js';
+import { bookingRoutes } from './public/booking.routes.js';
 import { config } from '../config/env.js';
 import { adminAuthRoutes } from './admin/auth.routes.js';
 import { adminUserRoutes } from './admin/user.routes.js';
@@ -32,6 +33,7 @@ import { adminLegalRoutes } from './admin/legal.routes.js';
 import { adminPracticeAreaRoutes } from './admin/practice-area.routes.js';
 import { adminInsightRoutes } from './admin/insight.routes.js';
 import { adminCustomPageRoutes } from './admin/custom-page.routes.js';
+import { adminBookingRoutes } from './admin/booking.routes.js';
 
 /**
  * The one place routers are mounted.
@@ -58,6 +60,7 @@ apiRoutes.use(customPageRoutes);
 // Admin routers deny by default: each states its own auth and roles.
 apiRoutes.use(submissionRoutes);
 apiRoutes.use(newsletterRoutes);
+apiRoutes.use(bookingRoutes);
 
 // Only the local private driver hands out links this API has to redeem; with
 // S3 the presigned URL points at S3, so the route does not exist at all.
@@ -83,3 +86,4 @@ apiRoutes.use('/admin', adminLegalRoutes);
 apiRoutes.use('/admin', adminPracticeAreaRoutes);
 apiRoutes.use('/admin', adminInsightRoutes);
 apiRoutes.use('/admin', adminCustomPageRoutes);
+apiRoutes.use('/admin', adminBookingRoutes);

@@ -38,3 +38,6 @@ export { GuestAuthor } from './guest-author.model.js';
 export { MediaFolder } from './media-folder.model.js';
 export { LinkReport } from './link-report.model.js';
 export { InsightCategory } from './insight-category.model.js';
+export { Booking } from './booking.model.js';
+export { BookingLawyer } from './booking-lawyer.model.js';
+export { BookingSettings } from './booking-settings.model.js';

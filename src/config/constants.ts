@@ -179,6 +179,19 @@ export const REFERENCE_PREFIXES = {
   enquiry: 'ENQ',
   message: 'MSG',
   application: 'APP',
+  booking: 'BKG',
+} as const;
+
+/** Bookings (ADR-111, ADR-112). */
+export const BOOKINGS = {
+  /** Days one free-slots request may cover. */
+  maxSlotDays: 31,
+  /** Days one calendar request may cover (a month view with its edges). */
+  maxCalendarDays: 62,
+  /** Rows in one CSV export. */
+  maxExportRows: 5000,
+  /** Lagos time the day-before reminder goes out. */
+  reminderTime: '09:00',
 } as const;
 
 /** How long a deleted item stays in Trash before the daily job removes it (ADR-077). */

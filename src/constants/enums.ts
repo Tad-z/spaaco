@@ -1,4 +1,6 @@
 import type {
+  BookingEarliest,
+  BookingStatus,
   BrokenLinkReason,
   ButtonStyle,
   EmploymentType,
@@ -9,11 +11,14 @@ import type {
   LegacySource,
   LinkKind,
   MediaKind,
+  MeetingMode,
   NotificationType,
   PageKey,
   PersonRole,
   PersonRoleFilter,
   RedirectSource,
+  TimeOffType,
+  Weekday,
   WorkMode,
 } from '../types/api.js';
 
@@ -391,3 +396,66 @@ export const LIBRARY_SECTION_TYPES = [
 
 /** What a form section stands in for (ADR-103). */
 export const FORM_SECTION_KINDS = ['signup', 'rsvp'] as const;
+
+/** The booking pipeline (ADR-112). */
+export const BOOKING_STATUSES = {
+  values: [
+    'new',
+    'confirmed',
+    'on_hold',
+    'met',
+    'engaged',
+    'declined',
+    'cancelled',
+  ] as const satisfies readonly BookingStatus[],
+  labels: {
+    new: 'New',
+    confirmed: 'Confirmed',
+    on_hold: 'On hold',
+    met: 'Met',
+    engaged: 'Engaged',
+    declined: 'Declined',
+    cancelled: 'Cancelled',
+  } satisfies Record<BookingStatus, string>,
+} as const;
+
+/** How a lawyer meets clients (ADR-111). */
+export const MEETING_MODES = {
+  values: ['teams', 'in_person'] as const satisfies readonly MeetingMode[],
+  labels: { teams: 'Microsoft Teams', in_person: 'In person' } satisfies Record<
+    MeetingMode,
+    string
+  >,
+} as const;
+
+export const WEEKDAYS = {
+  values: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const satisfies readonly Weekday[],
+  labels: {
+    mon: 'Monday',
+    tue: 'Tuesday',
+    wed: 'Wednesday',
+    thu: 'Thursday',
+    fri: 'Friday',
+    sat: 'Saturday',
+    sun: 'Sunday',
+  } satisfies Record<Weekday, string>,
+} as const;
+
+export const TIME_OFF_TYPES = {
+  values: ['leave', 'court', 'other'] as const satisfies readonly TimeOffType[],
+  labels: { leave: 'Leave', court: 'Court', other: 'Other' } satisfies Record<TimeOffType, string>,
+} as const;
+
+/** The "Earliest booking" meeting rule (ADR-111). */
+export const BOOKING_EARLIEST = {
+  values: [
+    'same_day',
+    'next_day',
+    'next_working_day',
+  ] as const satisfies readonly BookingEarliest[],
+  labels: {
+    same_day: 'Later the same day',
+    next_day: 'Next day',
+    next_working_day: 'Next working day',
+  } satisfies Record<BookingEarliest, string>,
+} as const;
