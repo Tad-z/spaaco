@@ -4,7 +4,7 @@ import { logger } from '../core/logger.js';
 import { Booking, BookingLawyer, Person, User } from '../models/index.js';
 import { generateReference } from '../helpers/reference.helper.js';
 import { canMoveTo, holdsSlot } from '../helpers/booking-status.helper.js';
-import { addDays, lagosInstant, shortLagos } from '../helpers/booking-slots.helper.js';
+import { addDays, lagosDate, lagosInstant, shortLagos } from '../helpers/booking-slots.helper.js';
 import type { Interval } from '../helpers/booking-slots.helper.js';
 import { BOOKINGS } from '../config/constants.js';
 import { BOOKING_STATUSES } from '../constants/enums.js';
@@ -592,4 +592,42 @@ export async function freeLawyersFor(id: string): Promise<IBookingLawyerDoc[]> {
     )
   );
   return others.filter((_lawyer, index) => free[index]);
+}
+
+/**
+ * The day-before reminders (ADR-113): from 09:00 Lagos, every confirmed
+ * booking tomorrow that wants one and has not had one. Marked first, so a
+ * crash between marking and sending loses a reminder rather than repeating it.
+ */
+export async function sendDueReminders(now: Date = new Date()): Promise<number> {
+  const settings = await getBookingSettings();
+  const today = lagosDate(now);
+  if (!settings.remindDayBefore || now < lagosInstant(today, BOOKINGS.reminderTime)) return 0;
+
+  const tomorrow = addDays(today, 1);
+  const due = await Booking.find({
+    status: 'confirmed',
+    remind: true,
+    reminderSentAt: null,
+    startsAt: {
+      $gte: lagosInstant(tomorrow, '00:00'),
+      $lt: lagosInstant(addDays(tomorrow, 1), '00:00'),
+    },
+  })
+    .select('_id')
+    .lean<{ _id: Types.ObjectId }[]>();
+
+  let sent = 0;
+  for (const { _id } of due) {
+    const claimed = await Booking.updateOne(
+      { _id, reminderSentAt: null },
+      {
+        $set: { reminderSentAt: now },
+      }
+    );
+    if (claimed.modifiedCount === 0) continue;
+    await sendClientTemplate(await loadBooking(_id), 'reminder');
+    sent += 1;
+  }
+  return sent;
 }
