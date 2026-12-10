@@ -5950,6 +5950,8 @@ export interface components {
             name: string;
         };
         Office: {
+            /** @description Shown on Our Offices when its `officesSection.showPhoto` is on (ADR-101). */
+            photo: components["schemas"]["NullableImage"];
             id: components["schemas"]["ObjectId"];
             slug: components["schemas"]["Slug"];
             /** @description The bare city name. The UI renders it as "Lagos Office". */
@@ -6126,6 +6128,7 @@ export interface components {
             secondaryCta: components["schemas"]["NullableLink"];
         };
         Site: {
+            systemPages: components["schemas"]["SystemPages"];
             settings: components["schemas"]["SiteSettings"];
             nav: components["schemas"]["NavItem"][];
             footer: components["schemas"]["SiteFooter"];
@@ -6461,7 +6464,81 @@ export interface components {
             key: "offices";
             hero: components["schemas"]["Hero"];
             offices: components["schemas"]["Office"][];
+            officesSection: components["schemas"]["OfficesDisplay"];
+            /**
+             * @description The General contacts section (ADR-101): the entries of the settings contact
+             *     directory the page picked, in its order. Empty until the editor picks any.
+             */
+            generalContacts: components["schemas"]["ContactEntry"][];
             seo: components["schemas"]["Seo"];
+        };
+        /**
+         * @description How Our Offices shows the offices (ADR-101). The design's defaults (cards, map and hours
+         *     on, photo off) until the editor sets them.
+         */
+        OfficesDisplay: {
+            /** @enum {string} */
+            layout: "cards" | "list";
+            showMap: boolean;
+            showHours: boolean;
+            showPhoto: boolean;
+        };
+        /** @description One address in the settings contact directory (ADR-101). */
+        ContactEntry: {
+            /** @description What pages name the entry by, such as `data-protection`. */
+            key: string;
+            label: string;
+            email: string | null;
+            phone: string | null;
+        };
+        NotFoundPageText: {
+            heading: string;
+            text: string;
+            /** @description The suggested links, in order. */
+            links: components["schemas"]["Link"][];
+        };
+        UnsubscribePageText: {
+            heading: string;
+            text: string;
+            fieldLabel: string;
+            buttonLabel: string;
+            successMessage: string;
+        };
+        SearchPageText: {
+            helperText: string;
+            noResultsMessage: string;
+            /** @description The suggested links shown with no results. */
+            links: components["schemas"]["Link"][];
+        };
+        /** @description The Discuss a Mandate form's field labels; null keeps the site's own. */
+        MandateFieldLabels: {
+            fullName?: string | null;
+            email?: string | null;
+            phone?: string | null;
+            organization?: string | null;
+            practiceArea?: string | null;
+            preferredOffice?: string | null;
+            summary?: string | null;
+        };
+        MandatePageText: {
+            stepNames: string[];
+            fieldLabels: components["schemas"]["MandateFieldLabels"];
+            consentText: string;
+            confirmationTitle: string;
+            confirmationText: string;
+        };
+        /**
+         * @description The system pages' text (ADR-101), edited under Other pages; their layout is fixed. Each
+         *     is null until the firm sets it, so the site keeps its own text until then. The
+         *     newsletter panel's text is `footer.newsletter`.
+         */
+        SystemPages: {
+            notFound: components["schemas"]["NotFoundPageText"] | null;
+            unsubscribe: components["schemas"]["UnsubscribePageText"] | null;
+            /** @description The search results page's helper text, no-results message and links. */
+            search: components["schemas"]["SearchPageText"] | null;
+            /** @description Discuss a Mandate's step names, field labels, consent and confirmation. */
+            mandate: components["schemas"]["MandatePageText"] | null;
         };
         /** @description What every directory's recognition page shares. */
         RecognitionDirectoryLabels: {
@@ -7278,6 +7355,8 @@ export interface components {
             name: string;
             address: string;
             hours: string;
+            /** @description The office photo Our Offices can show (ADR-101). A media id of kind image. */
+            photo: components["schemas"]["ObjectId"] | null;
             /** @description Stored as GeoJSON. The public API serialises it as { lat, lng }. */
             location: components["schemas"]["GeoPoint"] | null;
             directionsUrl: string | null;
@@ -7705,6 +7784,8 @@ export interface components {
             name: string;
             address: string;
             hours: string;
+            /** @description The office photo Our Offices can show (ADR-101). A media id of kind image. */
+            photo?: components["schemas"]["ObjectId"] | null;
             /** @description Stored as GeoJSON. The public API serialises it as { lat, lng }. */
             location?: components["schemas"]["GeoPoint"] | null;
             directionsUrl?: string | null;
@@ -7717,6 +7798,8 @@ export interface components {
             name?: string;
             address?: string;
             hours?: string;
+            /** @description The office photo Our Offices can show (ADR-101). A media id of kind image. */
+            photo?: components["schemas"]["ObjectId"] | null;
             /** @description Stored as GeoJSON. The public API serialises it as { lat, lng }. */
             location?: components["schemas"]["GeoPoint"] | null;
             directionsUrl?: string | null;
@@ -8045,6 +8128,15 @@ export interface components {
             legalLinks: components["schemas"]["Link"][];
             newsletter: components["schemas"]["SiteNewsletter"];
             notifications: components["schemas"]["SettingsNotifications"];
+            /**
+             * @description The contact email directory (ADR-101): addresses named by `key`, which Our Offices'
+             *     General contacts pick. Keys are unique.
+             */
+            contactDirectory: components["schemas"]["ContactEntry"][];
+            notFoundPage: components["schemas"]["NotFoundPageText"] | null;
+            unsubscribePage: components["schemas"]["UnsubscribePageText"] | null;
+            searchPage: components["schemas"]["SearchPageText"] | null;
+            mandatePage: components["schemas"]["MandatePageText"] | null;
         };
         SettingsWrite: {
             firmName: string;
@@ -8067,6 +8159,15 @@ export interface components {
             footerLinks: components["schemas"]["Link"][];
             /** @description The footer's Terms of Service and Privacy Policy links. */
             legalLinks: components["schemas"]["Link"][];
+            /**
+             * @description The contact email directory (ADR-101): addresses named by `key`, which Our Offices'
+             *     General contacts pick. Keys are unique.
+             */
+            contactDirectory?: components["schemas"]["ContactEntry"][];
+            notFoundPage?: components["schemas"]["NotFoundPageText"] | null;
+            unsubscribePage?: components["schemas"]["UnsubscribePageText"] | null;
+            searchPage?: components["schemas"]["SearchPageText"] | null;
+            mandatePage?: components["schemas"]["MandatePageText"] | null;
             newsletter: components["schemas"]["SiteNewsletter"];
             /**
              * @description Optional: leaving it out keeps the stored routing. Like every settings edit it is a
@@ -8101,6 +8202,10 @@ export interface components {
          *     `awardsList` each take an optional `menuName` (up to 60 characters) and
          *     `showInMenu`, which build the About Us menu (ADR-085), and `awardsList`
          *     takes a `paragraph`.
+         *
+         *     Our Offices takes `officesSection` (`{ layout: cards|list, showMap, showHours,
+         *     showPhoto }`) and `contactsSection` (`{ contacts }`, up to 10 keys of the settings
+         *     `contactDirectory`, in order), both optional (ADR-101).
          */
         PageAdmin: {
             draftState: components["schemas"]["DraftState"];

@@ -250,7 +250,9 @@ const COLLECTIONS: readonly CollectionSpec[] = [
       directionsUrl: null,
       phone: null,
       email: null,
+      photo: MEDIA_ID,
     },
+    expanded: MEDIA_PREVIEW,
   },
   {
     slug: 'recognition-directories',

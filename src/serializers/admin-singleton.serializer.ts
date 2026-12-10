@@ -120,6 +120,11 @@ export function toAdminSettings(doc: StoredSingleton): SettingsAdmin {
     // Picked rather than copied: documents saved before ADR-066 still hold
     // `enabled`, which the contract no longer has.
     newsletter: pickNewsletter(doc.newsletter),
+    contactDirectory: plain(doc.contactDirectory ?? []),
+    notFoundPage: plain(doc.notFoundPage ?? null),
+    unsubscribePage: plain(doc.unsubscribePage ?? null),
+    searchPage: plain(doc.searchPage ?? null),
+    mandatePage: plain(doc.mandatePage ?? null),
     notifications: toSettingsNotifications(doc.notifications),
   };
 

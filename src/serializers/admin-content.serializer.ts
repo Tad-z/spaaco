@@ -317,6 +317,7 @@ const shapers: Record<AdminCollection, (doc: StoredDoc) => Record<string, unknow
     directionsUrl: doc.directionsUrl ?? null,
     phone: doc.phone ?? null,
     email: doc.email ?? null,
+    photo: idOrNull(doc.photo),
   }),
   'recognition-directories': (doc) => ({
     name: doc.name,

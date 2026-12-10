@@ -12343,8 +12343,11 @@ components:
     Office:
       type: object
       additionalProperties: false
-      required: [id, slug, name, address, hours, phone, email, coordinates, directionsUrl]
+      required: [id, slug, name, address, hours, phone, email, coordinates, directionsUrl, photo]
       properties:
+        photo:
+          $ref: '#/components/schemas/NullableImage'
+          description: Shown on Our Offices when its `officesSection.showPhoto` is on (ADR-101).
         id:
           $ref: '#/components/schemas/ObjectId'
         slug:
@@ -12723,8 +12726,10 @@ components:
     Site:
       type: object
       additionalProperties: false
-      required: [settings, nav, footer, faqSection, contactCallout]
+      required: [settings, nav, footer, faqSection, contactCallout, systemPages]
       properties:
+        systemPages:
+          $ref: '#/components/schemas/SystemPages'
         settings:
           $ref: '#/components/schemas/SiteSettings'
         nav:
@@ -13376,7 +13381,7 @@ components:
     OfficesPage:
       type: object
       additionalProperties: false
-      required: [key, layout, hero, offices, seo]
+      required: [key, layout, hero, offices, officesSection, generalContacts, seo]
       properties:
         layout:
           $ref: '#/components/schemas/PageLayout'
@@ -13389,8 +13394,137 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Office'
+        officesSection:
+          $ref: '#/components/schemas/OfficesDisplay'
+        generalContacts:
+          type: array
+          description: |
+            The General contacts section (ADR-101): the entries of the settings contact
+            directory the page picked, in its order. Empty until the editor picks any.
+          items:
+            $ref: '#/components/schemas/ContactEntry'
         seo:
           $ref: '#/components/schemas/Seo'
+
+    OfficesDisplay:
+      type: object
+      additionalProperties: false
+      required: [layout, showMap, showHours, showPhoto]
+      description: |
+        How Our Offices shows the offices (ADR-101). The design's defaults (cards, map and hours
+        on, photo off) until the editor sets them.
+      properties:
+        layout: { type: string, enum: [cards, list] }
+        showMap: { type: boolean }
+        showHours: { type: boolean }
+        showPhoto: { type: boolean }
+
+    ContactEntry:
+      type: object
+      additionalProperties: false
+      required: [key, label, email, phone]
+      description: One address in the settings contact directory (ADR-101).
+      properties:
+        key:
+          type: string
+          pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+          maxLength: 40
+          description: What pages name the entry by, such as `data-protection`.
+        label: { type: string, minLength: 1, maxLength: 80 }
+        email: { type: [string, 'null'], maxLength: 254 }
+        phone: { type: [string, 'null'], maxLength: 40 }
+
+    NotFoundPageText:
+      type: object
+      additionalProperties: false
+      required: [heading, text, links]
+      properties:
+        heading: { type: string, minLength: 1, maxLength: 200 }
+        text: { type: string, minLength: 1, maxLength: 600 }
+        links:
+          type: array
+          maxItems: 8
+          description: The suggested links, in order.
+          items: { $ref: '#/components/schemas/Link' }
+
+    UnsubscribePageText:
+      type: object
+      additionalProperties: false
+      required: [heading, text, fieldLabel, buttonLabel, successMessage]
+      properties:
+        heading: { type: string, minLength: 1, maxLength: 200 }
+        text: { type: string, minLength: 1, maxLength: 600 }
+        fieldLabel: { type: string, minLength: 1, maxLength: 80 }
+        buttonLabel: { type: string, minLength: 1, maxLength: 60 }
+        successMessage: { type: string, minLength: 1, maxLength: 600 }
+
+    SearchPageText:
+      type: object
+      additionalProperties: false
+      required: [helperText, noResultsMessage, links]
+      properties:
+        helperText: { type: string, minLength: 1, maxLength: 300 }
+        noResultsMessage: { type: string, minLength: 1, maxLength: 600 }
+        links:
+          type: array
+          maxItems: 8
+          description: The suggested links shown with no results.
+          items: { $ref: '#/components/schemas/Link' }
+
+    MandateFieldLabels:
+      type: object
+      additionalProperties: false
+      description: The Discuss a Mandate form's field labels; null keeps the site's own.
+      properties:
+        fullName: { type: [string, 'null'], maxLength: 80 }
+        email: { type: [string, 'null'], maxLength: 80 }
+        phone: { type: [string, 'null'], maxLength: 80 }
+        organization: { type: [string, 'null'], maxLength: 80 }
+        practiceArea: { type: [string, 'null'], maxLength: 80 }
+        preferredOffice: { type: [string, 'null'], maxLength: 80 }
+        summary: { type: [string, 'null'], maxLength: 80 }
+
+    MandatePageText:
+      type: object
+      additionalProperties: false
+      required: [stepNames, fieldLabels, consentText, confirmationTitle, confirmationText]
+      properties:
+        stepNames:
+          type: array
+          maxItems: 6
+          items: { type: string, minLength: 1, maxLength: 60 }
+        fieldLabels: { $ref: '#/components/schemas/MandateFieldLabels' }
+        consentText: { type: string, minLength: 1, maxLength: 1000 }
+        confirmationTitle: { type: string, minLength: 1, maxLength: 200 }
+        confirmationText: { type: string, minLength: 1, maxLength: 1000 }
+
+    SystemPages:
+      type: object
+      additionalProperties: false
+      required: [notFound, unsubscribe, search, mandate]
+      description: |
+        The system pages' text (ADR-101), edited under Other pages; their layout is fixed. Each
+        is null until the firm sets it, so the site keeps its own text until then. The
+        newsletter panel's text is `footer.newsletter`.
+      properties:
+        notFound:
+          oneOf:
+            - $ref: '#/components/schemas/NotFoundPageText'
+            - type: 'null'
+        unsubscribe:
+          oneOf:
+            - $ref: '#/components/schemas/UnsubscribePageText'
+            - type: 'null'
+        search:
+          oneOf:
+            - $ref: '#/components/schemas/SearchPageText'
+            - type: 'null'
+          description: The search results page's helper text, no-results message and links.
+        mandate:
+          oneOf:
+            - $ref: '#/components/schemas/MandatePageText'
+            - type: 'null'
+          description: Discuss a Mandate's step names, field labels, consent and confirmation.
 
     RecognitionDirectoryLabels:
       type: object
@@ -14974,6 +15108,7 @@ components:
         - directionsUrl
         - phone
         - email
+        - photo
         - _expanded
         - draftState
       properties:
@@ -14989,6 +15124,11 @@ components:
         name: { type: string }
         address: { type: string }
         hours: { type: string }
+        photo:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: The office photo Our Offices can show (ADR-101). A media id of kind image.
         location:
           oneOf:
             - $ref: '#/components/schemas/GeoPoint'
@@ -15650,6 +15790,11 @@ components:
           type: string
         hours:
           type: string
+        photo:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: The office photo Our Offices can show (ADR-101). A media id of kind image.
         location:
           oneOf:
             - $ref: '#/components/schemas/GeoPoint'
@@ -16231,6 +16376,11 @@ components:
         - footerLinks
         - legalLinks
         - newsletter
+        - contactDirectory
+        - notFoundPage
+        - unsubscribePage
+        - searchPage
+        - mandatePage
         - notifications
         - draftState
       properties:
@@ -16268,6 +16418,29 @@ components:
           items: { $ref: '#/components/schemas/Link' }
         newsletter: { $ref: '#/components/schemas/SiteNewsletter' }
         notifications: { $ref: '#/components/schemas/SettingsNotifications' }
+        contactDirectory:
+          type: array
+          maxItems: 20
+          description: |
+            The contact email directory (ADR-101): addresses named by `key`, which Our Offices'
+            General contacts pick. Keys are unique.
+          items: { $ref: '#/components/schemas/ContactEntry' }
+        notFoundPage:
+          oneOf:
+            - $ref: '#/components/schemas/NotFoundPageText'
+            - type: 'null'
+        unsubscribePage:
+          oneOf:
+            - $ref: '#/components/schemas/UnsubscribePageText'
+            - type: 'null'
+        searchPage:
+          oneOf:
+            - $ref: '#/components/schemas/SearchPageText'
+            - type: 'null'
+        mandatePage:
+          oneOf:
+            - $ref: '#/components/schemas/MandatePageText'
+            - type: 'null'
 
     SettingsWrite:
       type: object
@@ -16318,6 +16491,29 @@ components:
           type: array
           description: The footer's Terms of Service and Privacy Policy links.
           items: { $ref: '#/components/schemas/Link' }
+        contactDirectory:
+          type: array
+          maxItems: 20
+          description: |
+            The contact email directory (ADR-101): addresses named by `key`, which Our Offices'
+            General contacts pick. Keys are unique.
+          items: { $ref: '#/components/schemas/ContactEntry' }
+        notFoundPage:
+          oneOf:
+            - $ref: '#/components/schemas/NotFoundPageText'
+            - type: 'null'
+        unsubscribePage:
+          oneOf:
+            - $ref: '#/components/schemas/UnsubscribePageText'
+            - type: 'null'
+        searchPage:
+          oneOf:
+            - $ref: '#/components/schemas/SearchPageText'
+            - type: 'null'
+        mandatePage:
+          oneOf:
+            - $ref: '#/components/schemas/MandatePageText'
+            - type: 'null'
         newsletter: { $ref: '#/components/schemas/SiteNewsletter' }
         notifications:
           $ref: '#/components/schemas/SettingsNotifications'
@@ -16355,6 +16551,10 @@ components:
         `awardsList` each take an optional `menuName` (up to 60 characters) and
         `showInMenu`, which build the About Us menu (ADR-085), and `awardsList`
         takes a `paragraph`.
+
+        Our Offices takes `officesSection` (`{ layout: cards|list, showMap, showHours,
+        showPhoto }`) and `contactsSection` (`{ contacts }`, up to 10 keys of the settings
+        `contactDirectory`, in order), both optional (ADR-101).
       additionalProperties: true
       required: [id, key, revision, seo, layout, _expanded, draftState]
       properties:

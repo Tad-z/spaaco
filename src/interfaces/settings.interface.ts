@@ -1,5 +1,8 @@
 import type { ILink } from './common.interface.js';
 import type { ISettingsNotifications } from './notification.interface.js';
+import type { MANDATE_FIELDS } from '../constants/enums.js';
+
+export type MandateField = (typeof MANDATE_FIELDS)[number];
 
 /** Social profiles. Null until the firm supplies each URL. */
 export interface ISocials {
@@ -21,6 +24,43 @@ export interface IStillHaveQuestions {
 export interface INewsletter {
   title: string;
   note: string;
+}
+
+/** One address in the contact email directory (ADR-101). */
+export interface IContactEntry {
+  key: string;
+  label: string;
+  email?: string | null;
+  phone?: string | null;
+}
+
+/** The system pages' text (ADR-101). Each is null until the firm sets it. */
+export interface INotFoundPage {
+  heading: string;
+  text: string;
+  links: ILink[];
+}
+
+export interface IUnsubscribePage {
+  heading: string;
+  text: string;
+  fieldLabel: string;
+  buttonLabel: string;
+  successMessage: string;
+}
+
+export interface ISearchPage {
+  helperText: string;
+  noResultsMessage: string;
+  links: ILink[];
+}
+
+export interface IMandatePage {
+  stepNames: string[];
+  fieldLabels: Partial<Record<MandateField, string | null>>;
+  consentText: string;
+  confirmationTitle: string;
+  confirmationText: string;
 }
 
 export interface IContactCallout {
@@ -55,6 +95,11 @@ export interface ISettings {
   footerLinks: ILink[];
   legalLinks: ILink[];
   newsletter: INewsletter;
+  contactDirectory?: IContactEntry[];
+  notFoundPage?: INotFoundPage | null;
+  unsubscribePage?: IUnsubscribePage | null;
+  searchPage?: ISearchPage | null;
+  mandatePage?: IMandatePage | null;
   /** Notification routing by office and kind (ADR-081). Absent on older documents. */
   notifications?: ISettingsNotifications;
   revision: number;

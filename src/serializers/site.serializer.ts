@@ -6,6 +6,7 @@ import type {
   SiteFooter,
   SiteSettings,
   Socials,
+  SystemPages,
 } from '../types/api.js';
 import type { ILink } from '../interfaces/common.interface.js';
 import type { ISettings } from '../interfaces/settings.interface.js';
@@ -13,6 +14,7 @@ import type { ISiteAboutPage, ISiteFaq, ISiteSources } from '../interfaces/site.
 import { ABOUT_MENU_SECTIONS, NAV_ENTRIES } from '../constants/navigation.js';
 import { resolveLayout } from '../helpers/page-layout.helper.js';
 import type { NavEntry } from '../constants/navigation.js';
+import { MANDATE_FIELDS } from '../constants/enums.js';
 import { toFaq } from './faq.serializer.js';
 import { toRef as practiceAreaRef } from './practice-area.serializer.js';
 import { toFooterOffice } from './office.serializer.js';
@@ -141,6 +143,48 @@ function toFaqSection(settings: ISettings, faqs: ISiteFaq[]): SiteFaqSection {
   };
 }
 
+/** The system pages' text (ADR-101), each null until the firm sets it. */
+function toSystemPages(settings: ISettings): SystemPages {
+  const { notFoundPage, unsubscribePage, searchPage, mandatePage } = settings;
+
+  return {
+    notFound: notFoundPage
+      ? {
+          heading: notFoundPage.heading,
+          text: notFoundPage.text,
+          links: toLinks(notFoundPage.links),
+        }
+      : null,
+    unsubscribe: unsubscribePage
+      ? {
+          heading: unsubscribePage.heading,
+          text: unsubscribePage.text,
+          fieldLabel: unsubscribePage.fieldLabel,
+          buttonLabel: unsubscribePage.buttonLabel,
+          successMessage: unsubscribePage.successMessage,
+        }
+      : null,
+    search: searchPage
+      ? {
+          helperText: searchPage.helperText,
+          noResultsMessage: searchPage.noResultsMessage,
+          links: toLinks(searchPage.links),
+        }
+      : null,
+    mandate: mandatePage
+      ? {
+          stepNames: [...mandatePage.stepNames],
+          fieldLabels: Object.fromEntries(
+            MANDATE_FIELDS.map((field) => [field, mandatePage.fieldLabels[field] ?? null])
+          ),
+          consentText: mandatePage.consentText,
+          confirmationTitle: mandatePage.confirmationTitle,
+          confirmationText: mandatePage.confirmationText,
+        }
+      : null,
+  };
+}
+
 export function toSite(sources: ISiteSources): Site {
   const { settings, faqs } = sources;
 
@@ -155,5 +199,6 @@ export function toSite(sources: ISiteSources): Site {
       primaryCta: settings.contactCallout.primaryCta ?? null,
       secondaryCta: settings.contactCallout.secondaryCta ?? null,
     },
+    systemPages: toSystemPages(settings),
   };
 }

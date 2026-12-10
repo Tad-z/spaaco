@@ -273,3 +273,8 @@ export type HeroSlide = Schemas['HeroSlide'];
 export type HeroCarousel = Schemas['HeroCarousel'];
 export type HomeHero = Schemas['HomeHero'];
 export type HomeEventFeature = Schemas['HomeEventFeature'];
+
+// --- Our Offices and system pages (ADR-101) ---
+export type SystemPages = Schemas['SystemPages'];
+export type MandateFieldLabels = Schemas['MandateFieldLabels'];
+export type ContactEntry = Schemas['ContactEntry'];

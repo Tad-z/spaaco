@@ -10,6 +10,7 @@ import type { IRecognitionDirectory } from './recognition-directory.interface.js
 import type { IAward } from './award.interface.js';
 import type { IPage } from './page.interface.js';
 import type { IHeroSlide } from './common.interface.js';
+import type { IContactEntry } from './settings.interface.js';
 
 /**
  * Documents as they look once their references are populated.
@@ -115,6 +116,12 @@ export type IInsightDoc = Omit<
 
 export type IOfficeDoc = IOffice & { _id: Types.ObjectId };
 
+/** An office with its photo populated: Our Offices and `/offices` (ADR-101). */
+export type IOfficeWithPhoto = Omit<IOffice, 'photo'> & {
+  _id: Types.ObjectId;
+  photo?: IMedia | null;
+};
+
 export type IJobDoc = Omit<IJob, 'practiceArea' | 'office'> & {
   _id: Types.ObjectId;
   practiceArea: (IPracticeArea & { _id: Types.ObjectId }) | null;
@@ -209,7 +216,9 @@ export interface IPageSources {
   awards: IAwardDoc[];
   /** Every published recognition directory, in order: the About awards list. */
   directories: IRecognitionDirectoryListDoc[];
-  offices: IOfficeDoc[];
+  offices: IOfficeWithPhoto[];
+  /** The settings contact directory, for Our Offices' general contacts (ADR-101). */
+  contactDirectory: IContactEntry[];
   jobs: IJobDoc[];
   counts: { officeCount: number; practiceAreaCount: number };
   /** When the page is composed: what dated content (slides, the event card) is shown against. */

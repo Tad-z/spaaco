@@ -27,7 +27,7 @@ export const PAGE_SECTIONS: Readonly<Record<PageKey, readonly string[]>> = {
   insights: ['hero', 'listingSection'],
   careers: ['hero', 'jobsSection'],
   faq: ['hero'],
-  offices: ['hero'],
+  offices: ['hero', 'officesSection', 'contactsSection'],
   recognition: ['directoryPage'],
   'responsible-business': ['title', 'images', 'backLink'],
 };

@@ -186,6 +186,18 @@
           "sms": false
         }
       }
-    }
+    },
+    "contactDirectory": [
+      {
+        "key": "data-protection",
+        "label": "Data protection",
+        "email": "dataprivacy@spaajibade.com",
+        "phone": null
+      }
+    ],
+    "notFoundPage": null,
+    "unsubscribePage": null,
+    "searchPage": null,
+    "mandatePage": null
   }
 }

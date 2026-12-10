@@ -36,6 +36,8 @@ const officeSchema = new Schema<IOffice>(
     hours: { type: String, required: true, trim: true, maxlength: 200 },
     phone: { type: String, default: null, trim: true, maxlength: 40 },
     email: { type: String, default: null, trim: true, lowercase: true, maxlength: 254 },
+    // Shown on Our Offices when the page turns photos on (ADR-101).
+    photo: { type: Schema.Types.ObjectId, ref: 'Media', default: null },
   },
   { timestamps: true, strict: 'throw' }
 );

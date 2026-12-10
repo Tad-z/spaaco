@@ -16,13 +16,20 @@
       "directionsUrl": null,
       "phone": null,
       "email": null,
+      "photo": "665f00000000000000000101",
       "draftState": {
         "hasDraft": false,
         "savedAt": null,
         "savedBy": null,
         "scheduledFor": null
       },
-      "_expanded": {}
+      "_expanded": {
+        "665f00000000000000000101": {
+          "kind": "media",
+          "url": "https://placehold.co/1200x900?text=Example",
+          "alt": "A placeholder image, replaced when the firm uploads the real one"
+        }
+      }
     }
   ],
   "meta": {

@@ -331,3 +331,62 @@ export const PUBLICATION_MODES = {
 } as const satisfies { values: readonly string[]; labels: Record<string, string> };
 
 export type PublicationMode = (typeof PUBLICATION_MODES.values)[number];
+
+/** The Discuss a Mandate form fields whose labels the editor sets (ADR-101). */
+export const MANDATE_FIELDS = [
+  'fullName',
+  'email',
+  'phone',
+  'organization',
+  'practiceArea',
+  'preferredOffice',
+  'summary',
+] as const;
+
+/** How Our Offices lays out the office list (ADR-101). */
+export const OFFICE_LAYOUTS = ['cards', 'list'] as const;
+
+/** The announcement bar's colours (ADR-102). */
+export const ANNOUNCEMENT_COLOURS = ['black', 'slate'] as const;
+
+/** A menu item's automatic dropdown (ADR-102). */
+export const NAV_DROPDOWNS = ['about', 'insightCategories'] as const;
+
+/** Where a shared FAQ shows (ADR-102). */
+export const FAQ_PLACES = [
+  'home',
+  'about',
+  'practice-areas',
+  'people',
+  'insights',
+  'careers',
+  'offices',
+  'faq',
+  'discuss-a-mandate',
+  'privacy',
+] as const;
+
+/** What a custom page starts from (ADR-103). */
+export const CUSTOM_PAGE_TEMPLATES = ['blank', 'landing', 'legal'] as const;
+
+/** Where a custom page shows in the menus (ADR-103). */
+export const MENU_PLACEMENTS = ['none', 'dropdown', 'topBar'] as const;
+
+/** The section library (ADR-103). */
+export const LIBRARY_SECTION_TYPES = [
+  'hero',
+  'text',
+  'imageText',
+  'eventDetails',
+  'agenda',
+  'speakers',
+  'gallery',
+  'video',
+  'faqs',
+  'cta',
+  'logos',
+  'form',
+] as const;
+
+/** What a form section stands in for (ADR-103). */
+export const FORM_SECTION_KINDS = ['signup', 'rsvp'] as const;

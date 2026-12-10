@@ -281,11 +281,35 @@ function composeFaq({ page }: IPageSources): Composed<FaqPage> {
   };
 }
 
-function composeOffices({ page, offices }: IPageSources): Composed<OfficesPage> {
+/** Our Offices (ADR-101): the design's display defaults until the editor sets them. */
+function composeOffices({ page, offices, contactDirectory }: IPageSources): Composed<OfficesPage> {
+  const display = page.officesSection;
+  const byKey = new Map(contactDirectory.map((entry) => [entry.key, entry]));
+
   return {
     key: 'offices',
     hero: required(toHero(page.hero), 'offices', 'hero'),
     offices: offices.map(toOffice),
+    officesSection: {
+      layout: display?.layout ?? 'cards',
+      showMap: display?.showMap ?? true,
+      showHours: display?.showHours ?? true,
+      showPhoto: display?.showPhoto ?? false,
+    },
+    // An entry since removed from the directory drops out.
+    generalContacts: (page.contactsSection?.contacts ?? []).flatMap((key) => {
+      const entry = byKey.get(key);
+      return entry
+        ? [
+            {
+              key: entry.key,
+              label: entry.label,
+              email: entry.email ?? null,
+              phone: entry.phone ?? null,
+            },
+          ]
+        : [];
+    }),
     seo: toSeo(page.seo),
   };
 }

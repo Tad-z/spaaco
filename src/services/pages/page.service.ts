@@ -1,4 +1,4 @@
-import { Office, Page, PracticeArea } from '../../models/index.js';
+import { Office, Page, PracticeArea, Settings } from '../../models/index.js';
 import { NotFoundError } from '../../core/errors.js';
 import {
   personCardFields,
@@ -24,7 +24,7 @@ import type {
   IAwardDoc,
   IInsightDoc,
   IJobDoc,
-  IOfficeDoc,
+  IOfficeWithPhoto,
   IPageDoc,
   IPageSources,
   IPersonWithPhoto,
@@ -32,6 +32,7 @@ import type {
   IPracticeAreaWithImage,
   IRecognitionDirectoryListDoc,
 } from '../../interfaces/populated.interface.js';
+import type { IContactEntry } from '../../interfaces/settings.interface.js';
 
 /**
  * Composes a page: the stored document plus every collection it embeds, so the
@@ -59,6 +60,14 @@ const POPULATE_PATHS = [
 ] as const;
 
 const none = <T>(): Promise<T[]> => Promise.resolve([]);
+
+/** The settings contact directory, for Our Offices' general contacts (ADR-101). */
+const contactDirectoryOf = async (): Promise<IContactEntry[]> =>
+  (
+    await Settings.findOne({ key: 'site' })
+      .select('contactDirectory')
+      .lean<{ contactDirectory?: IContactEntry[] } | null>()
+  )?.contactDirectory ?? [];
 
 /**
  * Home's picked lists (ADR-084). Each falls back to the old flag-based list
@@ -124,6 +133,7 @@ async function loadFor(
     officeCount,
     practiceAreaCount,
     categories,
+    contactDirectory,
   ] = await Promise.all([
     key === 'home'
       ? homeAreas(page, options)
@@ -141,11 +151,12 @@ async function loadFor(
         : none<IInsightDoc>(),
     key === 'home' ? homeBadges(page, options) : none<IAwardDoc>(),
     key === 'about' ? listDirectories(options) : none<IRecognitionDirectoryListDoc>(),
-    key === 'offices' ? listOffices(options) : none<IOfficeDoc>(),
+    key === 'offices' ? listOffices(options) : none<IOfficeWithPhoto>(),
     key === 'careers' ? listJobs(options) : none<IJobDoc>(),
     needsCounts ? Office.countDocuments(publishedFilter(options)) : Promise.resolve(0),
     needsCounts ? PracticeArea.countDocuments(publishedFilter(options)) : Promise.resolve(0),
     key === 'insights' ? listMenuCategories() : Promise.resolve([]),
+    key === 'offices' ? contactDirectoryOf() : none<IContactEntry>(),
   ]);
 
   return {
@@ -157,6 +168,7 @@ async function loadFor(
     awards,
     directories,
     offices,
+    contactDirectory,
     jobs,
     categories,
     counts: { officeCount, practiceAreaCount },

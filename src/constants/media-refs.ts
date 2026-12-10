@@ -175,6 +175,15 @@ export const MEDIA_REFS: readonly MediaRef[] = [
     tagField: 'slug',
     kind: 'image',
   },
+  // Our Offices' office photo (ADR-101).
+  {
+    model: 'Office',
+    collection: 'offices',
+    path: 'photo',
+    label: 'name',
+    tagField: 'slug',
+    kind: 'image',
+  },
 
   // Page documents. Each page key carries only some of these, but any of them
   // can hold an id, so all are registered.

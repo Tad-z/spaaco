@@ -106,7 +106,7 @@ export const CONTENT_COLLECTIONS: Record<AdminCollection, ContentCollectionConfi
     slugSource: 'name',
     cacheEntity: 'office',
     searchFields: ['name', 'address'],
-    mediaPaths: [],
+    mediaPaths: ['photo'],
     personPaths: [],
     referencedBy: [
       { model: 'Person', path: 'office', label: 'lastName' },

@@ -1,7 +1,7 @@
 {
   "data": {
     "key": "offices",
-    "layout": ["hero"],
+    "layout": ["hero", "officesSection", "contactsSection"],
     "hero": {
       "title": "Wherever You Find Us.",
       "subtitle": "Three offices, one standard of counsel, direct access to the team handling your matter, no matter which door you walk through.",
@@ -43,7 +43,8 @@
         "phone": null,
         "email": null,
         "coordinates": null,
-        "directionsUrl": null
+        "directionsUrl": null,
+        "photo": null
       },
       {
         "id": "665f00000000000000000014",
@@ -54,7 +55,8 @@
         "phone": null,
         "email": null,
         "coordinates": null,
-        "directionsUrl": null
+        "directionsUrl": null,
+        "photo": null
       },
       {
         "id": "665f00000000000000000015",
@@ -65,13 +67,21 @@
         "phone": null,
         "email": null,
         "coordinates": null,
-        "directionsUrl": null
+        "directionsUrl": null,
+        "photo": null
       }
     ],
     "seo": {
       "title": null,
       "description": null,
       "ogImage": null
-    }
+    },
+    "officesSection": {
+      "layout": "cards",
+      "showMap": true,
+      "showHours": true,
+      "showPhoto": false
+    },
+    "generalContacts": []
   }
 }

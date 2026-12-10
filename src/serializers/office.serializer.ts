@@ -1,5 +1,7 @@
 import type { FooterOffice, Office as OfficePayload, OfficeRef } from '../types/api.js';
 import type { IGeoPoint } from '../interfaces/office.interface.js';
+import { toNullableImage } from './image.serializer.js';
+import type { MediaSource } from './image.serializer.js';
 
 export interface OfficeRefSource {
   _id: { toString: () => string };
@@ -16,11 +18,16 @@ export interface OfficeSource extends OfficeRefSource {
   directionsUrl?: string | null;
 }
 
+/** An office with its photo populated (ADR-101). */
+export interface OfficeWithPhotoSource extends OfficeSource {
+  photo?: MediaSource;
+}
+
 export function toRef(office: OfficeRefSource): OfficeRef {
   return { id: office._id.toString(), slug: office.slug, name: office.name };
 }
 
-export function toOffice(office: OfficeSource): OfficePayload {
+export function toOffice(office: OfficeWithPhotoSource): OfficePayload {
   return {
     ...toRef(office),
     address: office.address,
@@ -33,6 +40,7 @@ export function toOffice(office: OfficeSource): OfficePayload {
       ? { lng: office.location.coordinates[0], lat: office.location.coordinates[1] }
       : null,
     directionsUrl: office.directionsUrl ?? null,
+    photo: toNullableImage(office.photo),
   };
 }
 

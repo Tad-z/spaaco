@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { link, nullableLink, safeUrl } from './common.validator.js';
 import { settingsNotifications } from './notification.validator.js';
+import { MANDATE_FIELDS } from '../constants/enums.js';
 
 /**
  * Site settings, in the shape a PUT must supply.
@@ -12,6 +13,66 @@ import { settingsNotifications } from './notification.validator.js';
 
 // `z.string().url()` is `new URL()`, which happily accepts `javascript:`.
 const url = safeUrl.nullable();
+
+const line = (max: number): z.ZodString => z.string().trim().min(1).max(max);
+
+/** The contact email directory (ADR-101): each entry named by a key pages use. */
+const contactDirectory = z
+  .array(
+    z
+      .object({
+        key: z
+          .string()
+          .trim()
+          .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'a key is lowercase words joined by hyphens')
+          .max(40),
+        label: line(80),
+        email: z.string().trim().toLowerCase().email().max(254).nullable(),
+        phone: z.string().trim().max(40).nullable(),
+      })
+      .strict()
+  )
+  .max(20)
+  .superRefine((entries, ctx) => {
+    const keys = entries.map((entry) => entry.key);
+    keys.forEach((key, index) => {
+      if (keys.indexOf(key) !== index) {
+        ctx.addIssue({ code: 'custom', path: [index, 'key'], message: `"${key}" is used twice` });
+      }
+    });
+  });
+
+// The system pages' text (ADR-101). Null until the firm sets it.
+const notFoundPage = z
+  .object({ heading: line(200), text: line(600), links: z.array(link).max(8) })
+  .strict();
+
+const unsubscribePage = z
+  .object({
+    heading: line(200),
+    text: line(600),
+    fieldLabel: line(80),
+    buttonLabel: line(60),
+    successMessage: line(600),
+  })
+  .strict();
+
+const searchPage = z
+  .object({ helperText: line(300), noResultsMessage: line(600), links: z.array(link).max(8) })
+  .strict();
+
+const mandatePage = z
+  .object({
+    stepNames: z.array(line(60)).max(6),
+    fieldLabels: z
+      .object(Object.fromEntries(MANDATE_FIELDS.map((field) => [field, line(80).nullable()])))
+      .partial()
+      .strict(),
+    consentText: line(1000),
+    confirmationTitle: line(200),
+    confirmationText: line(1000),
+  })
+  .strict();
 
 export const settingsWriteSchema = z
   .object({
@@ -62,6 +123,12 @@ export const settingsWriteSchema = z
         note: z.string().trim().min(1).max(300),
       })
       .strict(),
+    // Optional, so a body from before ADR-101 keeps what is stored.
+    contactDirectory: contactDirectory.optional(),
+    notFoundPage: notFoundPage.nullable().optional(),
+    unsubscribePage: unsubscribePage.nullable().optional(),
+    searchPage: searchPage.nullable().optional(),
+    mandatePage: mandatePage.nullable().optional(),
     // Optional so a body without it keeps the stored routing (ADR-081).
     notifications: settingsNotifications.optional(),
   })

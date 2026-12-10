@@ -10,7 +10,7 @@ import type {
   ITitledBody,
 } from './common.interface.js';
 import type { InsightCategory, PageKey } from '../types/api.js';
-import type { DIRECTORY_GROUPS, PublicationMode } from '../constants/enums.js';
+import type { DIRECTORY_GROUPS, OFFICE_LAYOUTS, PublicationMode } from '../constants/enums.js';
 
 /**
  * Page documents: one per key, each with its own fixed set of sections.
@@ -190,6 +190,19 @@ export interface IRecognitionDirectoryLabels {
   secondaryCta?: ILink | null;
 }
 
+/** How Our Offices shows the offices (ADR-101). */
+export interface IOfficesSection {
+  layout: (typeof OFFICE_LAYOUTS)[number];
+  showMap: boolean;
+  showHours: boolean;
+  showPhoto: boolean;
+}
+
+/** Our Offices' general contacts: keys into the settings contact directory (ADR-101). */
+export interface IContactsSection {
+  contacts: string[];
+}
+
 /**
  * One stored page. Every section is optional at the Mongoose level because the
  * set differs by key; the per-key Zod schema decides which are required.
@@ -234,6 +247,10 @@ export interface IPage {
     filters: { category: boolean; practiceArea: boolean; search: boolean };
   } | null;
   jobsSection?: ICareersJobsSection | null;
+
+  // offices
+  officesSection?: IOfficesSection | null;
+  contactsSection?: IContactsSection | null;
 
   // recognition
   directoryPage?: IRecognitionDirectoryLabels | null;

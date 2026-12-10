@@ -342,6 +342,7 @@ const officeCreate = z
     directionsUrl: safeUrl.nullable().optional(),
     phone: optionalText(40).optional(),
     email: z.string().trim().toLowerCase().email().max(254).nullable().optional(),
+    photo: objectIdRef.optional(),
   })
   .strict();
 

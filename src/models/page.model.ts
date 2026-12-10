@@ -5,6 +5,7 @@ import {
   DIRECTORY_GROUPS,
   CATEGORY_KEY_PATTERN,
   INSIGHT_CATEGORIES,
+  OFFICE_LAYOUTS,
   PAGE_KEYS,
   PUBLICATION_MODES,
 } from '../constants/enums.js';
@@ -250,6 +251,22 @@ const peopleDirectorySchema = new Schema(
   subSchema
 );
 
+// How Our Offices shows the offices, and its general contacts (ADR-101).
+const officesSectionSchema = new Schema(
+  {
+    layout: { type: String, enum: OFFICE_LAYOUTS, default: 'cards' },
+    showMap: { type: Boolean, default: true },
+    showHours: { type: Boolean, default: true },
+    showPhoto: { type: Boolean, default: false },
+  },
+  subSchema
+);
+
+const contactsSectionSchema = new Schema(
+  { contacts: { type: [{ type: String, trim: true, maxlength: 40 }], default: [] } },
+  subSchema
+);
+
 const directoryPageSchema = new Schema(
   {
     awardsEyebrow: { type: String, required: true, trim: true, maxlength: 160 },
@@ -337,6 +354,10 @@ const pageSchema = new Schema<IPage>(
     featuredCarousel: { type: featuredCarouselSchema, default: undefined },
     listing: { type: listingSchema, default: undefined },
     jobsSection: { type: jobsSectionSchema, default: null },
+
+    // offices
+    officesSection: { type: officesSectionSchema, default: undefined },
+    contactsSection: { type: contactsSectionSchema, default: undefined },
 
     // recognition
     directoryPage: { type: directoryPageSchema, default: null },

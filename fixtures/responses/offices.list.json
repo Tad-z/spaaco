@@ -9,7 +9,8 @@
       "phone": null,
       "email": null,
       "coordinates": null,
-      "directionsUrl": null
+      "directionsUrl": null,
+      "photo": null
     },
     {
       "id": "665f00000000000000000014",
@@ -20,7 +21,8 @@
       "phone": null,
       "email": null,
       "coordinates": null,
-      "directionsUrl": null
+      "directionsUrl": null,
+      "photo": null
     },
     {
       "id": "665f00000000000000000015",
@@ -31,7 +33,8 @@
       "phone": null,
       "email": null,
       "coordinates": null,
-      "directionsUrl": null
+      "directionsUrl": null,
+      "photo": null
     }
   ]
 }
