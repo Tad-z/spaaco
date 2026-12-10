@@ -6380,7 +6380,7 @@ export interface components {
              */
             removeKeyContact: boolean;
             /**
-             * @description Take them off Our People on Home.
+             * @description Take them off Our People on Home (the leadership flag and Home's picked people).
              * @default true
              */
             removeFromHome: boolean;

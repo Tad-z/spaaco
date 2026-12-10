@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { Insight, Person, PracticeArea } from '../models/index.js';
+import { Insight, Page, Person, PracticeArea } from '../models/index.js';
 import { ConflictError, NotFoundError, ValidationError } from '../core/errors.js';
 import { PUBLIC_PATH_PREFIX, publicPathFor } from '../helpers/redirect-path.helper.js';
 import type { LEAVER_POSTS } from '../constants/enums.js';
@@ -68,19 +68,20 @@ const creditsFilter = (id: Types.ObjectId): Record<string, unknown> => ({
 /** What the leaver dialog lists before anything changes. */
 export async function getLeaverSummary(id: string): Promise<LeaverSummary> {
   const person = await findLeaver(id);
-  const [insights, keyContactFor] = await Promise.all([
+  const [insights, keyContactFor, homePick] = await Promise.all([
     Insight.countDocuments(creditsFilter(person._id)),
     // The lead card, or a key contact (ADR-086).
     PracticeArea.find({ $or: [{ lead: person._id }, { keyContacts: person._id }] })
       .select('slug title')
       .sort({ order: 1 })
       .lean<{ _id: Types.ObjectId; slug: string; title: string }[]>(),
+    Page.exists({ key: 'home', 'leadershipSection.people': person._id }),
   ]);
 
   return {
     insights,
     keyContactFor,
-    onHome: person.featuredInLeadership === true,
+    onHome: person.featuredInLeadership === true || homePick !== null,
     leftAt: person.leftAt ?? null,
   };
 }
@@ -183,6 +184,15 @@ export async function markLeaver(
     }
   );
   invalidateEntity('person', person.slug);
+
+  // Home's picked people too (ADR-084); the live page only, like key contacts.
+  if (input.removeFromHome) {
+    const home = await Page.updateOne(
+      { key: 'home', 'leadershipSection.people': person._id },
+      { $pull: { 'leadershipSection.people': person._id }, $inc: { revision: 1 } }
+    );
+    if (home.modifiedCount > 0) invalidateEntity('page', 'home');
+  }
 
   // Their old address sends visitors to the directory.
   const from = publicPathFor('people', person.slug);

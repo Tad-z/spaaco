@@ -13337,7 +13337,7 @@ components:
         removeFromHome:
           type: boolean
           default: true
-          description: Take them off Our People on Home.
+          description: Take them off Our People on Home (the leadership flag and Home's picked people).
         redirect:
           type: boolean
           default: true

@@ -16,6 +16,7 @@ import {
   GuestAuthor,
   Insight,
   Media,
+  Page,
   Person,
   PracticeArea,
   Redirect,
@@ -134,6 +135,7 @@ describe('marking someone as a leaver', () => {
     const person = await livePerson({ honorific: 'Dr.', featuredInLeadership: true });
     const area = await PracticeArea.create(makePracticeAreaDoc({ lead: person._id }));
     const post = await Insight.create(makeInsightDoc({ author: person._id }));
+    await Page.collection.insertOne({ key: 'home', leadershipSection: { people: [person._id] } });
 
     const summary = await admin('get', `/people/${String(person._id)}/leave`);
     expect(summary.status).toBe(200);
@@ -154,6 +156,8 @@ describe('marking someone as a leaver', () => {
       authorName: 'Dr. Ada Nwosu',
     });
     expect((await PracticeArea.findById(area._id).lean())?.lead).toBeNull();
+    const home = await Page.collection.findOne({ key: 'home' });
+    expect(home?.leadershipSection).toEqual({ people: [] });
     expect(await Redirect.findOne({ from: `/people/${person.slug}` }).lean()).toMatchObject({
       to: '/people',
     });
