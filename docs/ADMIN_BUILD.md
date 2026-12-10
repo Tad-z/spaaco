@@ -30,6 +30,7 @@ Build exactly what the screens show: add nothing, drop nothing, no over-engineer
 **Waiting on the designer** (leave as built until the user reports back):
 
 - Heavy: nightly external link checking (D3–D4); review comments anchored to quoted text (I2–I4); duplicate-post warning (I14); nine post types and reading PDFs (I1, I6, I13); leaver byline rewriting and guest-author post moves (O6, O9); key contacts synced both ways (P3); legal self-renumbering cross-references, separate legal approval and version PDF download (L2, L1, L4); sign-in location (U2); Post to LinkedIn (I12).
+- Bookings (A7): conflict check and practice-management system (B2, B5, B6); Teams/Zoom links and calendar sync (B2, B3, B8, K9, Z3); SMS/WhatsApp reminders (Z3); drafts and scheduling for email templates (K9, built as save-at-once); public holidays "already blocked" (K6) but no screen edits them, so which dates and whether to add a screen; no screen to edit or remove time off (K6); reassign only to lawyers free at that exact time.
 - Contradictions: two-step required (Sign in → TwoStep, as built) or optional (U4 "Off / Turn on"; an unmerged `optional-2fa` branch has it); Home badges by hand (H6, as built) or newest first (A9); T2's "old links show a 404" banner vs automatic redirects (P6); "Show backup codes" can only be "New backup codes" (hashed); the SMS tick box (T1-3; SMS deferred); the announcement bar's own dates vs its Schedule button (K10).
 
 ## The design
