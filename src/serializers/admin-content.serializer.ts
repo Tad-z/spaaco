@@ -333,7 +333,11 @@ const shapers: Record<AdminCollection, (doc: StoredDoc) => Record<string, unknow
     featuredOnHome: doc.featuredOnHome ?? false,
   }),
   industries: (doc) => ({ name: doc.name }),
-  faqs: (doc) => ({ question: doc.question, answer: doc.answer }),
+  faqs: (doc) => ({
+    question: doc.question,
+    answer: doc.answer,
+    showOn: Array.isArray(doc.showOn) ? doc.showOn : null,
+  }),
   jobs: (doc) => ({
     title: doc.title,
     practiceArea: idOrNull(doc.practiceArea),

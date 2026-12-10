@@ -1,6 +1,6 @@
 import type { ILink } from './common.interface.js';
 import type { ISettingsNotifications } from './notification.interface.js';
-import type { MANDATE_FIELDS } from '../constants/enums.js';
+import type { ANNOUNCEMENT_COLOURS, MANDATE_FIELDS, NAV_DROPDOWNS } from '../constants/enums.js';
 
 export type MandateField = (typeof MANDATE_FIELDS)[number];
 
@@ -24,6 +24,31 @@ export interface IStillHaveQuestions {
 export interface INewsletter {
   title: string;
   note: string;
+  /** Shown after signing up (ADR-102). */
+  successMessage?: string | null;
+}
+
+/** A header menu item (ADR-102): its own dropdown links after any automatic ones. */
+export interface IMenuItem extends ILink {
+  dropdown?: (typeof NAV_DROPDOWNS)[number] | null;
+  children: ILink[];
+}
+
+export interface IMenu {
+  items: IMenuItem[];
+  /** The Discuss a Mandate button. */
+  button?: ILink | null;
+}
+
+/** The announcement bar (ADR-102). */
+export interface IAnnouncement {
+  show: boolean;
+  text: string;
+  link?: ILink | null;
+  startsAt?: Date | null;
+  endsAt?: Date | null;
+  colour: (typeof ANNOUNCEMENT_COLOURS)[number];
+  dismissible: boolean;
 }
 
 /** One address in the contact email directory (ADR-101). */
@@ -95,6 +120,9 @@ export interface ISettings {
   footerLinks: ILink[];
   legalLinks: ILink[];
   newsletter: INewsletter;
+  /** Null keeps the built-in menu (ADR-102). */
+  menu?: IMenu | null;
+  announcement?: IAnnouncement | null;
   contactDirectory?: IContactEntry[];
   notFoundPage?: INotFoundPage | null;
   unsubscribePage?: IUnsubscribePage | null;

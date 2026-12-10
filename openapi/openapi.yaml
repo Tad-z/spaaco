@@ -5632,7 +5632,10 @@ paths:
         - Admin content
       operationId: listFaqAdmin
       summary: List FAQs
-      description: Every status, not just published.
+      description: |-
+        Every status, not just published.
+
+        `showOn` picks the pages that show it; null shows it on every page with FAQs.
       security: &a15
         - bearerAuth: []
       parameters:
@@ -5675,7 +5678,10 @@ paths:
         - Admin content
       operationId: createFaq
       summary: Create a FAQ
-      description: A slug is generated when none is given.
+      description: |-
+        A slug is generated when none is given.
+
+        `showOn` picks the pages that show it; null shows it on every page with FAQs.
       security: *a15
       requestBody:
         required: true
@@ -5744,7 +5750,10 @@ paths:
         - Admin content
       operationId: getFaqAdmin
       summary: Get one FAQ in its editable shape
-      description: References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
+      description: |-
+        References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
+
+        `showOn` picks the pages that show it; null shows it on every page with FAQs.
       security: *a15
       responses:
         '200':
@@ -12454,11 +12463,36 @@ components:
           items:
             $ref: '#/components/schemas/Award'
 
+    FaqPlace:
+      type: string
+      enum:
+        [
+          home,
+          about,
+          practice-areas,
+          people,
+          insights,
+          careers,
+          offices,
+          faq,
+          discuss-a-mandate,
+          privacy,
+        ]
+      description: |
+        A page with a FAQ block (ADR-102). `practice-areas` covers the landing and every area's
+        page; `privacy` is the Privacy Policy.
+
     Faq:
       type: object
       additionalProperties: false
-      required: [id, question, answer]
+      required: [id, question, answer, showOn]
       properties:
+        showOn:
+          type: [array, 'null']
+          description: |
+            The pages that show it (ADR-102), filtered by the frontend; null shows it on every
+            page with FAQs.
+          items: { $ref: '#/components/schemas/FaqPlace' }
         id:
           $ref: '#/components/schemas/ObjectId'
         question:
@@ -12599,6 +12633,10 @@ components:
         sections shown in its menu, in page order, each named by its `menuName` (ADR-085);
         until any About section has a menu name, the anchors in settings. Insights & News lists the public insight categories, each linking to
         `/insights?category=<value>`. Every other entry has an empty `children` array.
+
+        Once the editor has saved a menu (settings `menu`, ADR-102), the items are theirs, in
+        their order: an item's automatic dropdown (About or the categories) comes first, then
+        its own links.
       properties:
         label:
           type: string
@@ -12677,6 +12715,12 @@ components:
           type: string
         note:
           type: string
+        successMessage:
+          type: [string, 'null']
+          maxLength: 300
+          description: |
+            Shown after signing up (ADR-102). Always served, null until set; optional on a
+            settings write.
 
     StillHaveQuestions:
       type: object
@@ -12726,8 +12770,19 @@ components:
     Site:
       type: object
       additionalProperties: false
-      required: [settings, nav, footer, faqSection, contactCallout, systemPages]
+      required:
+        [settings, nav, footer, faqSection, contactCallout, systemPages, menuButton, announcement]
       properties:
+        menuButton:
+          $ref: '#/components/schemas/NullableLink'
+          description: The header's Discuss a Mandate button (ADR-102). Null until set in the menu.
+        announcement:
+          oneOf:
+            - $ref: '#/components/schemas/Announcement'
+            - type: 'null'
+          description: |
+            The announcement bar (ADR-102): null unless it is switched on and inside its dates.
+            Judged when the shell is composed, so it can show or hide up to the cache time late.
         systemPages:
           $ref: '#/components/schemas/SystemPages'
         settings:
@@ -13497,6 +13552,71 @@ components:
         consentText: { type: string, minLength: 1, maxLength: 1000 }
         confirmationTitle: { type: string, minLength: 1, maxLength: 200 }
         confirmationText: { type: string, minLength: 1, maxLength: 1000 }
+
+    Announcement:
+      type: object
+      additionalProperties: false
+      required: [text, link, colour, dismissible, endsAt]
+      properties:
+        text: { type: string }
+        link: { $ref: '#/components/schemas/NullableLink' }
+        colour: { type: string, enum: [black, slate] }
+        dismissible:
+          type: boolean
+          description: Whether visitors may close it.
+        endsAt:
+          type: [string, 'null']
+          format: date-time
+          description: When it hides itself; a frontend may hide it at that time without a refetch.
+
+    AnnouncementSettings:
+      type: object
+      additionalProperties: false
+      required: [show, text, link, startsAt, endsAt, colour, dismissible]
+      description: The announcement bar as edited (ADR-102). `endsAt` must be after `startsAt`.
+      properties:
+        show: { type: boolean }
+        text: { type: string, minLength: 1, maxLength: 300 }
+        link: { $ref: '#/components/schemas/NullableLink' }
+        startsAt: { type: [string, 'null'], format: date-time }
+        endsAt: { type: [string, 'null'], format: date-time }
+        colour: { type: string, enum: [black, slate] }
+        dismissible: { type: boolean }
+
+    MenuItem:
+      type: object
+      additionalProperties: false
+      required: [label, href, kind, dropdown, children]
+      description: |
+        One top-level menu item (ADR-102): a link, with an optional automatic dropdown (`about`,
+        the About sections' menu; `insightCategories`, the public categories) listed before its
+        own `children`.
+      properties:
+        label: { type: string, minLength: 1, maxLength: 120 }
+        href: { type: string, minLength: 1, maxLength: 2048 }
+        kind: { $ref: '#/components/schemas/LinkKind' }
+        dropdown:
+          type: [string, 'null']
+          enum: [about, insightCategories, null]
+        children:
+          type: array
+          maxItems: 12
+          items: { $ref: '#/components/schemas/Link' }
+
+    SiteMenu:
+      type: object
+      additionalProperties: false
+      required: [items, button]
+      description: |
+        The header menu (ADR-102), 1 to 10 items in order, and the Discuss a Mandate button. Null
+        in settings keeps the built-in menu.
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: { $ref: '#/components/schemas/MenuItem' }
+        button: { $ref: '#/components/schemas/NullableLink' }
 
     SystemPages:
       type: object
@@ -15280,6 +15400,7 @@ components:
         - updatedAt
         - question
         - answer
+        - showOn
         - _expanded
         - draftState
       properties:
@@ -15296,6 +15417,12 @@ components:
         answer:
           type: string
           description: Sanitised HTML on write.
+        showOn:
+          type: [array, 'null']
+          description: |
+            The pages that show it (ADR-102); null shows it on every page with FAQs. The order is
+            the shared list's, set with reorder.
+          items: { $ref: '#/components/schemas/FaqPlace' }
         _expanded: { $ref: '#/components/schemas/Expanded' }
 
     JobAdmin:
@@ -16019,6 +16146,15 @@ components:
         answer:
           type: string
           description: Sanitised HTML on write.
+        showOn:
+          type:
+            - array
+            - 'null'
+          description: |
+            The pages that show it (ADR-102); null shows it on every page with FAQs. The order is
+            the shared list's, set with reorder.
+          items:
+            $ref: '#/components/schemas/FaqPlace'
     FaqUpdate:
       type: object
       additionalProperties: false
@@ -16376,6 +16512,8 @@ components:
         - footerLinks
         - legalLinks
         - newsletter
+        - menu
+        - announcement
         - contactDirectory
         - notFoundPage
         - unsubscribePage
@@ -16418,6 +16556,14 @@ components:
           items: { $ref: '#/components/schemas/Link' }
         newsletter: { $ref: '#/components/schemas/SiteNewsletter' }
         notifications: { $ref: '#/components/schemas/SettingsNotifications' }
+        menu:
+          oneOf:
+            - $ref: '#/components/schemas/SiteMenu'
+            - type: 'null'
+        announcement:
+          oneOf:
+            - $ref: '#/components/schemas/AnnouncementSettings'
+            - type: 'null'
         contactDirectory:
           type: array
           maxItems: 20
@@ -16491,6 +16637,14 @@ components:
           type: array
           description: The footer's Terms of Service and Privacy Policy links.
           items: { $ref: '#/components/schemas/Link' }
+        menu:
+          oneOf:
+            - $ref: '#/components/schemas/SiteMenu'
+            - type: 'null'
+        announcement:
+          oneOf:
+            - $ref: '#/components/schemas/AnnouncementSettings'
+            - type: 'null'
         contactDirectory:
           type: array
           maxItems: 20

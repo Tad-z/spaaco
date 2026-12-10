@@ -301,10 +301,12 @@ const COLLECTIONS: readonly CollectionSpec[] = [
     label: 'FAQ',
     plural: 'FAQs',
     requiredOnCreate: ['question', 'answer'],
+    note: '`showOn` picks the pages that show it; null shows it on every page with FAQs.',
     sample: {
       question: 'What types of matters does the firm handle?',
       answer:
         '<p>The firm provides expert advice on a wide range of legal matters including dispute resolution and arbitration, corporate finance and capital markets, real estate and succession planning, energy and natural resources, intellectual property rights, data protection regulations, and tax law.</p>',
+      showOn: ['home', 'practice-areas'],
     },
   },
   {

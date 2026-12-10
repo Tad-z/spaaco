@@ -89,9 +89,9 @@ export function toAdminPage(doc: StoredSingleton, expanded: Expanded): PageAdmin
   return shaped as unknown as PageAdmin;
 }
 
-function pickNewsletter(value: unknown): { title: unknown; note: unknown } {
-  const stored = (value ?? {}) as { title?: unknown; note?: unknown };
-  return { title: stored.title, note: stored.note };
+function pickNewsletter(value: unknown): Record<string, unknown> {
+  const stored = (value ?? {}) as { title?: unknown; note?: unknown; successMessage?: unknown };
+  return { title: stored.title, note: stored.note, successMessage: stored.successMessage ?? null };
 }
 
 /**
@@ -120,6 +120,8 @@ export function toAdminSettings(doc: StoredSingleton): SettingsAdmin {
     // Picked rather than copied: documents saved before ADR-066 still hold
     // `enabled`, which the contract no longer has.
     newsletter: pickNewsletter(doc.newsletter),
+    menu: plain(doc.menu ?? null),
+    announcement: plain(doc.announcement ?? null),
     contactDirectory: plain(doc.contactDirectory ?? []),
     notFoundPage: plain(doc.notFoundPage ?? null),
     unsubscribePage: plain(doc.unsubscribePage ?? null),

@@ -134,7 +134,8 @@
     ],
     "newsletter": {
       "title": "Subscribe for legal insights",
-      "note": "Your information is kept confidential"
+      "note": "Your information is kept confidential",
+      "successMessage": null
     },
     "notifications": {
       "bookingsByOffice": [
@@ -198,6 +199,8 @@
     "notFoundPage": null,
     "unsubscribePage": null,
     "searchPage": null,
-    "mandatePage": null
+    "mandatePage": null,
+    "menu": null,
+    "announcement": null
   }
 }

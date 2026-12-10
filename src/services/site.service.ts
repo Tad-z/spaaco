@@ -38,7 +38,7 @@ export async function getSite(options: PreviewOptions = {}): Promise<ISiteSource
       .select('slug name address hours phone email location directionsUrl')
       .sort({ order: 1, name: 1 })
       .lean<ISiteOffice[]>(),
-    Faq.find(filter).select('question answer').sort({ order: 1 }).lean<ISiteFaq[]>(),
+    Faq.find(filter).select('question answer showOn').sort({ order: 1 }).lean<ISiteFaq[]>(),
     Page.findOne({ key: 'about' })
       .select(['layout', ...aboutMenuFields].join(' '))
       .lean<ISiteAboutPage | null>(),
@@ -51,5 +51,5 @@ export async function getSite(options: PreviewOptions = {}): Promise<ISiteSource
     throw new NotFoundError('Site settings');
   }
 
-  return { settings, practiceAreas, offices, faqs, aboutPage, menuCategories };
+  return { settings, practiceAreas, offices, faqs, aboutPage, menuCategories, now: new Date() };
 }

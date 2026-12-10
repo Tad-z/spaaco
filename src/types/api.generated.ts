@@ -2685,12 +2685,16 @@ export interface paths {
         /**
          * List FAQs
          * @description Every status, not just published.
+         *
+         *     `showOn` picks the pages that show it; null shows it on every page with FAQs.
          */
         get: operations["listFaqAdmin"];
         put?: never;
         /**
          * Create a FAQ
          * @description A slug is generated when none is given.
+         *
+         *     `showOn` picks the pages that show it; null shows it on every page with FAQs.
          */
         post: operations["createFaq"];
         delete?: never;
@@ -2732,6 +2736,8 @@ export interface paths {
         /**
          * Get one FAQ in its editable shape
          * @description References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
+         *
+         *     `showOn` picks the pages that show it; null shows it on every page with FAQs.
          */
         get: operations["getFaqAdmin"];
         put?: never;
@@ -6005,7 +6011,18 @@ export interface components {
             /** @description Every published award from this directory, newest year first. */
             awards: components["schemas"]["Award"][];
         };
+        /**
+         * @description A page with a FAQ block (ADR-102). `practice-areas` covers the landing and every area's
+         *     page; `privacy` is the Privacy Policy.
+         * @enum {string}
+         */
+        FaqPlace: "home" | "about" | "practice-areas" | "people" | "insights" | "careers" | "offices" | "faq" | "discuss-a-mandate" | "privacy";
         Faq: {
+            /**
+             * @description The pages that show it (ADR-102), filtered by the frontend; null shows it on every
+             *     page with FAQs.
+             */
+            showOn: components["schemas"]["FaqPlace"][] | null;
             id: components["schemas"]["ObjectId"];
             question: string;
             /** @description Sanitised HTML. */
@@ -6069,6 +6086,10 @@ export interface components {
          *     sections shown in its menu, in page order, each named by its `menuName` (ADR-085);
          *     until any About section has a menu name, the anchors in settings. Insights & News lists the public insight categories, each linking to
          *     `/insights?category=<value>`. Every other entry has an empty `children` array.
+         *
+         *     Once the editor has saved a menu (settings `menu`, ADR-102), the items are theirs, in
+         *     their order: an item's automatic dropdown (About or the categories) comes first, then
+         *     its own links.
          */
         NavItem: {
             label: string;
@@ -6108,6 +6129,11 @@ export interface components {
         SiteNewsletter: {
             title: string;
             note: string;
+            /**
+             * @description Shown after signing up (ADR-102). Always served, null until set; optional on a
+             *     settings write.
+             */
+            successMessage?: string | null;
         };
         StillHaveQuestions: {
             title: string;
@@ -6128,6 +6154,13 @@ export interface components {
             secondaryCta: components["schemas"]["NullableLink"];
         };
         Site: {
+            /** @description The header's Discuss a Mandate button (ADR-102). Null until set in the menu. */
+            menuButton: components["schemas"]["NullableLink"];
+            /**
+             * @description The announcement bar (ADR-102): null unless it is switched on and inside its dates.
+             *     Judged when the shell is composed, so it can show or hide up to the cache time late.
+             */
+            announcement: components["schemas"]["Announcement"] | null;
             systemPages: components["schemas"]["SystemPages"];
             settings: components["schemas"]["SiteSettings"];
             nav: components["schemas"]["NavItem"][];
@@ -6526,6 +6559,53 @@ export interface components {
             consentText: string;
             confirmationTitle: string;
             confirmationText: string;
+        };
+        Announcement: {
+            text: string;
+            link: components["schemas"]["NullableLink"];
+            /** @enum {string} */
+            colour: "black" | "slate";
+            /** @description Whether visitors may close it. */
+            dismissible: boolean;
+            /**
+             * Format: date-time
+             * @description When it hides itself; a frontend may hide it at that time without a refetch.
+             */
+            endsAt: string | null;
+        };
+        /** @description The announcement bar as edited (ADR-102). `endsAt` must be after `startsAt`. */
+        AnnouncementSettings: {
+            show: boolean;
+            text: string;
+            link: components["schemas"]["NullableLink"];
+            /** Format: date-time */
+            startsAt: string | null;
+            /** Format: date-time */
+            endsAt: string | null;
+            /** @enum {string} */
+            colour: "black" | "slate";
+            dismissible: boolean;
+        };
+        /**
+         * @description One top-level menu item (ADR-102): a link, with an optional automatic dropdown (`about`,
+         *     the About sections' menu; `insightCategories`, the public categories) listed before its
+         *     own `children`.
+         */
+        MenuItem: {
+            label: string;
+            href: string;
+            kind: components["schemas"]["LinkKind"];
+            /** @enum {string|null} */
+            dropdown: "about" | "insightCategories" | null;
+            children: components["schemas"]["Link"][];
+        };
+        /**
+         * @description The header menu (ADR-102), 1 to 10 items in order, and the Discuss a Mandate button. Null
+         *     in settings keeps the built-in menu.
+         */
+        SiteMenu: {
+            items: components["schemas"]["MenuItem"][];
+            button: components["schemas"]["NullableLink"];
         };
         /**
          * @description The system pages' text (ADR-101), edited under Other pages; their layout is fixed. Each
@@ -7448,6 +7528,11 @@ export interface components {
             question: string;
             /** @description Sanitised HTML on write. */
             answer: string;
+            /**
+             * @description The pages that show it (ADR-102); null shows it on every page with FAQs. The order is
+             *     the shared list's, set with reorder.
+             */
+            showOn: components["schemas"]["FaqPlace"][] | null;
             _expanded: components["schemas"]["Expanded"];
         };
         JobAdmin: {
@@ -7898,6 +7983,11 @@ export interface components {
             question: string;
             /** @description Sanitised HTML on write. */
             answer: string;
+            /**
+             * @description The pages that show it (ADR-102); null shows it on every page with FAQs. The order is
+             *     the shared list's, set with reorder.
+             */
+            showOn?: components["schemas"]["FaqPlace"][] | null;
         };
         /** @description Any subset of the FAQ fields. Requires `If-Match`. */
         FaqUpdate: {
@@ -7905,6 +7995,11 @@ export interface components {
             question?: string;
             /** @description Sanitised HTML on write. */
             answer?: string;
+            /**
+             * @description The pages that show it (ADR-102); null shows it on every page with FAQs. The order is
+             *     the shared list's, set with reorder.
+             */
+            showOn?: components["schemas"]["FaqPlace"][] | null;
         };
         /** @description One publish of a FAQ, with its content as published (ADR-076). */
         FaqVersion: {
@@ -8128,6 +8223,8 @@ export interface components {
             legalLinks: components["schemas"]["Link"][];
             newsletter: components["schemas"]["SiteNewsletter"];
             notifications: components["schemas"]["SettingsNotifications"];
+            menu: components["schemas"]["SiteMenu"] | null;
+            announcement: components["schemas"]["AnnouncementSettings"] | null;
             /**
              * @description The contact email directory (ADR-101): addresses named by `key`, which Our Offices'
              *     General contacts pick. Keys are unique.
@@ -8159,6 +8256,8 @@ export interface components {
             footerLinks: components["schemas"]["Link"][];
             /** @description The footer's Terms of Service and Privacy Policy links. */
             legalLinks: components["schemas"]["Link"][];
+            menu?: components["schemas"]["SiteMenu"] | null;
+            announcement?: components["schemas"]["AnnouncementSettings"] | null;
             /**
              * @description The contact email directory (ADR-101): addresses named by `key`, which Our Offices'
              *     General contacts pick. Keys are unique.

@@ -194,6 +194,9 @@ Home (per-slide text and buttons, carousel settings, event feature with show/hid
 - [x] **A1.5 Careers (ADR-088).** Roles as the design's form makes them (requirements, apply by email or form link, closing on its own at 23:59 WAT), the no-openings HR email, and revalidation when a role closes itself.
   - **Accept:** a role past its closing date reads as closed in the admin and leaves the public list at 23:59 WAT; the no-openings state carries the HR email.
 
+- [x] **A1.7 Shared blocks (ADR-102).** An editable header menu (ordered items, automatic or own dropdown links, the Discuss a Mandate button), an announcement bar with dates, colour and close, the newsletter success message, and FAQs shown on chosen pages. Top bar, closing banner and footer were already settings.
+  - **Accept:** a saved menu replaces the built-in one in `/site`; the bar shows only inside its dates; an FAQ's pages come back on it publicly; with no menu saved, `/site` reads as before.
+
 ### Phase A2: Legal pages
 
 - [x] **A2 Legal pages (ADR-089, ADR-090).** Numbered sections, sub-clauses, bullets, tables and glossary with automatic renumbering and cross-references; approval (send, approve, send back); versions with approver, compare and PDF download; new legal pages from the template; footer links; hidden from search engines. PDF download deferred; compare is two version reads; footer links are the settings' `legalLinks`.

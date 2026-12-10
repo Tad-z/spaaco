@@ -3,7 +3,12 @@ import type { Model } from 'mongoose';
 import type { ISettings } from '../interfaces/settings.interface.js';
 import { linkSchema } from './schemas/common.schemas.js';
 import { settingsNotificationsSchema } from './schemas/notification.schemas.js';
-import { MANDATE_FIELDS } from '../constants/enums.js';
+import {
+  ANNOUNCEMENT_COLOURS,
+  LINK_KINDS,
+  MANDATE_FIELDS,
+  NAV_DROPDOWNS,
+} from '../constants/enums.js';
 
 const subSchema = { _id: false, versionKey: false } as const;
 const line = (max: number, required = true): Record<string, unknown> =>
@@ -65,6 +70,36 @@ const mandatePageSchema = new Schema(
   subSchema
 );
 
+// The header menu as the editor orders it (ADR-102).
+const menuItemSchema = new Schema(
+  {
+    label: line(120),
+    href: line(2048),
+    kind: { type: String, required: true, enum: LINK_KINDS.values },
+    dropdown: { type: String, enum: [...NAV_DROPDOWNS, null], default: null },
+    children: { type: [linkSchema], default: [] },
+  },
+  subSchema
+);
+
+const menuSchema = new Schema(
+  { items: { type: [menuItemSchema], default: [] }, button: { type: linkSchema, default: null } },
+  subSchema
+);
+
+const announcementSchema = new Schema(
+  {
+    show: { type: Boolean, default: false },
+    text: line(300),
+    link: { type: linkSchema, default: null },
+    startsAt: { type: Date, default: null },
+    endsAt: { type: Date, default: null },
+    colour: { type: String, enum: ANNOUNCEMENT_COLOURS, default: 'black' },
+    dismissible: { type: Boolean, default: true },
+  },
+  subSchema
+);
+
 /** Exactly one document, keyed `site`. */
 const settingsSchema = new Schema<ISettings>(
   {
@@ -105,7 +140,10 @@ const settingsSchema = new Schema<ISettings>(
     newsletter: {
       title: { type: String, required: true, trim: true, maxlength: 200 },
       note: { type: String, required: true, trim: true, maxlength: 300 },
+      successMessage: { type: String, default: null, trim: true, maxlength: 300 },
     },
+    menu: { type: menuSchema, default: null },
+    announcement: { type: announcementSchema, default: null },
     contactDirectory: { type: [contactEntrySchema], default: undefined },
     notFoundPage: { type: notFoundPageSchema, default: null },
     unsubscribePage: { type: unsubscribePageSchema, default: null },

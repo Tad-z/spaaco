@@ -1,4 +1,5 @@
 import type {
+  Announcement,
   Link,
   NavItem,
   Site,
@@ -15,6 +16,9 @@ import { ABOUT_MENU_SECTIONS, NAV_ENTRIES } from '../constants/navigation.js';
 import { resolveLayout } from '../helpers/page-layout.helper.js';
 import type { NavEntry } from '../constants/navigation.js';
 import { MANDATE_FIELDS } from '../constants/enums.js';
+import type { NAV_DROPDOWNS } from '../constants/enums.js';
+
+type NavDropdown = (typeof NAV_DROPDOWNS)[number];
 import { toFaq } from './faq.serializer.js';
 import { toRef as practiceAreaRef } from './practice-area.serializer.js';
 import { toFooterOffice } from './office.serializer.js';
@@ -81,13 +85,16 @@ function aboutMenu(page: ISiteAboutPage | null): Link[] | null {
 }
 
 /** A dropdown's items (ADR-050): the About menu, or the public categories. */
-function dropdownFor(entry: NavEntry, sources: ISiteSources): Link[] {
-  if (entry.dropdown === 'aboutAnchors') {
+function dropdownFor(
+  dropdown: NavEntry['dropdown'] | NavDropdown | null | undefined,
+  sources: ISiteSources
+): Link[] {
+  if (dropdown === 'aboutAnchors' || dropdown === 'about') {
     return aboutMenu(sources.aboutPage) ?? toLinks(sources.settings.aboutAnchors);
   }
 
   // The firm's categories shown in the menu, in their order (ADR-092).
-  if (entry.dropdown === 'insightCategories') {
+  if (dropdown === 'insightCategories') {
     return sources.menuCategories.map((category) => ({
       label: category.name,
       href: `/insights?category=${category.key}`,
@@ -98,13 +105,45 @@ function dropdownFor(entry: NavEntry, sources: ISiteSources): Link[] {
   return [];
 }
 
+/**
+ * The header menu: the editor's items once set (ADR-102), each with its
+ * automatic dropdown first and its own links after; until then the built-in
+ * entries (ADR-050).
+ */
 function toNav(sources: ISiteSources): NavItem[] {
-  return NAV_ENTRIES.map((entry) => ({
-    label: entry.label,
-    href: entry.href,
-    kind: entry.kind,
-    children: dropdownFor(entry, sources),
+  const menu = sources.settings.menu;
+
+  if (!menu) {
+    return NAV_ENTRIES.map((entry) => ({
+      label: entry.label,
+      href: entry.href,
+      kind: entry.kind,
+      children: dropdownFor(entry.dropdown, sources),
+    }));
+  }
+
+  return menu.items.map((item) => ({
+    label: item.label,
+    href: item.href,
+    kind: item.kind,
+    children: [...dropdownFor(item.dropdown, sources), ...toLinks(item.children)],
   }));
+}
+
+/** The announcement bar, while it is switched on and inside its dates (ADR-102). */
+function toAnnouncement(settings: ISettings, now: Date): Announcement | null {
+  const bar = settings.announcement;
+  if (!bar?.show) return null;
+  if (bar.startsAt && bar.startsAt > now) return null;
+  if (bar.endsAt && bar.endsAt <= now) return null;
+
+  return {
+    text: bar.text,
+    link: bar.link ? { label: bar.link.label, href: bar.link.href, kind: bar.link.kind } : null,
+    colour: bar.colour,
+    dismissible: bar.dismissible,
+    endsAt: bar.endsAt ? bar.endsAt.toISOString() : null,
+  };
 }
 
 function toFooter(sources: ISiteSources): SiteFooter {
@@ -120,6 +159,7 @@ function toFooter(sources: ISiteSources): SiteFooter {
     newsletter: {
       title: settings.newsletter.title,
       note: settings.newsletter.note,
+      successMessage: settings.newsletter.successMessage ?? null,
     },
     socials: toSocials(settings.socials),
     copyright: settings.copyright,
@@ -200,5 +240,13 @@ export function toSite(sources: ISiteSources): Site {
       secondaryCta: settings.contactCallout.secondaryCta ?? null,
     },
     systemPages: toSystemPages(settings),
+    menuButton: settings.menu?.button
+      ? {
+          label: settings.menu.button.label,
+          href: settings.menu.button.href,
+          kind: settings.menu.button.kind,
+        }
+      : null,
+    announcement: toAnnouncement(settings, sources.now),
   };
 }

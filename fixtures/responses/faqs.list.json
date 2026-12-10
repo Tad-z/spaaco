@@ -3,27 +3,32 @@
     {
       "id": "665f0000000000000000100c",
       "question": "How do I schedule a consultation?",
-      "answer": "<p>Clients have the option to schedule a consultation by directly reaching out through the Discuss a Mandate feature, or by contacting any of our three offices via phone or email. When doing so, they can provide a brief overview of their issue. A dedicated member of our team will then promptly follow up to arrange a convenient time for the client to speak with the most appropriate lawyer who specializes in that particular area of law.</p>"
+      "answer": "<p>Clients have the option to schedule a consultation by directly reaching out through the Discuss a Mandate feature, or by contacting any of our three offices via phone or email. When doing so, they can provide a brief overview of their issue. A dedicated member of our team will then promptly follow up to arrange a convenient time for the client to speak with the most appropriate lawyer who specializes in that particular area of law.</p>",
+      "showOn": null
     },
     {
       "id": "665f0000000000000000100d",
       "question": "What types of matters does the firm handle?",
-      "answer": "<p>The firm provides expert advice on a wide range of legal matters including dispute resolution and arbitration, corporate finance and capital markets, real estate and succession planning, energy and natural resources, intellectual property rights, data protection regulations, and tax law. Their comprehensive services are designed to support clients through complex legal challenges in these diverse areas.</p>"
+      "answer": "<p>The firm provides expert advice on a wide range of legal matters including dispute resolution and arbitration, corporate finance and capital markets, real estate and succession planning, energy and natural resources, intellectual property rights, data protection regulations, and tax law. Their comprehensive services are designed to support clients through complex legal challenges in these diverse areas.</p>",
+      "showOn": null
     },
     {
       "id": "665f0000000000000000100e",
       "question": "Does the firm work with international clients?",
-      "answer": "<p>Yes, our team regularly advises international clients and multinational organisations on matters involving Nigerian law, drawing on extensive experience across cross-border transactions and disputes spanning multiple jurisdictions. Our extensive reach and diverse contact base allow us to provide comprehensive, well-informed advice tailored to each client's specific regulatory, commercial, and jurisdictional context.</p>"
+      "answer": "<p>Yes, our team regularly advises international clients and multinational organisations on matters involving Nigerian law, drawing on extensive experience across cross-border transactions and disputes spanning multiple jurisdictions. Our extensive reach and diverse contact base allow us to provide comprehensive, well-informed advice tailored to each client's specific regulatory, commercial, and jurisdictional context.</p>",
+      "showOn": null
     },
     {
       "id": "665f0000000000000000100f",
       "question": "How is client confidentiality handled?",
-      "answer": "<p>Client confidentiality is treated as fundamental to how we practice law, and every member of our team, from partners to support staff, is bound by strict professional and ethical obligations in this regard. All client information is handled under rigorous internal controls designed to protect sensitive matters throughout every stage of an engagement, from the first conversation onward.</p>"
+      "answer": "<p>Client confidentiality is treated as fundamental to how we practice law, and every member of our team, from partners to support staff, is bound by strict professional and ethical obligations in this regard. All client information is handled under rigorous internal controls designed to protect sensitive matters throughout every stage of an engagement, from the first conversation onward.</p>",
+      "showOn": null
     },
     {
       "id": "665f00000000000000001010",
       "question": "How long does a typical matter take?",
-      "answer": "<p>Timelines vary considerably depending on the nature and complexity of each individual matter, with straightforward transactions often resolved within a matter of weeks from start to finish. Complex disputes or multi-jurisdictional matters can take considerably longer to resolve, and we provide every client with a realistic, honest timeline estimate at the very outset of engagement.</p>"
+      "answer": "<p>Timelines vary considerably depending on the nature and complexity of each individual matter, with straightforward transactions often resolved within a matter of weeks from start to finish. Complex disputes or multi-jurisdictional matters can take considerably longer to resolve, and we provide every client with a realistic, honest timeline estimate at the very outset of engagement.</p>",
+      "showOn": null
     }
   ]
 }

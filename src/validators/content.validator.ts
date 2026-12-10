@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { ZodTypeAny } from 'zod';
 import {
   EMPLOYMENT_TYPES,
+  FAQ_PLACES,
   INSIGHT_FORMATS,
   INSIGHT_TYPES,
   JOB_APPLY_BY,
@@ -379,6 +380,8 @@ const faqCreate = z
     slug: slug.optional(),
     question: text(300),
     answer: richText,
+    // The pages that show it; null shows it everywhere (ADR-102).
+    showOn: z.array(z.enum(FAQ_PLACES)).max(FAQ_PLACES.length).nullable().optional(),
   })
   .strict();
 

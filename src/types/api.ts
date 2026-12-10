@@ -278,3 +278,7 @@ export type HomeEventFeature = Schemas['HomeEventFeature'];
 export type SystemPages = Schemas['SystemPages'];
 export type MandateFieldLabels = Schemas['MandateFieldLabels'];
 export type ContactEntry = Schemas['ContactEntry'];
+
+// --- Shared blocks (ADR-102) ---
+export type Announcement = Schemas['Announcement'];
+export type FaqPlace = Schemas['FaqPlace'];

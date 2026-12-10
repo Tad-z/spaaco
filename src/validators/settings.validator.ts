@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { link, nullableLink, safeUrl } from './common.validator.js';
 import { settingsNotifications } from './notification.validator.js';
-import { MANDATE_FIELDS } from '../constants/enums.js';
+import {
+  ANNOUNCEMENT_COLOURS,
+  LINK_KINDS,
+  MANDATE_FIELDS,
+  NAV_DROPDOWNS,
+} from '../constants/enums.js';
 
 /**
  * Site settings, in the shape a PUT must supply.
@@ -60,6 +65,49 @@ const unsubscribePage = z
 const searchPage = z
   .object({ helperText: line(300), noResultsMessage: line(600), links: z.array(link).max(8) })
   .strict();
+
+// The header menu (ADR-102). An automatic dropdown lists its items before the item's own.
+const menu = z
+  .object({
+    items: z
+      .array(
+        z
+          .object({
+            label: z.string().trim().min(1).max(120),
+            href: z.string().trim().min(1).max(2048),
+            kind: z.enum(LINK_KINDS.values),
+            dropdown: z.enum(NAV_DROPDOWNS).nullable(),
+            children: z.array(link).max(12),
+          })
+          .strict()
+          .superRefine((item, ctx) => {
+            // The item is a link in its own right: hold it to a link's rules.
+            const parsed = link.safeParse({ label: item.label, href: item.href, kind: item.kind });
+            for (const issue of parsed.success ? [] : parsed.error.issues) ctx.addIssue(issue);
+          })
+      )
+      .min(1)
+      .max(10),
+    button: nullableLink,
+  })
+  .strict();
+
+const announcement = z
+  .object({
+    show: z.boolean(),
+    text: line(300),
+    link: nullableLink,
+    startsAt: z.string().datetime({ offset: true }).nullable(),
+    endsAt: z.string().datetime({ offset: true }).nullable(),
+    colour: z.enum(ANNOUNCEMENT_COLOURS),
+    dismissible: z.boolean(),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      !value.startsAt || !value.endsAt || new Date(value.startsAt) < new Date(value.endsAt),
+    { message: 'the bar must end after it starts', path: ['endsAt'] }
+  );
 
 const mandatePage = z
   .object({
@@ -121,8 +169,11 @@ export const settingsWriteSchema = z
       .object({
         title: z.string().trim().min(1).max(200),
         note: z.string().trim().min(1).max(300),
+        successMessage: z.string().trim().min(1).max(300).nullable().optional(),
       })
       .strict(),
+    menu: menu.nullable().optional(),
+    announcement: announcement.nullable().optional(),
     // Optional, so a body from before ADR-101 keeps what is stored.
     contactDirectory: contactDirectory.optional(),
     notFoundPage: notFoundPage.nullable().optional(),

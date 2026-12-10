@@ -2,6 +2,7 @@ import type {
   BrokenLinkReason,
   ButtonStyle,
   EmploymentType,
+  FaqPlace,
   InsightCategory,
   InsightFormat,
   InsightType,
@@ -364,7 +365,7 @@ export const FAQ_PLACES = [
   'faq',
   'discuss-a-mandate',
   'privacy',
-] as const;
+] as const satisfies readonly FaqPlace[];
 
 /** What a custom page starts from (ADR-103). */
 export const CUSTOM_PAGE_TEMPLATES = ['blank', 'landing', 'legal'] as const;

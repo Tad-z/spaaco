@@ -1,5 +1,6 @@
 import type { Types } from 'mongoose';
 import type { ISettings } from './settings.interface.js';
+import type { FaqPlace } from './faq.interface.js';
 import type { IGeoPoint } from './office.interface.js';
 import type { IAboutMenuEntry, IPageLayoutItem } from './page.interface.js';
 
@@ -35,6 +36,7 @@ export interface ISiteFaq {
   _id: Types.ObjectId;
   question: string;
   answer: string;
+  showOn?: FaqPlace[] | null;
 }
 
 export interface ISiteSources {
@@ -47,6 +49,8 @@ export interface ISiteSources {
   aboutPage: ISiteAboutPage | null;
   /** The Insights & News dropdown: categories shown in the menu, in order (ADR-092). */
   menuCategories: { key: string; name: string }[];
+  /** When the shell is composed: what the announcement bar's dates are judged against. */
+  now: Date;
 }
 
 export interface ISiteAboutPage {
