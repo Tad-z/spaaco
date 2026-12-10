@@ -147,6 +147,14 @@ Folders and tags; bulk upload with per-file results (unsupported files such as H
 - Calendar views: bookings in a date range by lawyer. CSV export.
 - Teams links and calendar sync are deferred. Notifications go through `notify()` routing by office.
 
+## Paused 2026-12-10 (usage limit), main pushed for the frontend
+
+Main has A0, A1.1–A1.7, A2, A3, A4, A7. Paused with uncommitted work, resume with a fresh agent on the worktree ("continue from the uncommitted work"):
+
+- `spaaco-wt/design-fixes`: the audit's removals and additions (it stopped while removing cancel-schedule). Its full brief is the "Rule: follow the design strictly" section above plus the audit lists in the session; re-derive from the audit if needed.
+- `spaaco-wt/r3-lane-1`: A5 Responsible Business, ADRs from 121.
+- Not started: A6 Inbox and site settings.
+
 ## Round 2 in progress
 
 Round 1 (A1.1–A1.5, A2) is merged, checked (3074 tests) and documented. Round 2 lanes, each in `C:/Users/user/Documents/spaaco-wt/<lane>`:
