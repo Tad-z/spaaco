@@ -6,8 +6,19 @@ import {
   reorderCategoriesHandler,
   updateCategoryHandler,
 } from '../../controllers/admin/insight-category.controller.js';
+import {
+  approveHandler,
+  commentHandler,
+  listReviewersHandler,
+  resolveCommentHandler,
+  sendBackHandler,
+  submitHandler,
+} from '../../controllers/admin/insight-review.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
-import { requirePermission } from '../../middlewares/require-permission.middleware.js';
+import {
+  requireContentPermission,
+  requirePermission,
+} from '../../middlewares/require-permission.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
 import { idParams } from '../../validators/common.validator.js';
@@ -16,6 +27,14 @@ import {
   createCategoryBody,
   updateCategoryBody,
 } from '../../validators/insight-category.validator.js';
+import {
+  approveBody,
+  commentBody,
+  commentParams,
+  resolveCommentBody,
+  sendBackBody,
+  submitBody,
+} from '../../validators/insight-review.validator.js';
 
 /**
  * Insights editorial beyond the post itself (ADR-092 to ADR-094). Reading is
@@ -55,4 +74,40 @@ adminInsightRoutes.delete(
   ...approvers,
   validate({ params: idParams }),
   deleteCategoryHandler
+);
+
+// The review workflow (ADR-093). An author submits and resolves comments on
+// their own posts; reviewing is approve_insights.
+const author = [noStore, requireAuth(), requireContentPermission('edit', 'insights')] as const;
+
+adminInsightRoutes.get('/insights/reviewers', ...readers, listReviewersHandler);
+adminInsightRoutes.post(
+  '/insights/:id/submit',
+  ...author,
+  validate({ params: idParams, body: submitBody }),
+  submitHandler
+);
+adminInsightRoutes.post(
+  '/insights/:id/comments',
+  ...approvers,
+  validate({ params: idParams, body: commentBody }),
+  commentHandler
+);
+adminInsightRoutes.patch(
+  '/insights/:id/comments/:commentId',
+  ...author,
+  validate({ params: commentParams, body: resolveCommentBody }),
+  resolveCommentHandler
+);
+adminInsightRoutes.post(
+  '/insights/:id/send-back',
+  ...approvers,
+  validate({ params: idParams, body: sendBackBody }),
+  sendBackHandler
+);
+adminInsightRoutes.post(
+  '/insights/:id/approve',
+  ...approvers,
+  validate({ params: idParams, body: approveBody }),
+  approveHandler
 );

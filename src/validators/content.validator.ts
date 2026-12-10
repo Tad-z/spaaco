@@ -478,6 +478,9 @@ export const adminItemParams = adminCollectionParams.extend({ id: objectId });
 export const listContentQuery = pagination.extend({
   status: z.enum(['draft', 'published']).optional(),
   q: z.string().trim().max(200).optional(),
+  // Insights only (ADR-092, ADR-093); other collections ignore them.
+  category: categoryKey.optional(),
+  review: z.enum(['in_review', 'changes_requested', 'approved']).optional(),
 });
 
 export const reorderBody = z.object({ ids: z.array(objectId).min(1).max(500) });

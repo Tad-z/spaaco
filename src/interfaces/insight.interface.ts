@@ -39,6 +39,40 @@ export interface IInsightSeo {
   ogImage?: Types.ObjectId | null;
 }
 
+/** An account in the review, by name at the time (ADR-093). */
+export interface IReviewActor {
+  user: Types.ObjectId;
+  name: string;
+}
+
+/** A reviewer's comment on a quoted passage. */
+export interface IReviewComment {
+  _id: Types.ObjectId;
+  author: IReviewActor;
+  quote: string;
+  body: string;
+  createdAt: Date;
+  resolvedAt?: Date | null;
+  resolvedBy?: IReviewActor | null;
+}
+
+/** Where a post stands in review (ADR-093). */
+export interface IInsightReview {
+  state: 'in_review' | 'changes_requested' | 'approved';
+  reviewer: IReviewActor;
+  submittedBy: IReviewActor;
+  submittedAt: Date;
+  note?: string | null;
+  /** The reviewer's message when sending it back. */
+  message?: string | null;
+  sentBackAt?: Date | null;
+  /** The title and body the reviewer saw when sending it back. */
+  previous?: { title: string; body?: string | null } | null;
+  approvedBy?: IReviewActor | null;
+  approvedAt?: Date | null;
+  comments: IReviewComment[];
+}
+
 /** An article, news item, video or pro bono story. */
 export interface IInsight extends IContentFields {
   title: string;
@@ -56,6 +90,8 @@ export interface IInsight extends IContentFields {
   newsletter?: IInsightNewsletter | null;
   publication?: IInsightPublication | null;
   seo?: IInsightSeo | null;
+  /** The review workflow's state; never part of an edit (ADR-093). */
+  review?: IInsightReview | null;
   /** Required when `format` is `video`. A YouTube, Vimeo or Cloudinary link. */
   videoUrl?: string | null;
   /** Where the article's "Read Article" link goes. At most one of this and `document`. */

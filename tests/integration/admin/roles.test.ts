@@ -145,6 +145,12 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   'post /api/v1/admin/insight-categories': ['approve_insights'],
   '/api/v1/admin/insight-categories/order': ['approve_insights'],
   '/api/v1/admin/insight-categories/:id': ['approve_insights'],
+  '/api/v1/admin/insights/reviewers': ['write_insights', 'approve_insights'],
+  '/api/v1/admin/insights/:id/submit': ['write_insights'],
+  '/api/v1/admin/insights/:id/comments': ['approve_insights'],
+  '/api/v1/admin/insights/:id/comments/:commentId': ['write_insights'],
+  '/api/v1/admin/insights/:id/send-back': ['approve_insights'],
+  '/api/v1/admin/insights/:id/approve': ['approve_insights'],
 
   // Every signed-in account has its own bell and preferences (ADR-081).
   '/api/v1/admin/notifications': 'signed_in',

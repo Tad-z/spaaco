@@ -138,6 +138,40 @@ const objectOrNull = (
 ): Record<string, unknown> | null =>
   typeof value === 'object' && value !== null ? shape(value as Record<string, unknown>) : null;
 
+/** An account in the review, as `{ id, name }` (ADR-093). */
+const actorOf = (value: unknown): { id: string; name: string } | null =>
+  objectOrNull(value, (actor) => ({
+    id: idOrNull(actor.user) ?? '',
+    name: typeof actor.name === 'string' ? actor.name : '',
+  })) as { id: string; name: string } | null;
+
+/** Where a post stands in review (ADR-093); null before it is first submitted. */
+const reviewOf = (value: unknown): Record<string, unknown> | null =>
+  objectOrNull(value, (review) => ({
+    state: review.state,
+    reviewer: actorOf(review.reviewer),
+    submittedBy: actorOf(review.submittedBy),
+    submittedAt: ISO(review.submittedAt),
+    note: review.note ?? null,
+    message: review.message ?? null,
+    sentBackAt: ISO(review.sentBackAt),
+    previous: objectOrNull(review.previous, (previous) => ({
+      title: previous.title,
+      body: previous.body ?? null,
+    })),
+    approvedBy: actorOf(review.approvedBy),
+    approvedAt: ISO(review.approvedAt),
+    comments: plainList(review.comments, (comment) => ({
+      id: idOrNull(comment._id),
+      author: actorOf(comment.author),
+      quote: comment.quote,
+      body: comment.body,
+      createdAt: ISO(comment.createdAt),
+      resolvedAt: ISO(comment.resolvedAt),
+      resolvedBy: actorOf(comment.resolvedBy),
+    })),
+  }));
+
 const approachOf = (value: unknown): { text: unknown; points: unknown[] } | null => {
   if (typeof value !== 'object' || value === null) return null;
   const approach = value as { text?: unknown; points?: unknown };
@@ -257,6 +291,7 @@ const shapers: Record<AdminCollection, (doc: StoredDoc) => Record<string, unknow
         ogImage: idOrNull(seo.ogImage),
       })) ?? { title: null, description: null, ogImage: null }),
     },
+    review: reviewOf(doc.review),
     categories: doc.categories ?? [],
     practiceAreas: idList(doc.practiceAreas),
     author: idOrNull(doc.author),

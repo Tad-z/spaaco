@@ -94,9 +94,13 @@ async function isOwn(user: AuthenticatedUser, collection: string, id: unknown): 
 
 /**
  * The guard for `/admin/content/:collection/...`, where the permission depends
- * on the collection and, for profiles and insights, on whose item it is.
+ * on the collection and, for profiles and insights, on whose item it is. Routes
+ * outside that path name their collection (`/admin/insights/:id/submit`).
  */
-export function requireContentPermission(action: ContentAction): RequestHandler {
+export function requireContentPermission(
+  action: ContentAction,
+  fixedCollection?: string
+): RequestHandler {
   const handler: RequestHandler = (req: Request, _res: Response, next: NextFunction): void => {
     const user = req.user;
     if (!user) {
@@ -104,7 +108,7 @@ export function requireContentPermission(action: ContentAction): RequestHandler 
       return;
     }
 
-    const collection = String(req.params.collection);
+    const collection = fixedCollection ?? String(req.params.collection);
     const decision = decide(user, collection, action);
 
     if (decision !== 'own') {

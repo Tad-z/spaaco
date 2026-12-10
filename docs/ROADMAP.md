@@ -206,6 +206,8 @@ Nine post types; categories as an editable list; review workflow with inline com
   - **Accept:** an event's type sets its format and the public post reads as past after its date, hiding registration when chosen; an external publication offers its PDF only when allowed.
 - [x] **A3.2 Categories as an editable list (ADR-092).** Add, rename, describe, show in the menu, reorder and remove categories; posts keep their keys; an idempotent migration stores the built-in six.
   - **Accept:** a new category appears last in the Insights & News menu and posts can use it; a rename shows on every card; a category in use cannot be removed.
+- [x] **A3.3 Review workflow (ADR-093).** Submit to a reviewer with a note, comments on quoted text, send back with a message, resolve, resubmit with the reviewed version kept for comparison, approve and publish now or schedule; reviewer and author are notified.
+  - **Accept:** a post runs submit → comment → send back → resolve → resubmit → approve with a schedule, notifying the reviewer and the author; a reviewer must hold `approve_insights`.
 
 ### Phase A4: Media library
 

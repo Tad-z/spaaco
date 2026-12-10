@@ -35,6 +35,9 @@ export interface ActorContext {
 export interface ListOptions {
   readonly status?: 'draft' | 'published';
   readonly q?: string;
+  /** Insights only: one category, or one stage of review. */
+  readonly category?: string;
+  readonly review?: 'in_review' | 'changes_requested' | 'approved';
   readonly page: number;
   readonly pageSize: number;
 }
@@ -68,6 +71,11 @@ export async function listContent(
   // Admin lists show every status by default: an editor looking for a draft
   // should not have to know to ask for it.
   if (options.status !== undefined) filter.status = options.status;
+
+  if (collection === 'insights') {
+    if (options.category !== undefined) filter.categories = options.category;
+    if (options.review !== undefined) filter['review.state'] = options.review;
+  }
 
   if (options.q !== undefined && options.q !== '') {
     const pattern = new RegExp(escapeRegex(options.q), 'i');

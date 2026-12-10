@@ -43,6 +43,8 @@ const READ_ONLY = [
   // Set by the leaver action (ADR-087) and computed from the closing rule (ADR-088).
   'leftAt',
   'closed',
+  // The review workflow's state, changed only by its own actions (ADR-093).
+  'review',
   'draftState',
   '_expanded',
 ] as const;
@@ -73,6 +75,8 @@ interface CollectionSpec {
    * (ADR-059). Added to `<Name>Create` and `<Name>Update` only.
    */
   readonly writeOnly?: Json;
+  /** Extra list filters, as `components.parameters` names. */
+  readonly listParams?: readonly string[];
 }
 
 const MEDIA_ID = '665f00000000000000000101';
@@ -183,6 +187,7 @@ const COLLECTIONS: readonly CollectionSpec[] = [
     label: 'insight',
     plural: 'insights',
     requiredOnCreate: ['title', 'categories'],
+    listParams: ['InsightCategory', 'AdminInsightReview'],
     note:
       "A null `author` means the firm wrote it. `type` decides the post's fields and sets " +
       '`format` (ADR-091); without `type`, `format` alone gives an article or a video. ' +
@@ -202,6 +207,7 @@ const COLLECTIONS: readonly CollectionSpec[] = [
       newsletter: null,
       publication: null,
       seo: { title: null, description: null, ogImage: null },
+      review: null,
       categories: ['regulatory_updates'],
       practiceAreas: [],
       author: null,
@@ -421,6 +427,7 @@ function pathsFor(collection: CollectionSpec): Json {
         security,
         parameters: [
           paramRef('AdminStatus'),
+          ...(collection.listParams ?? []).map(paramRef),
           paramRef('AdminSearch'),
           paramRef('Page'),
           paramRef('PageSize'),

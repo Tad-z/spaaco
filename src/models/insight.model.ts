@@ -45,6 +45,47 @@ const publicationSchema = new Schema(
   subSchema
 );
 
+// The review workflow (ADR-093), kept beside the editable fields.
+const reviewActorSchema = new Schema(
+  {
+    user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    name: { type: String, default: '', maxlength: 120 },
+  },
+  subSchema
+);
+
+const reviewCommentSchema = new Schema(
+  {
+    author: { type: reviewActorSchema, required: true },
+    quote: { type: String, required: true, maxlength: 2000 },
+    body: { type: String, required: true, maxlength: 2000 },
+    createdAt: { type: Date, required: true },
+    resolvedAt: { type: Date, default: null },
+    resolvedBy: { type: reviewActorSchema, default: null },
+  },
+  { versionKey: false }
+);
+
+const reviewSchema = new Schema(
+  {
+    state: { type: String, required: true, enum: ['in_review', 'changes_requested', 'approved'] },
+    reviewer: { type: reviewActorSchema, required: true },
+    submittedBy: { type: reviewActorSchema, required: true },
+    submittedAt: { type: Date, required: true },
+    note: { type: String, default: null, maxlength: 1000 },
+    message: { type: String, default: null, maxlength: 2000 },
+    sentBackAt: { type: Date, default: null },
+    previous: {
+      type: new Schema({ title: String, body: { type: String, default: null } }, subSchema),
+      default: null,
+    },
+    approvedBy: { type: reviewActorSchema, default: null },
+    approvedAt: { type: Date, default: null },
+    comments: { type: [reviewCommentSchema], default: [] },
+  },
+  subSchema
+);
+
 const insightSchema = new Schema<IInsight>(
   {
     title: { type: String, required: true, trim: true, maxlength: 300 },
@@ -67,6 +108,7 @@ const insightSchema = new Schema<IInsight>(
     newsletter: { type: newsletterSchema, default: null },
     publication: { type: publicationSchema, default: null },
     seo: { type: seoSchema, default: () => ({}) },
+    review: { type: reviewSchema, default: null },
     videoUrl: {
       type: String,
       default: null,
@@ -140,6 +182,8 @@ insightSchema.index({ status: 1, featured: 1, publishedAt: -1 });
 // The practice-area filter and a practice area's related insights.
 insightSchema.index({ status: 1, practiceAreas: 1, publishedAt: -1 });
 insightSchema.index({ title: 'text', excerpt: 'text', body: 'text' });
+// The admin list's "In review" and "Changes requested" tabs (ADR-093).
+insightSchema.index({ 'review.state': 1 }, { sparse: true });
 // Finds, or rolls back, an import (ADR-059).
 insightSchema.index({ 'legacy.source': 1, 'legacy.legacyId': 1 }, { sparse: true });
 
