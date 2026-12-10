@@ -4413,6 +4413,116 @@ export interface paths {
         patch: operations["updateRedirect"];
         trace?: never;
     };
+    "/api/v1/admin/people/{id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * What marking someone as a leaver will touch
+         * @description For the leaver dialog: how many live posts credit them, the practice areas where they are
+         *     the key contact, and whether they are on Home (ADR-087).
+         */
+        get: operations["getLeaverSummary"];
+        put?: never;
+        /**
+         * Mark someone as having left the firm
+         * @description Takes the profile off the site at once and sets `leftAt`; nothing is deleted. Their live
+         *     posts keep their name as plain text, move to `reassignTo`, or credit the firm. Optionally
+         *     removes them as a key contact, takes them off Home and redirects their old address to the
+         *     directory. Publishing the profile again brings them back and drops that redirect.
+         *     Audit-logged (ADR-087).
+         */
+        post: operations["markLeaver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/guest-authors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List guest authors
+         * @description Every guest author by name, with how many posts carry their byline. To credit one on a
+         *     post, set the insight's `authorName` (or a co-author's `name`) to `name`, and
+         *     `authorPhoto` to `photo` if wanted (ADR-087).
+         */
+        get: operations["listGuestAuthors"];
+        put?: never;
+        /**
+         * Add a guest author
+         * @description The byline must be unique; a duplicate is a 409.
+         */
+        post: operations["createGuestAuthor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/guest-authors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a guest author
+         * @description Posts keep the byline as plain text.
+         */
+        delete: operations["deleteGuestAuthor"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a guest author
+         * @description A new `name` also renames the byline on every post that carries it.
+         */
+        patch: operations["updateGuestAuthor"];
+        trace?: never;
+    };
+    "/api/v1/admin/guest-authors/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link a guest author to a profile
+         * @description They joined the firm: every post with their byline is credited to `person` instead, as
+         *     author or co-author, and the guest author is removed unless `keepGuest` is true (then
+         *     `person` records the link). Takes effect on the live posts at once. Audit-logged.
+         */
+        post: operations["linkGuestAuthor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/redirects/resolve": {
         parameters: {
             query?: never;
@@ -4754,7 +4864,7 @@ export interface components {
                 year: number | null;
             }[];
         };
-        /** @description One line in a profile's Recent Publications section (ADR-070). */
+        /** @description One line in a profile's Recent Publications section (ADR-070, ADR-087). */
         PersonPublication: {
             /** @example Practical Perspectives on the Use of AI by the Nigerian Judiciary */
             title: string;
@@ -4770,14 +4880,40 @@ export interface components {
             label: string | null;
             /** @description The insight to link to. Null means the title has no page on this site, so render it as plain text. */
             insightSlug: string | null;
+            /** @description Where it appeared, for a title published elsewhere (ADR-087). */
+            publisher: string | null;
+            /** @description A link to it elsewhere. Used when `insightSlug` is null. */
+            url: string | null;
+            /** @description The year it appeared. For a line filled from their insights, the year of the insight. */
+            year: number | null;
+            /** @description An optional PDF. With one, the title becomes a download link (ADR-087). */
+            document: components["schemas"]["NullableDocument"];
         };
-        /** @description A publication the firm lists on a profile, shown in the stored order (ADR-070). */
+        /**
+         * @description A publication the firm lists on a profile, shown in the stored order (ADR-070). On write,
+         *     `publisher`, `url`, `year` and `document` may be left out (ADR-087).
+         */
         PersonPublicationAdmin: {
             title: string;
             date: string | null;
             label: string | null;
             /** @description The insight this title links to. Null when it has no page on this site. */
             insight: components["schemas"]["ObjectId"] | null;
+            /** @description Where it appeared, for a title published elsewhere (ADR-087). */
+            publisher: string | null;
+            /** @description A link to it elsewhere. Optional on write. */
+            url: string | null;
+            /** @description Optional on write. */
+            year: number | null;
+            /** @description An optional PDF from the media library. Optional on write. */
+            document: components["schemas"]["ObjectId"] | null;
+        };
+        /** @description A ranking quote on a profile, word for word, with its source and year (ADR-087). */
+        PersonRecognition: {
+            quote: string;
+            /** @example Chambers Global */
+            source: string;
+            year: number | null;
         };
         /** @description The attorney profile. Email is public, shown on the profile. */
         PersonDetail: {
@@ -4810,6 +4946,8 @@ export interface components {
              *     firm keeps on the profile when it has one, otherwise their latest insights (at most six).
              */
             publications: components["schemas"]["PersonPublication"][];
+            /** @description Ranking quotes with source and year, in the firm's order (ADR-087). Empty hides the section. */
+            recognition: components["schemas"]["PersonRecognition"][];
             /** @description The latest insights they wrote or co-wrote, never pro bono stories. */
             recentPublications: components["schemas"]["InsightCard"][];
         };
@@ -5268,10 +5406,18 @@ export interface components {
             hero: components["schemas"]["Hero"];
             directorySection: components["schemas"]["SectionHeader"];
             /**
-             * @description The directory tabs, in order: Management, Partners, Associates, Consultants. There is
-             *     no "all" tab, so the first tab is the default. Pass `value` as `?role=` (ADR-068).
+             * @description The directory tabs, in order: Management, Partners, Associates, Consultants unless the
+             *     firm renamed or reordered them (ADR-087). There is no "all" tab, so the first tab is the
+             *     default. Pass `value` as `?role=` (ADR-068).
              */
             roleFilters: components["schemas"]["FilterOption"][];
+            /** @description What each person card shows (ADR-087). Both default to true. */
+            directoryCard: {
+                /** @description The title (`roleLabel`) under the name. */
+                showTitle: boolean;
+                /** @description The practice-area chips on hover. */
+                showPracticeAreas: boolean;
+            };
             /**
              * @description The "Practice Area" dropdown: every published area, `value` being the slug to pass
              *     as `?practiceArea=`. It combines with the role tabs.
@@ -5814,6 +5960,88 @@ export interface components {
             seo: components["schemas"]["SeoWrite"];
             _expanded: components["schemas"]["Expanded"];
         };
+        /** @description What marking someone as a leaver touches (ADR-087). */
+        LeaverSummary: {
+            /** @description Posts that credit them as author or co-author. */
+            insights: number;
+            /** @description Practice areas where they are the key contact. */
+            keyContactFor: {
+                id: components["schemas"]["ObjectId"];
+                slug: components["schemas"]["Slug"];
+                title: string;
+            }[];
+            /** @description Whether they are in the Home people row (`featuredInLeadership`). */
+            onHome: boolean;
+            /**
+             * Format: date-time
+             * @description Set when they are already marked as having left.
+             */
+            leftAt: string | null;
+        };
+        /** @description How to handle someone leaving the firm (ADR-087). */
+        LeaveRequest: {
+            /**
+             * @description `keep_name`: their posts keep their name as a plain byline, without a profile link.
+             *     `reassign`: the posts move to `reassignTo`. `firm`: the posts credit SPA Ajibade & Co.
+             *     (a co-author credit is removed).
+             * @enum {string}
+             */
+            posts: "keep_name" | "reassign" | "firm";
+            /** @description A published profile. Required with `reassign`, and only then. */
+            reassignTo?: components["schemas"]["ObjectId"];
+            /**
+             * @description Clear them as key contact (`lead`) on their practice areas.
+             * @default true
+             */
+            removeKeyContact: boolean;
+            /**
+             * @description Take them off Our People on Home.
+             * @default true
+             */
+            removeFromHome: boolean;
+            /**
+             * @description Send their old profile address to the People directory.
+             * @default true
+             */
+            redirect: boolean;
+        };
+        /** @description A byline for a writer without a profile page (ADR-087). */
+        GuestAuthorAdmin: {
+            id: components["schemas"]["ObjectId"];
+            /** @description The byline, exactly as posts carry it in `authorName` or a co-author's `name`. */
+            name: string;
+            organisation: string | null;
+            /** @description Optional, square. */
+            photo: components["schemas"]["ObjectId"] | null;
+            /** @description The profile their posts moved to, when linked and kept. Null otherwise. */
+            person: components["schemas"]["ObjectId"] | null;
+            /** @description Posts that carry their byline. */
+            posts: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            _expanded: components["schemas"]["Expanded"];
+        };
+        GuestAuthorCreate: {
+            name: string;
+            organisation?: string | null;
+            photo?: components["schemas"]["ObjectId"] | null;
+        };
+        GuestAuthorUpdate: {
+            name?: string;
+            organisation?: string | null;
+            photo?: components["schemas"]["ObjectId"] | null;
+        };
+        GuestAuthorLink: {
+            /** @description A profile that has not left. */
+            person: components["schemas"]["ObjectId"];
+            /**
+             * @description Keep the guest author, linked, instead of removing it.
+             * @default false
+             */
+            keepGuest: boolean;
+        };
         PersonAdmin: {
             draftState: components["schemas"]["DraftState"];
             id: components["schemas"]["ObjectId"];
@@ -5853,12 +6081,20 @@ export interface components {
             memberships: string[];
             /** @description Leave empty to show their latest insights on the profile instead. */
             publications: components["schemas"]["PersonPublicationAdmin"][];
+            /** @description Ranking quotes, shown in this order (ADR-087). */
+            recognition: components["schemas"]["PersonRecognition"][];
             office: components["schemas"]["ObjectId"] | null;
             /**
              * @description Management. Shown in the Home leadership row and the People page's Management tab,
              *     both in `order` (ADR-068).
              */
             featuredInLeadership: boolean;
+            /**
+             * Format: date-time
+             * @description Read-only. When they were marked as a leaver (`POST /admin/people/{id}/leave`); the
+             *     profile is then off the site. Publishing the profile again clears it (ADR-087).
+             */
+            leftAt: string | null;
             /** @description Set when the record came from a content import. Null for hand-made content. */
             legacy: components["schemas"]["LegacyImport"] | null;
             _expanded: components["schemas"]["Expanded"];
@@ -6141,6 +6377,8 @@ export interface components {
             memberships?: string[];
             /** @description Leave empty to show their latest insights on the profile instead. */
             publications?: components["schemas"]["PersonPublicationAdmin"][];
+            /** @description Ranking quotes, shown in this order (ADR-087). */
+            recognition?: components["schemas"]["PersonRecognition"][];
             office?: components["schemas"]["ObjectId"] | null;
             /**
              * @description Management. Shown in the Home leadership row and the People page's Management tab,
@@ -6177,6 +6415,8 @@ export interface components {
             memberships?: string[];
             /** @description Leave empty to show their latest insights on the profile instead. */
             publications?: components["schemas"]["PersonPublicationAdmin"][];
+            /** @description Ranking quotes, shown in this order (ADR-087). */
+            recognition?: components["schemas"]["PersonRecognition"][];
             office?: components["schemas"]["ObjectId"] | null;
             /**
              * @description Management. Shown in the Home leadership row and the People page's Management tab,
@@ -7274,6 +7514,17 @@ export interface components {
             content: {
                 "application/json": {
                     data: components["schemas"]["NotificationPreferences"];
+                };
+            };
+        };
+        /** @description The guest author. */
+        GuestAuthor: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["GuestAuthorAdmin"];
                 };
             };
         };
@@ -15168,6 +15419,218 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getLeaverSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The summary. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LeaverSummary"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    markLeaver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "posts": "keep_name",
+                 *       "removeKeyContact": true,
+                 *       "removeFromHome": true,
+                 *       "redirect": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["LeaveRequest"];
+            };
+        };
+        responses: {
+            /** @description The profile, now off the site. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PersonAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listGuestAuthors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The guest authors. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["GuestAuthorAdmin"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createGuestAuthor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestAuthorCreate"];
+            };
+        };
+        responses: {
+            201: components["responses"]["GuestAuthor"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteGuestAuthor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateGuestAuthor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestAuthorUpdate"];
+            };
+        };
+        responses: {
+            200: components["responses"]["GuestAuthor"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    linkGuestAuthor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "person": "665f00000000000000000102"
+                 *     }
+                 */
+                "application/json": components["schemas"]["GuestAuthorLink"];
+            };
+        };
+        responses: {
+            /** @description How many posts moved, and the guest author if kept. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            posts: number;
+                            guestAuthor: components["schemas"]["GuestAuthorAdmin"] | null;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };
     };

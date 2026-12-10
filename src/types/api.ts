@@ -73,6 +73,7 @@ export type PersonSummary = Schemas['PersonSummary'];
 export type PersonDetail = Schemas['PersonDetail'];
 export type PersonEducation = Schemas['PersonEducation'];
 export type PersonPublication = Schemas['PersonPublication'];
+export type PersonRecognition = Schemas['PersonRecognition'];
 
 // --- insights ---
 export type InsightAuthor = Schemas['InsightAuthor'];
@@ -171,6 +172,8 @@ export type LinkTargets = Schemas['LinkTargets'];
 export type RedirectSource = Schemas['RedirectSource'];
 export type RedirectType = Schemas['RedirectType'];
 export type RedirectAdmin = Schemas['RedirectAdmin'];
+export type GuestAuthorAdmin = Schemas['GuestAuthorAdmin'];
+export type LeaverSummary = Schemas['LeaverSummary'];
 export type RedirectResolution = Schemas['RedirectResolution'];
 
 // --- admin auth and users (Phase 4) ---

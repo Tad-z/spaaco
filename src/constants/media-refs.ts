@@ -83,6 +83,24 @@ export const MEDIA_REFS: readonly MediaRef[] = [
     kind: 'image',
   },
   {
+    // A guest author's optional square photo (ADR-087). Nothing public shows it.
+    model: 'GuestAuthor',
+    collection: 'guestAuthors',
+    path: 'photo',
+    label: 'name',
+    tagField: 'name',
+    kind: 'image',
+  },
+  {
+    // A publication's optional PDF (ADR-087).
+    model: 'Person',
+    collection: 'people',
+    path: 'publications.document',
+    label: 'lastName',
+    tagField: 'slug',
+    kind: 'document',
+  },
+  {
     model: 'Insight',
     collection: 'insights',
     path: 'coverImage',

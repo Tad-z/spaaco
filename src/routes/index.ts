@@ -26,6 +26,7 @@ import { adminTrashRoutes } from './admin/trash.routes.js';
 import { adminNotificationRoutes } from './admin/notification.routes.js';
 import { adminSearchRoutes } from './admin/admin-search.routes.js';
 import { adminRedirectRoutes } from './admin/redirect.routes.js';
+import { adminPeopleRoutes } from './admin/people.routes.js';
 
 /**
  * The one place routers are mounted.
@@ -71,3 +72,4 @@ apiRoutes.use('/admin', adminTrashRoutes);
 apiRoutes.use('/admin', adminNotificationRoutes);
 apiRoutes.use('/admin', adminSearchRoutes);
 apiRoutes.use('/admin', adminRedirectRoutes);
+apiRoutes.use('/admin', adminPeopleRoutes);

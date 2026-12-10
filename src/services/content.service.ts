@@ -9,7 +9,7 @@ import { record } from './audit.service.js';
 import { assertMediaKinds } from './media.service.js';
 import { deleteDraft, findDraft } from './draft.service.js';
 import { contentLabel, moveToTrash } from './trash.service.js';
-import { redirectOnRename } from './redirect.service.js';
+import { clearAutoRedirectFrom, redirectOnRename } from './redirect.service.js';
 import { publicPathFor } from '../helpers/redirect-path.helper.js';
 import type { ErrorDetail } from '../types/api.js';
 
@@ -397,11 +397,18 @@ export async function setPublished(
     update.publishedAt = new Date();
   }
 
+  // A leaver brought back is no longer one, and their address works again (ADR-087).
+  const returning = published && collection === 'people' && Boolean(existing.leftAt);
+  if (returning) update.leftAt = null;
+
   const updated = await model
     .findOneAndUpdate({ _id: id }, { $set: update, $inc: { revision: 1 } }, { new: true })
     .lean<ContentDoc | null>();
 
   if (!updated) throw new NotFoundError(config(collection).label);
+
+  const path = publicPathFor(collection, updated.slug);
+  if (returning && path !== null) await clearAutoRedirectFrom(path, context);
 
   invalidateEntity(config(collection).cacheEntity, updated.slug);
   await record({

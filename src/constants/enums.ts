@@ -55,6 +55,17 @@ export const PERSON_ROLES = {
   } satisfies Record<PersonRole, string>,
 } as const;
 
+/** The directory's four groups, the tabs the firm renames and orders (ADR-087). */
+export const DIRECTORY_GROUPS = [
+  'management',
+  'partner',
+  'associate',
+  'consultant',
+] as const satisfies readonly PersonRoleFilter[];
+
+/** What happens to a leaver's posts (ADR-087). */
+export const LEAVER_POSTS = ['keep_name', 'reassign', 'firm'] as const;
+
 /** What `?role=` accepts on the directory: the Management tab plus every role (ADR-068). */
 export const PERSON_ROLE_FILTERS = [
   'management',

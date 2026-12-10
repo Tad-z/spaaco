@@ -22,6 +22,19 @@ export interface IPersonPublication {
   label?: string | null;
   /** Null when the title has no page on this site. */
   insight?: Types.ObjectId | null;
+  /** Where it appeared, when not on this site (ADR-087). */
+  publisher?: string | null;
+  url?: string | null;
+  year?: number | null;
+  /** An optional PDF: with one, the title becomes a download link. */
+  document?: Types.ObjectId | null;
+}
+
+/** A ranking quote on a profile, word for word (ADR-087). */
+export interface IPersonRecognition {
+  quote: string;
+  source: string;
+  year?: number | null;
 }
 
 /**
@@ -57,8 +70,12 @@ export interface IPerson extends IContentFields {
   memberships: string[];
   /** Empty means the profile shows their latest insights instead (ADR-070). */
   publications: IPersonPublication[];
+  /** Ranking quotes, shown in this order (ADR-087). */
+  recognition: IPersonRecognition[];
   office?: Types.ObjectId | null;
   featuredInLeadership: boolean;
+  /** Set when they leave the firm; cleared when the profile is published again (ADR-087). */
+  leftAt?: Date | null;
   /** Set when the record came from a content import (ADR-059). */
   legacy?: ILegacyImport | null;
 }

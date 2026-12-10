@@ -127,6 +127,7 @@ export async function getPersonBySlug(
     .populate(personCardFields(options))
     .populate(publishedPopulate('office', options))
     .populate({ ...publishedPopulate('publications.insight', options), select: 'slug' })
+    .populate('publications.document')
     .lean<IPersonDetailDoc | null>();
 
   if (!person) throw new NotFoundError('Attorney');

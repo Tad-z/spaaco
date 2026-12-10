@@ -221,6 +221,21 @@ export async function redirectOnRename(
   await audit('auto', saved, context);
 }
 
+/**
+ * A path has content again, such as a leaver's profile published once more
+ * (ADR-087): the automatic redirect away from it goes. A hand-made one stays.
+ */
+export async function clearAutoRedirectFrom(path: string, context: Actor = {}): Promise<void> {
+  const from = normaliseRedirectPath(path);
+  if (from === null) return;
+
+  const existing = await Redirect.findOneAndDelete({
+    from,
+    source: 'auto',
+  }).lean<IRedirect | null>();
+  if (existing) await audit('delete', existing, context);
+}
+
 /** The redirect for a visitor's path, if there is one. */
 export async function resolveRedirect(path: string): Promise<IRedirect | null> {
   const from = normaliseRedirectPath(path);

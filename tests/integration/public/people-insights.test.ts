@@ -311,7 +311,7 @@ describe('GET /api/v1/people/{slug}', () => {
     const res = await request(app).get('/api/v1/people/john-onyido');
 
     expectToMatchContract(res, 'get', '/api/v1/people/{slug}');
-    expect(res.body.data.publications).toEqual([
+    expect(res.body.data.publications).toMatchObject([
       { title: 'Linked', date: 'May 2026', label: 'Tax', insightSlug: published?.slug },
       { title: 'Hidden link', date: null, label: null, insightSlug: null },
       { title: 'No page here', date: null, label: null, insightSlug: null },

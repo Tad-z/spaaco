@@ -74,7 +74,7 @@ export const CONTENT_COLLECTIONS: Record<AdminCollection, ContentCollectionConfi
     slugSource: 'fullNameForSlug',
     cacheEntity: 'person',
     searchFields: ['firstName', 'lastName'],
-    mediaPaths: ['photo'],
+    mediaPaths: ['photo', 'publications.document'],
     personPaths: [],
     referencedBy: [
       { model: 'Insight', path: 'author', label: 'title' },

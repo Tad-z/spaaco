@@ -56,6 +56,10 @@
         "label": "Consultants"
       }
     ],
+    "directoryCard": {
+      "showTitle": true,
+      "showPracticeAreas": true
+    },
     "practiceAreaFilters": [
       {
         "value": "company-secretarial",

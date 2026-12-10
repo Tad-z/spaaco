@@ -93,6 +93,10 @@ tags:
     description: |
       Old links sent to new ones, kept by hand or created when a live item's address changes
       (ADR-083). Editors and administrators.
+  - name: Admin people
+    description: |
+      Our People beyond the profile itself: the leaver flow and guest authors (ADR-087). Needs
+      `edit_any_profile`.
   - name: Redirects
     description: What the site asks before showing a 404 (ADR-083).
 
@@ -8862,6 +8866,259 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/admin/people/{id}/leave:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags: [Admin people]
+      operationId: getLeaverSummary
+      summary: What marking someone as a leaver will touch
+      description: |
+        For the leaver dialog: how many live posts credit them, the practice areas where they are
+        the key contact, and whether they are on Home (ADR-087).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The summary.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/LeaverSummary' }
+              examples:
+                summary:
+                  value:
+                    $ref: '../fixtures/responses/admin.people.leave-summary.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Admin people]
+      operationId: markLeaver
+      summary: Mark someone as having left the firm
+      description: |
+        Takes the profile off the site at once and sets `leftAt`; nothing is deleted. Their live
+        posts keep their name as plain text, move to `reassignTo`, or credit the firm. Optionally
+        removes them as a key contact, takes them off Home and redirects their old address to the
+        directory. Publishing the profile again brings them back and drops that redirect.
+        Audit-logged (ADR-087).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LeaveRequest' }
+            example:
+              posts: keep_name
+              removeKeyContact: true
+              removeFromHome: true
+              redirect: true
+      responses:
+        '200':
+          description: The profile, now off the site.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PersonAdmin' }
+              examples:
+                person:
+                  value:
+                    $ref: '../fixtures/responses/admin.people.detail.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/guest-authors:
+    get:
+      tags: [Admin people]
+      operationId: listGuestAuthors
+      summary: List guest authors
+      description: |
+        Every guest author by name, with how many posts carry their byline. To credit one on a
+        post, set the insight's `authorName` (or a co-author's `name`) to `name`, and
+        `authorPhoto` to `photo` if wanted (ADR-087).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The guest authors.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/GuestAuthorAdmin' }
+              examples:
+                list:
+                  value:
+                    $ref: '../fixtures/responses/admin.guest-authors.list.json'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Admin people]
+      operationId: createGuestAuthor
+      summary: Add a guest author
+      description: The byline must be unique; a duplicate is a 409.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GuestAuthorCreate' }
+      responses:
+        '201':
+          $ref: '#/components/responses/GuestAuthor'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/guest-authors/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    patch:
+      tags: [Admin people]
+      operationId: updateGuestAuthor
+      summary: Change a guest author
+      description: A new `name` also renames the byline on every post that carries it.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GuestAuthorUpdate' }
+      responses:
+        '200':
+          $ref: '#/components/responses/GuestAuthor'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Admin people]
+      operationId: deleteGuestAuthor
+      summary: Remove a guest author
+      description: Posts keep the byline as plain text.
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Removed.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/guest-authors/{id}/link:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    post:
+      tags: [Admin people]
+      operationId: linkGuestAuthor
+      summary: Link a guest author to a profile
+      description: |
+        They joined the firm: every post with their byline is credited to `person` instead, as
+        author or co-author, and the guest author is removed unless `keepGuest` is true (then
+        `person` records the link). Takes effect on the live posts at once. Audit-logged.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GuestAuthorLink' }
+            example:
+              person: 665f00000000000000000102
+      responses:
+        '200':
+          description: How many posts moved, and the guest author if kept.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [posts, guestAuthor]
+                    properties:
+                      posts: { type: integer, minimum: 0 }
+                      guestAuthor:
+                        oneOf:
+                          - $ref: '#/components/schemas/GuestAuthorAdmin'
+                          - type: 'null'
+              examples:
+                linked:
+                  value:
+                    $ref: '../fixtures/responses/admin.guest-authors.link.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/v1/redirects/resolve:
     get:
       tags: [Redirects]
@@ -9231,6 +9488,21 @@ components:
             preferences:
               value:
                 $ref: '../fixtures/responses/admin.notification-preferences.json'
+    GuestAuthor:
+      description: The guest author.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [data]
+            properties:
+              data:
+                $ref: '#/components/schemas/GuestAuthorAdmin'
+          examples:
+            guest:
+              value:
+                $ref: '../fixtures/responses/admin.guest-authors.detail.json'
     Redirect:
       description: The redirect.
       content:
@@ -10073,8 +10345,8 @@ components:
     PersonPublication:
       type: object
       additionalProperties: false
-      required: [title, date, label, insightSlug]
-      description: One line in a profile's Recent Publications section (ADR-070).
+      required: [title, date, label, insightSlug, publisher, url, year, document]
+      description: One line in a profile's Recent Publications section (ADR-070, ADR-087).
       properties:
         title:
           type: string
@@ -10090,12 +10362,26 @@ components:
         insightSlug:
           type: [string, 'null']
           description: The insight to link to. Null means the title has no page on this site, so render it as plain text.
+        publisher:
+          type: [string, 'null']
+          description: Where it appeared, for a title published elsewhere (ADR-087).
+        url:
+          type: [string, 'null']
+          description: A link to it elsewhere. Used when `insightSlug` is null.
+        year:
+          type: [integer, 'null']
+          description: The year it appeared. For a line filled from their insights, the year of the insight.
+        document:
+          $ref: '#/components/schemas/NullableDocument'
+          description: An optional PDF. With one, the title becomes a download link (ADR-087).
 
     PersonPublicationAdmin:
       type: object
       additionalProperties: false
-      required: [title, date, label, insight]
-      description: A publication the firm lists on a profile, shown in the stored order (ADR-070).
+      required: [title, date, label, insight, publisher, url, year, document]
+      description: |
+        A publication the firm lists on a profile, shown in the stored order (ADR-070). On write,
+        `publisher`, `url`, `year` and `document` may be left out (ADR-087).
       properties:
         title:
           type: string
@@ -10108,6 +10394,41 @@ components:
             - $ref: '#/components/schemas/ObjectId'
             - type: 'null'
           description: The insight this title links to. Null when it has no page on this site.
+        publisher:
+          type: [string, 'null']
+          maxLength: 200
+          description: Where it appeared, for a title published elsewhere (ADR-087).
+        url:
+          type: [string, 'null']
+          description: A link to it elsewhere. Optional on write.
+        year:
+          type: [integer, 'null']
+          minimum: 1900
+          maximum: 2200
+          description: Optional on write.
+        document:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: An optional PDF from the media library. Optional on write.
+
+    PersonRecognition:
+      type: object
+      additionalProperties: false
+      required: [quote, source, year]
+      description: A ranking quote on a profile, word for word, with its source and year (ADR-087).
+      properties:
+        quote:
+          type: string
+          maxLength: 1000
+        source:
+          type: string
+          maxLength: 200
+          examples: ['Chambers Global']
+        year:
+          type: [integer, 'null']
+          minimum: 1900
+          maximum: 2200
 
     PersonDetail:
       type: object
@@ -10135,6 +10456,7 @@ components:
         - memberships
         - office
         - publications
+        - recognition
         - recentPublications
       description: The attorney profile. Email is public, shown on the profile.
       properties:
@@ -10198,6 +10520,11 @@ components:
             firm keeps on the profile when it has one, otherwise their latest insights (at most six).
           items:
             $ref: '#/components/schemas/PersonPublication'
+        recognition:
+          type: array
+          description: Ranking quotes with source and year, in the firm's order (ADR-087). Empty hides the section.
+          items:
+            $ref: '#/components/schemas/PersonRecognition'
         recentPublications:
           type: array
           maxItems: 6
@@ -11190,7 +11517,8 @@ components:
     PeoplePage:
       type: object
       additionalProperties: false
-      required: [key, layout, hero, directorySection, roleFilters, practiceAreaFilters, seo]
+      required:
+        [key, layout, hero, directorySection, roleFilters, directoryCard, practiceAreaFilters, seo]
       description: The attorney grid itself is fetched from `GET /people`.
       properties:
         layout:
@@ -11205,10 +11533,23 @@ components:
         roleFilters:
           type: array
           description: |
-            The directory tabs, in order: Management, Partners, Associates, Consultants. There is
-            no "all" tab, so the first tab is the default. Pass `value` as `?role=` (ADR-068).
+            The directory tabs, in order: Management, Partners, Associates, Consultants unless the
+            firm renamed or reordered them (ADR-087). There is no "all" tab, so the first tab is the
+            default. Pass `value` as `?role=` (ADR-068).
           items:
             $ref: '#/components/schemas/FilterOption'
+        directoryCard:
+          type: object
+          additionalProperties: false
+          required: [showTitle, showPracticeAreas]
+          description: What each person card shows (ADR-087). Both default to true.
+          properties:
+            showTitle:
+              type: boolean
+              description: The title (`roleLabel`) under the name.
+            showPracticeAreas:
+              type: boolean
+              description: The practice-area chips on hover.
         practiceAreaFilters:
           type: array
           description: |
@@ -12283,6 +12624,133 @@ components:
         seo: { $ref: '#/components/schemas/SeoWrite' }
         _expanded: { $ref: '#/components/schemas/Expanded' }
 
+    LeaverSummary:
+      type: object
+      additionalProperties: false
+      required: [insights, keyContactFor, onHome, leftAt]
+      description: What marking someone as a leaver touches (ADR-087).
+      properties:
+        insights:
+          type: integer
+          minimum: 0
+          description: Posts that credit them as author or co-author.
+        keyContactFor:
+          type: array
+          description: Practice areas where they are the key contact.
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, slug, title]
+            properties:
+              id: { $ref: '#/components/schemas/ObjectId' }
+              slug: { $ref: '#/components/schemas/Slug' }
+              title: { type: string }
+        onHome:
+          type: boolean
+          description: Whether they are in the Home people row (`featuredInLeadership`).
+        leftAt:
+          type: [string, 'null']
+          format: date-time
+          description: Set when they are already marked as having left.
+
+    LeaveRequest:
+      type: object
+      additionalProperties: false
+      required: [posts]
+      description: How to handle someone leaving the firm (ADR-087).
+      properties:
+        posts:
+          type: string
+          enum: [keep_name, reassign, firm]
+          description: |
+            `keep_name`: their posts keep their name as a plain byline, without a profile link.
+            `reassign`: the posts move to `reassignTo`. `firm`: the posts credit SPA Ajibade & Co.
+            (a co-author credit is removed).
+        reassignTo:
+          $ref: '#/components/schemas/ObjectId'
+          description: A published profile. Required with `reassign`, and only then.
+        removeKeyContact:
+          type: boolean
+          default: true
+          description: Clear them as key contact (`lead`) on their practice areas.
+        removeFromHome:
+          type: boolean
+          default: true
+          description: Take them off Our People on Home.
+        redirect:
+          type: boolean
+          default: true
+          description: Send their old profile address to the People directory.
+
+    GuestAuthorAdmin:
+      type: object
+      additionalProperties: false
+      required: [id, name, organisation, photo, person, posts, createdAt, updatedAt, _expanded]
+      description: A byline for a writer without a profile page (ADR-087).
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        name:
+          type: string
+          maxLength: 120
+          description: The byline, exactly as posts carry it in `authorName` or a co-author's `name`.
+        organisation:
+          type: [string, 'null']
+          maxLength: 160
+        photo:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: Optional, square.
+        person:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+          description: The profile their posts moved to, when linked and kept. Null otherwise.
+        posts:
+          type: integer
+          minimum: 0
+          description: Posts that carry their byline.
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        _expanded: { $ref: '#/components/schemas/Expanded' }
+
+    GuestAuthorCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        organisation: { type: [string, 'null'], maxLength: 160 }
+        photo:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+
+    GuestAuthorUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        organisation: { type: [string, 'null'], maxLength: 160 }
+        photo:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+
+    GuestAuthorLink:
+      type: object
+      additionalProperties: false
+      required: [person]
+      properties:
+        person:
+          $ref: '#/components/schemas/ObjectId'
+          description: A profile that has not left.
+        keepGuest:
+          type: boolean
+          default: false
+          description: Keep the guest author, linked, instead of removing it.
+
     PersonAdmin:
       type: object
       additionalProperties: false
@@ -12313,8 +12781,10 @@ components:
         - education
         - memberships
         - publications
+        - recognition
         - office
         - featuredInLeadership
+        - leftAt
         - legacy
         - _expanded
         - draftState
@@ -12367,6 +12837,11 @@ components:
           type: array
           description: Leave empty to show their latest insights on the profile instead.
           items: { $ref: '#/components/schemas/PersonPublicationAdmin' }
+        recognition:
+          type: array
+          maxItems: 20
+          description: Ranking quotes, shown in this order (ADR-087).
+          items: { $ref: '#/components/schemas/PersonRecognition' }
         office:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'
@@ -12376,6 +12851,12 @@ components:
           description: |
             Management. Shown in the Home leadership row and the People page's Management tab,
             both in `order` (ADR-068).
+        leftAt:
+          type: [string, 'null']
+          format: date-time
+          description: |
+            Read-only. When they were marked as a leaver (`POST /admin/people/{id}/leave`); the
+            profile is then off the site. Publishing the profile again clears it (ADR-087).
         legacy:
           oneOf:
             - $ref: '#/components/schemas/LegacyImport'
@@ -12944,6 +13425,12 @@ components:
           description: Leave empty to show their latest insights on the profile instead.
           items:
             $ref: '#/components/schemas/PersonPublicationAdmin'
+        recognition:
+          type: array
+          maxItems: 20
+          description: Ranking quotes, shown in this order (ADR-087).
+          items:
+            $ref: '#/components/schemas/PersonRecognition'
         office:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'

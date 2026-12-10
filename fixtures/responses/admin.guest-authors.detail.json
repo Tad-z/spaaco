@@ -1,0 +1,13 @@
+{
+  "data": {
+    "id": "665f1a2b3c4d5e6f70819701",
+    "name": "[Guest author name]",
+    "organisation": "[Organisation]",
+    "photo": null,
+    "person": null,
+    "posts": 3,
+    "createdAt": "2026-12-09T10:00:00.000Z",
+    "updatedAt": "2026-12-09T10:00:00.000Z",
+    "_expanded": {}
+  }
+}

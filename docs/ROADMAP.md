@@ -181,6 +181,9 @@ The frontend team is building the admin dashboard from two clickable designs: pa
 
 Home (per-slide text and buttons, carousel settings, event feature with show/hide dates, picked badges, tabs and people, latest-or-pinned publications), About (section names drive the About menu), Practice Areas (8-section template, key contacts synced with profiles, rename with redirect, duplicate, archive), Our People (groups, order, leaver flow, show on Home, guest authors), Careers (auto-close at 23:59 WAT, no-openings message), Our Offices, system pages (404, unsubscribe, search, newsletter panel, Discuss a Mandate labels), custom pages from the section library and templates, and the shared blocks (top bar, menu with dropdowns, announcement bar, site search, newsletter signup, FAQs shown on chosen pages, closing banner, footer and offices).
 
+- [x] **A1.4 Our People (ADR-087).** Directory groups renamed and ordered, card options, profile recognition quotes and publications (publisher or link, year, PDF), the leaver flow, and guest authors linkable to a profile.
+  - **Accept:** the public People page follows the firm's groups; marking a leaver hides them, handles their posts as chosen, clears their slots and redirects; linking a guest moves their posts.
+
 ### Phase A2: Legal pages
 
 Numbered sections, sub-clauses, bullets, tables and glossary with automatic renumbering and cross-references; approval (send, approve, send back); versions with approver, compare and PDF download; new legal pages from the template; footer links; hidden from search engines.

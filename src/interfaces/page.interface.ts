@@ -10,6 +10,7 @@ import type {
   ITitledBody,
 } from './common.interface.js';
 import type { InsightCategory, PageKey } from '../types/api.js';
+import type { DIRECTORY_GROUPS } from '../constants/enums.js';
 
 /**
  * Page documents: one per key, each with its own fixed set of sections.
@@ -120,6 +121,24 @@ export interface ICareersJobsSection {
   emptyState?: ICareersEmptyState | null;
 }
 
+/** A directory group's tab, in the firm's order and words (ADR-087). */
+export interface IPeopleDirectoryGroup {
+  value: (typeof DIRECTORY_GROUPS)[number];
+  label: string;
+}
+
+/** What each person card shows (ADR-087). */
+export interface IPeopleDirectoryCard {
+  showTitle: boolean;
+  showPracticeAreas: boolean;
+}
+
+/** The People directory band. Absent groups and card mean the defaults. */
+export interface IPeopleDirectorySection extends ISectionHeader {
+  groups?: IPeopleDirectoryGroup[] | null;
+  card?: IPeopleDirectoryCard | null;
+}
+
 /** What every recognition directory page shares. */
 export interface IRecognitionDirectoryLabels {
   awardsEyebrow: string;
@@ -158,7 +177,7 @@ export interface IPage {
   csrBanner?: ICsrBanner | null;
 
   // people, insights, careers
-  directorySection?: ISectionHeader | null;
+  directorySection?: IPeopleDirectorySection | null;
   listingSection?: ISectionHeader | null;
   /** insights: each category's stand-in cover, a Media id (ADR-063). */
   categoryCovers?: Partial<Record<InsightCategory, Types.ObjectId | null>> | null;

@@ -5,6 +5,7 @@ import type {
   IEducationEntry,
   IPerson,
   IPersonPublication,
+  IPersonRecognition,
 } from '../interfaces/person.interface.js';
 import { PERSON_ROLES } from '../constants/enums.js';
 import { contentPlugin } from './plugins/content.plugin.js';
@@ -34,6 +35,19 @@ const publicationSchema = new Schema<IPersonPublication>(
     date: { type: String, default: null, trim: true, maxlength: 40 },
     label: { type: String, default: null, trim: true, maxlength: 120 },
     insight: { type: Schema.Types.ObjectId, ref: 'Insight', default: null },
+    publisher: { type: String, default: null, trim: true, maxlength: 200 },
+    url: { type: String, default: null, trim: true, maxlength: 2048 },
+    year: { type: Number, default: null, min: 1900, max: 2200 },
+    document: { type: Schema.Types.ObjectId, ref: 'Media', default: null },
+  },
+  subSchema
+);
+
+const recognitionSchema = new Schema<IPersonRecognition>(
+  {
+    quote: { type: String, required: true, trim: true, maxlength: 1000 },
+    source: { type: String, required: true, trim: true, maxlength: 200 },
+    year: { type: Number, default: null, min: 1900, max: 2200 },
   },
   subSchema
 );
@@ -61,8 +75,11 @@ const personSchema = new Schema<IPerson>(
     memberships: { type: [String], default: [] },
     // The firm's own list; empty means the profile shows their latest insights (ADR-070).
     publications: { type: [publicationSchema], default: [] },
+    recognition: { type: [recognitionSchema], default: [] },
     office: { type: Schema.Types.ObjectId, ref: 'Office', default: null },
     featuredInLeadership: { type: Boolean, default: false },
+    // Set by the leaver action and cleared on the next publish (ADR-087).
+    leftAt: { type: Date, default: null },
     legacy: { type: legacyImportSchema, default: null },
   },
   { timestamps: true, strict: 'throw' }

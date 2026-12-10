@@ -11,6 +11,7 @@ import { adminTrashRoutes } from '../../src/routes/admin/trash.routes.js';
 import { adminNotificationRoutes } from '../../src/routes/admin/notification.routes.js';
 import { adminSearchRoutes } from '../../src/routes/admin/admin-search.routes.js';
 import { adminRedirectRoutes } from '../../src/routes/admin/redirect.routes.js';
+import { adminPeopleRoutes } from '../../src/routes/admin/people.routes.js';
 import { healthRoutes } from '../../src/routes/public/health.routes.js';
 import { siteRoutes } from '../../src/routes/public/site.routes.js';
 import { contentRoutes } from '../../src/routes/public/content.routes.js';
@@ -86,6 +87,7 @@ export function registeredAdminRoutes(): RegisteredRoute[] {
     adminNotificationRoutes,
     adminSearchRoutes,
     adminRedirectRoutes,
+    adminPeopleRoutes,
   ]) {
     collect((router as unknown as { stack: RouteLayer[] }).stack, `${API_PREFIX}/admin`, routes);
   }

@@ -55,7 +55,11 @@ export type IPracticeAreaDetailDoc = Omit<
 export type IPersonDetailDoc = Omit<IPersonWithPhoto, 'office' | 'publications'> & {
   office: (IOffice & { _id: Types.ObjectId }) | null;
   /** A link to a draft insight populates as null, so the title shows unlinked. */
-  publications: (Omit<IPersonPublication, 'insight'> & { insight?: { slug: string } | null })[];
+  publications: (Omit<IPersonPublication, 'insight' | 'document'> & {
+    insight?: { slug: string } | null;
+    /** The optional PDF (ADR-087). */
+    document?: IMedia | null;
+  })[];
 };
 
 export type IInsightDoc = Omit<

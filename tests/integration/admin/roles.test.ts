@@ -119,6 +119,12 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/redirects': ['edit_pages'],
   '/api/v1/admin/redirects/:id': ['edit_pages'],
 
+  // Our People: the leaver flow and guest authors (ADR-087).
+  '/api/v1/admin/people/:id/leave': ['edit_any_profile'],
+  '/api/v1/admin/guest-authors': ['edit_any_profile'],
+  '/api/v1/admin/guest-authors/:id': ['edit_any_profile'],
+  '/api/v1/admin/guest-authors/:id/link': ['edit_any_profile'],
+
   // Every signed-in account has its own bell and preferences (ADR-081).
   '/api/v1/admin/notifications': 'signed_in',
   '/api/v1/admin/notifications/read-all': 'signed_in',
@@ -186,6 +192,10 @@ const BODIES: Record<string, Record<string, unknown>> = {
     ids: ['665f1a2b3c4d5e6f70819293'],
   },
   'patch /api/v1/admin/content/:collection/:id': { title: 'Renamed' },
+  'post /api/v1/admin/people/:id/leave': { posts: 'firm' },
+  'post /api/v1/admin/guest-authors': { name: 'Role check' },
+  'patch /api/v1/admin/guest-authors/:id': { name: 'Renamed' },
+  'post /api/v1/admin/guest-authors/:id/link': { person: '665f1a2b3c4d5e6f70819293' },
   'put /api/v1/admin/legal/:key': {
     status: 'published',
     title: 'Terms of Service',

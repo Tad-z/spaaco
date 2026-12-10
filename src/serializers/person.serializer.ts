@@ -1,15 +1,17 @@
 import type {
   InsightCard,
+  LeaverSummary,
   PersonDetail,
   PersonPublication,
   PersonSummary,
   PracticeAreaLead,
   PracticeAreaLink,
 } from '../types/api.js';
-import type { IEducation, IPerson } from '../interfaces/person.interface.js';
+import type { IEducation, IPerson, IPersonRecognition } from '../interfaces/person.interface.js';
 import type { IMedia } from '../interfaces/media.interface.js';
 import { PERSON_ROLES } from '../constants/enums.js';
-import { toNullableImage } from './image.serializer.js';
+import { toNullableDocument, toNullableImage } from './image.serializer.js';
+import type { MediaSource } from './image.serializer.js';
 import { toLink as practiceAreaLink } from './practice-area.serializer.js';
 import type { PracticeAreaLinkSource } from './practice-area.serializer.js';
 import { toRef as officeRef } from './office.serializer.js';
@@ -63,7 +65,13 @@ export interface PersonDetailSource extends PersonSummarySource {
     date?: string | null;
     label?: string | null;
     insight?: { slug: string } | null;
+    publisher?: string | null;
+    url?: string | null;
+    year?: number | null;
+    /** Populated. */
+    document?: MediaSource;
   }[];
+  recognition?: readonly IPersonRecognition[];
   office?: OfficeRefSource | null;
 }
 
@@ -134,6 +142,10 @@ const cardToPublication = (card: InsightCard): PersonPublication => ({
   date: card.publishedAt ? MONTH_YEAR.format(new Date(card.publishedAt)) : null,
   label: card.practiceAreas[0]?.title ?? card.categoryLabels[0] ?? null,
   insightSlug: card.slug,
+  publisher: null,
+  url: null,
+  year: card.publishedAt ? new Date(card.publishedAt).getUTCFullYear() : null,
+  document: null,
 });
 
 /** The firm's list when the profile has one, otherwise their latest insights (ADR-070). */
@@ -147,6 +159,10 @@ const toPublications = (
         date: publication.date ?? null,
         label: publication.label ?? null,
         insightSlug: publication.insight?.slug ?? null,
+        publisher: publication.publisher ?? null,
+        url: publication.url ?? null,
+        year: publication.year ?? null,
+        document: toNullableDocument(publication.document),
       }))
     : recentPublications.map(cardToPublication);
 
@@ -178,6 +194,30 @@ export function toDetail(
     memberships: person.memberships ?? [],
     office: person.office ? officeRef(person.office) : null,
     publications: toPublications(person.publications, recentPublications),
+    recognition: (person.recognition ?? []).map((item) => ({
+      quote: item.quote,
+      source: item.source,
+      year: item.year ?? null,
+    })),
     recentPublications,
+  };
+}
+
+/** What the leaver dialog lists (ADR-087). */
+export function toLeaverSummary(summary: {
+  insights: number;
+  keyContactFor: readonly { _id: { toString: () => string }; slug: string; title: string }[];
+  onHome: boolean;
+  leftAt: Date | null;
+}): LeaverSummary {
+  return {
+    insights: summary.insights,
+    keyContactFor: summary.keyContactFor.map((area) => ({
+      id: area._id.toString(),
+      slug: area.slug,
+      title: area.title,
+    })),
+    onHome: summary.onHome,
+    leftAt: summary.leftAt?.toISOString() ?? null,
   };
 }

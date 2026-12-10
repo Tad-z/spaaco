@@ -129,10 +129,27 @@ const personCreate = z
             date: optionalText(40),
             label: optionalText(120),
             insight: objectIdRef,
+            // Publisher or link, year and an optional PDF (ADR-087).
+            publisher: optionalText(200).optional(),
+            url: safeUrl.nullable().optional(),
+            year: z.number().int().min(1900).max(2200).nullable().optional(),
+            document: objectIdRef.optional(),
           })
           .strict()
       )
       .max(50)
+      .optional(),
+    recognition: z
+      .array(
+        z
+          .object({
+            quote: text(1000),
+            source: text(200),
+            year: z.number().int().min(1900).max(2200).nullable(),
+          })
+          .strict()
+      )
+      .max(20)
       .optional(),
     office: objectIdRef.optional(),
     featuredInLeadership: z.boolean().optional(),

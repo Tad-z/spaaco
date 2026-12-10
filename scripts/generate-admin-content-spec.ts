@@ -40,6 +40,9 @@ const READ_ONLY = [
   'createdAt',
   'updatedAt',
   'legacy',
+  // Set by the leaver action (ADR-087) and computed from the closing rule (ADR-088).
+  'leftAt',
+  'closed',
   'draftState',
   '_expanded',
 ] as const;
@@ -167,8 +170,10 @@ const COLLECTIONS: readonly CollectionSpec[] = [
       education: { intro: null, entries: [] },
       memberships: ['Nigerian Bar Association (NBA)'],
       publications: [],
+      recognition: [],
       office: null,
       featuredInLeadership: true,
+      leftAt: null,
       legacy: null,
     },
     expanded: MEDIA_PREVIEW,

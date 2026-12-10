@@ -319,7 +319,11 @@ describe('media reference registry', () => {
       (ref) => `${ref.model}.${ref.path}`
     );
 
-    expect(documents.sort()).toEqual(['Insight.document', 'Page.story.profileDownload.document']);
+    expect(documents.sort()).toEqual([
+      'Insight.document',
+      'Page.story.profileDownload.document',
+      'Person.publications.document',
+    ]);
   });
 
   it('can actually find a usage through the registry', async () => {

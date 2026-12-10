@@ -1,7 +1,7 @@
 import { Schema, model } from 'mongoose';
 import type { Model } from 'mongoose';
 import type { IPage } from '../interfaces/page.interface.js';
-import { INSIGHT_CATEGORIES, PAGE_KEYS } from '../constants/enums.js';
+import { DIRECTORY_GROUPS, INSIGHT_CATEGORIES, PAGE_KEYS } from '../constants/enums.js';
 import {
   heroSchema,
   iconItemSchema,
@@ -155,6 +155,38 @@ const jobsSectionSchema = new Schema(
   subSchema
 );
 
+// The People directory: its header, its groups in order and the card options (ADR-087).
+const peopleDirectorySchema = new Schema(
+  {
+    eyebrow: { type: String, default: null, trim: true, maxlength: 160 },
+    title: { type: String, required: true, trim: true, maxlength: 200 },
+    cta: { type: linkSchema, default: null },
+    groups: {
+      type: [
+        new Schema(
+          {
+            value: { type: String, required: true, enum: DIRECTORY_GROUPS },
+            label: { type: String, required: true, trim: true, maxlength: 60 },
+          },
+          subSchema
+        ),
+      ],
+      default: undefined,
+    },
+    card: {
+      type: new Schema(
+        {
+          showTitle: { type: Boolean, default: true },
+          showPracticeAreas: { type: Boolean, default: true },
+        },
+        subSchema
+      ),
+      default: null,
+    },
+  },
+  subSchema
+);
+
 const directoryPageSchema = new Schema(
   {
     awardsEyebrow: { type: String, required: true, trim: true, maxlength: 160 },
@@ -214,7 +246,7 @@ const pageSchema = new Schema<IPage>(
     csrBanner: { type: csrBannerSchema, default: null },
 
     // people, insights, careers
-    directorySection: { type: sectionHeaderSchema, default: null },
+    directorySection: { type: peopleDirectorySchema, default: null },
     listingSection: { type: sectionHeaderSchema, default: null },
     categoryCovers: { type: categoryCoversSchema, default: null },
     jobsSection: { type: jobsSectionSchema, default: null },

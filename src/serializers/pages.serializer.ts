@@ -194,13 +194,20 @@ function composePracticeAreas({ page, practiceAreas }: IPageSources): Composed<P
 }
 
 function composePeople({ page, filterAreas }: IPageSources): Composed<PeoplePage> {
+  const directory = required(page.directorySection, 'people', 'directorySection');
+
   return {
     key: 'people',
     hero: required(toHero(page.hero), 'people', 'hero'),
-    directorySection: toSectionHeader(
-      required(page.directorySection, 'people', 'directorySection')
-    ),
-    roleFilters: [...ROLE_FILTERS],
+    directorySection: toSectionHeader(directory),
+    // The firm's names and order when it set them (ADR-087).
+    roleFilters: directory.groups?.length
+      ? directory.groups.map((group) => ({ value: group.value, label: group.label }))
+      : [...ROLE_FILTERS],
+    directoryCard: {
+      showTitle: directory.card?.showTitle ?? true,
+      showPracticeAreas: directory.card?.showPracticeAreas ?? true,
+    },
     practiceAreaFilters: filterAreas.map(toFilterOption),
     seo: toSeo(page.seo),
   };
