@@ -10037,6 +10037,134 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/admin/insights/bulk:
+    post:
+      tags: [Admin insights]
+      operationId: bulkUpdateInsights
+      summary: Change many posts at once
+      description: |
+        The ticked posts (ADR-094): add or remove a practice area, change the category, or
+        unpublish. Changes apply to the live posts at once (and to any saved draft that holds the
+        same field). A post may have at most four practice areas: adding one that would make a
+        fifth is a 400 naming those posts, and nothing changes. An unknown post is a 404.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InsightBulkRequest' }
+            example:
+              ids: [665f00000000000000000201]
+              action: add_practice_area
+              practiceArea: 665f00000000000000000103
+      responses:
+        '200':
+          description: How many posts changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [updated]
+                    properties:
+                      updated: { type: integer, minimum: 0 }
+              examples:
+                bulk:
+                  value:
+                    $ref: '../fixtures/responses/admin.insights.bulk.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/insights/{id}/unpublish:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    post:
+      tags: [Admin insights]
+      operationId: unpublishInsightWithOptions
+      summary: Unpublish a post, choosing where its address goes
+      description: |
+        Takes the post off the site (nothing is deleted) as `POST /admin/content/insights/{id}/unpublish`
+        does, then (ADR-094): `redirect` `listing` (default) sends its old address to
+        `/insights`, `post` to the live post `redirectTo`, and `none` leaves it to the site's
+        "no longer available" page. `removeFromFeatured` (default true) takes it out of the
+        Insights featured carousel and Home's pinned publications; `removeFromProfile` removes it
+        from profiles' Publications lists. Publishing it again removes the automatic redirect.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InsightUnpublishRequest' }
+      responses:
+        '200':
+          $ref: '#/components/responses/InsightReviewed'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/insights/{id}/duplicates:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    get:
+      tags: [Admin insights]
+      operationId: findInsightDuplicates
+      summary: Live posts this one may repeat
+      description: |
+        The duplicate warning before submitting (ADR-094): live posts with a similar title or a
+        paragraph almost the same as one of this post's (its saved draft included), with why each
+        matched, most similar first. Empty when nothing matches.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Possible duplicates.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/InsightDuplicate' }
+              examples:
+                duplicates:
+                  value:
+                    $ref: '../fixtures/responses/admin.insights.duplicates.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/v1/redirects/resolve:
     get:
       tags: [Redirects]
@@ -11139,6 +11267,89 @@ components:
           description: A future time schedules the publish; absent or past publishes now.
         note: { type: [string, 'null'], maxLength: 200, description: The version's change note. }
         notifyAuthor: { type: boolean, default: true }
+
+    InsightBulkRequest:
+      type: object
+      additionalProperties: false
+      required: [ids, action]
+      description: |
+        `practiceArea` goes with `add_practice_area` and `remove_practice_area`, `category` with
+        `set_category`.
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: '#/components/schemas/ObjectId' }
+        action:
+          type: string
+          enum: [add_practice_area, remove_practice_area, set_category, unpublish]
+        practiceArea: { $ref: '#/components/schemas/ObjectId' }
+        category: { $ref: '#/components/schemas/InsightCategory' }
+
+    InsightUnpublishRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        redirect: { type: string, enum: [listing, post, none], default: listing }
+        redirectTo:
+          $ref: '#/components/schemas/ObjectId'
+          description: The live post to send visitors to; required with `redirect` `post`.
+        removeFromFeatured: { type: boolean, default: true }
+        removeFromProfile: { type: boolean, default: false }
+
+    InsightDuplicate:
+      type: object
+      additionalProperties: false
+      required:
+        [post, publishedAt, practiceAreas, similarTitle, samePracticeArea, similarParagraphs]
+      properties:
+        post: { $ref: '#/components/schemas/InsightRef' }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        practiceAreas:
+          type: array
+          description: The live post's practice areas, by name.
+          items: { type: string }
+        similarTitle: { type: boolean }
+        samePracticeArea: { type: boolean }
+        similarParagraphs:
+          type: integer
+          minimum: 0
+          description: How many of this post's paragraphs are almost the same as one of the live post's.
+
+    InsightsListing:
+      type: object
+      additionalProperties: false
+      required: [pageSize, filters]
+      description: |
+        How the listing behaves (ADR-094, design I15), set on the Insights page document as
+        `listing`. The frontend asks `GET /insights` for `pageSize` posts a page and shows only the
+        filters switched on.
+      properties:
+        pageSize: { type: integer, minimum: 3, maximum: 48, examples: [12] }
+        filters:
+          type: object
+          additionalProperties: false
+          required: [category, practiceArea, search]
+          properties:
+            category: { type: boolean }
+            practiceArea: { type: boolean }
+            search: { type: boolean }
+
+    InsightsFeaturedCarousel:
+      type: object
+      additionalProperties: false
+      required: [mode, posts]
+      description: |
+        Set on the Insights page document as `featuredCarousel` (ADR-094, design I5): `pick`
+        shows `posts` in order (up to three; ones not live are skipped), `latest` the three newest
+        posts. Absent, the posts flagged `featured` show, as before.
+      properties:
+        mode: { type: string, enum: [pick, latest] }
+        posts:
+          type: array
+          maxItems: 3
+          items: { $ref: '#/components/schemas/ObjectId' }
 
     InsightCategoryAdmin:
       type: object
@@ -13043,7 +13254,17 @@ components:
       type: object
       additionalProperties: false
       required:
-        [key, layout, hero, featured, categoryFilters, practiceAreaFilters, listingSection, seo]
+        [
+          key,
+          layout,
+          hero,
+          featured,
+          categoryFilters,
+          practiceAreaFilters,
+          listingSection,
+          listing,
+          seo,
+        ]
       description: The listing grid itself is fetched from `GET /insights`.
       properties:
         layout:
@@ -13074,6 +13295,8 @@ components:
             $ref: '#/components/schemas/FilterOption'
         listingSection:
           $ref: '#/components/schemas/SectionHeader'
+        listing:
+          $ref: '#/components/schemas/InsightsListing'
         seo:
           $ref: '#/components/schemas/Seo'
 
@@ -16145,6 +16368,12 @@ components:
             the editable shape, so it is saved as a draft and goes live on publish.
           items:
             $ref: '#/components/schemas/PageLayoutItem'
+        featuredCarousel:
+          $ref: '#/components/schemas/InsightsFeaturedCarousel'
+          description: Insights only, optional (ADR-094).
+        listing:
+          $ref: '#/components/schemas/InsightsListing'
+          description: Insights only, optional (ADR-094).
         id: { $ref: '#/components/schemas/ObjectId' }
         key: { $ref: '#/components/schemas/PageKey' }
         revision: { type: integer }

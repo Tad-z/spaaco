@@ -11,8 +11,9 @@ import {
   makeInsightDoc,
   makeMedia,
   makePersonDoc,
+  makePracticeAreaDoc,
 } from '../../support/factories.js';
-import { Insight, Media, Person } from '../../../src/models/index.js';
+import { Insight, Media, Page, Person, PracticeArea } from '../../../src/models/index.js';
 
 /**
  * Insights editorial (ADR-091 to ADR-094): post types, categories, the review
@@ -365,5 +366,148 @@ describe('the review workflow (ADR-093)', () => {
 
     expect(missing.status).toBe(404);
     expect(early.status).toBe(409);
+  });
+});
+
+describe('bulk changes, unpublish options and the duplicate warning (ADR-094)', () => {
+  const area = (title: string): Promise<{ _id: mongoose.Types.ObjectId }> =>
+    PracticeArea.create(
+      makePracticeAreaDoc({
+        title,
+        shortLabel: title,
+        status: 'published',
+        publishedAt: new Date(),
+      })
+    );
+
+  it('adds a practice area to many live posts at once', async () => {
+    const privacy = await area('Data Protection');
+    const posts = await Promise.all([livePost({ title: 'One' }), livePost({ title: 'Two' })]);
+
+    const res = await admin('post', '/insights/bulk').send({
+      ids: posts.map((post) => post._id.toString()),
+      action: 'add_practice_area',
+      practiceArea: privacy._id.toString(),
+    });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expectToMatchContract(res, 'post', '/api/v1/admin/insights/bulk');
+    expect(res.body.data.updated).toBe(2);
+    const stored = await Insight.find({ practiceAreas: privacy._id }).countDocuments();
+    expect(stored).toBe(2);
+  });
+
+  it('refuses a fifth practice area, and an unknown post', async () => {
+    const areas = await Promise.all(['A1', 'A2', 'A3', 'A4', 'A5'].map(area));
+    const full = await livePost({ practiceAreas: areas.slice(0, 4).map((a) => a._id) });
+
+    const fifth = await admin('post', '/insights/bulk').send({
+      ids: [full._id.toString()],
+      action: 'add_practice_area',
+      practiceArea: String(areas[4]?._id),
+    });
+    const unknown = await admin('post', '/insights/bulk').send({
+      ids: ['665f1a2b3c4d5e6f70819293'],
+      action: 'unpublish',
+    });
+
+    expect(fifth.status).toBe(400);
+    expect(unknown.status).toBe(404);
+  });
+
+  it('unpublishes with a redirect to the listing and takes the post off the carousel', async () => {
+    await runSeed();
+    const post = await livePost({ title: 'Paralegals and confidentiality', featured: true });
+    await Page.updateOne(
+      { key: 'insights' },
+      { $set: { featuredCarousel: { mode: 'pick', posts: [post._id] } } }
+    );
+
+    const res = await admin('post', `/insights/${post._id.toString()}/unpublish`).send({
+      redirect: 'listing',
+    });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expectToMatchContract(res, 'post', '/api/v1/admin/insights/{id}/unpublish');
+    expect(res.body.data.status).toBe('draft');
+    const resolved = await request(app).get(
+      `/api/v1/redirects/resolve?path=/insights/${post.slug}`
+    );
+    expect(resolved.body.data.to).toBe('/insights');
+    const page = await Page.findOne({ key: 'insights' }).lean();
+    expect(page?.featuredCarousel?.posts).toEqual([]);
+  });
+
+  it('needs a live post to redirect to, and answers 404 for a missing post', async () => {
+    const post = await livePost();
+
+    const noTarget = await admin('post', `/insights/${post._id.toString()}/unpublish`).send({
+      redirect: 'post',
+    });
+    const missing = await admin('post', '/insights/665f1a2b3c4d5e6f70819293/unpublish').send({});
+
+    expect(noTarget.status).toBe(400);
+    expect(missing.status).toBe(404);
+  });
+
+  it('warns that a draft may repeat a live post', async () => {
+    const realEstate = await area('Real Estate and Succession');
+    const paragraph =
+      'When two people hold title to the same land, the courts look at which valid grant came first.';
+    const live = await livePost({
+      title: 'Double Allocation of Land, Conflicting Titles and the Doctrine of Priority',
+      body: `<p>${paragraph}</p>`,
+      practiceAreas: [realEstate._id],
+    });
+    const draft = await Insight.create(
+      makeInsightDoc({
+        title: 'Double Allocation of Land and Conflicting Titles in Lagos',
+        body: `<p>${paragraph}</p><p>Something new about the Lagos land registry since then.</p>`,
+        practiceAreas: [realEstate._id],
+      })
+    );
+
+    const res = await admin('get', `/insights/${draft._id.toString()}/duplicates`);
+    const missing = await admin('get', '/insights/665f1a2b3c4d5e6f70819293/duplicates');
+
+    expectToMatchContract(res, 'get', '/api/v1/admin/insights/{id}/duplicates');
+    expect(res.body.data).toEqual([
+      expect.objectContaining({
+        post: expect.objectContaining({ slug: live.slug }),
+        similarTitle: true,
+        samePracticeArea: true,
+        similarParagraphs: 1,
+      }),
+    ]);
+    expect(missing.status).toBe(404);
+  });
+
+  it('shows picked featured posts and the listing settings on the public page', async () => {
+    await runSeed();
+    const [first, second] = await Promise.all([
+      livePost({ title: 'Picked first' }),
+      livePost({ title: 'Picked second' }),
+    ]);
+    const read = await admin('get', '/pages/insights');
+    const saved = await admin('patch', '/pages/insights')
+      .set('If-Match', String(read.body.data.revision))
+      .send({
+        featuredCarousel: { mode: 'pick', posts: [second._id.toString(), first._id.toString()] },
+        listing: { pageSize: 18, filters: { category: true, practiceArea: false, search: true } },
+      });
+    expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+    await admin('post', '/pages/insights/publish').send({}).expect(200);
+
+    const res = await request(app).get('/api/v1/pages/insights');
+
+    expectToMatchContract(res, 'get', '/api/v1/pages/{key}');
+    expect(res.body.data.featured.map((card: { slug: string }) => card.slug)).toEqual([
+      second.slug,
+      first.slug,
+    ]);
+    expect(res.body.data.listing).toEqual({
+      pageSize: 18,
+      filters: { category: true, practiceArea: false, search: true },
+    });
   });
 });

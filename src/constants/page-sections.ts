@@ -33,4 +33,11 @@ export const PAGE_SECTIONS: Readonly<Record<PageKey, readonly string[]>> = {
 };
 
 /** Page document fields that are not sections a layout lists. */
-export const NON_SECTION_FIELDS: readonly string[] = ['seo', 'categoryCovers', 'layout'];
+export const NON_SECTION_FIELDS: readonly string[] = [
+  'seo',
+  'categoryCovers',
+  // Insights settings, not bands of the page (ADR-094).
+  'featuredCarousel',
+  'listing',
+  'layout',
+];

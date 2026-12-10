@@ -3,6 +3,7 @@ import type { Model } from 'mongoose';
 import type { IPage } from '../interfaces/page.interface.js';
 import {
   DIRECTORY_GROUPS,
+  CATEGORY_KEY_PATTERN,
   INSIGHT_CATEGORIES,
   PAGE_KEYS,
   PUBLICATION_MODES,
@@ -99,7 +100,8 @@ const homeLeadershipSectionSchema = homeSection({
 const homeInsightsSectionSchema = homeSection({
   mode: { type: String, enum: [...PUBLICATION_MODES.values, null], default: undefined },
   count: { type: Number, min: 1, max: 6, default: undefined },
-  categories: { type: [{ type: String, enum: INSIGHT_CATEGORIES.values }], default: undefined },
+  // Category keys (ADR-092).
+  categories: { type: [{ type: String, match: CATEGORY_KEY_PATTERN }], default: undefined },
   pinned: { type: [{ type: Schema.Types.ObjectId, ref: 'Insight' }], default: undefined },
 });
 
@@ -269,6 +271,27 @@ const categoryCoversSchema = new Schema(
   subSchema
 );
 
+// The Insights featured carousel and listing settings (ADR-094).
+const featuredCarouselSchema = new Schema(
+  {
+    mode: { type: String, required: true, enum: ['pick', 'latest'] },
+    posts: { type: [{ type: Schema.Types.ObjectId, ref: 'Insight' }], default: [] },
+  },
+  subSchema
+);
+
+const listingSchema = new Schema(
+  {
+    pageSize: { type: Number, required: true, min: 3, max: 48 },
+    filters: {
+      category: { type: Boolean, default: true },
+      practiceArea: { type: Boolean, default: true },
+      search: { type: Boolean, default: true },
+    },
+  },
+  subSchema
+);
+
 // The order and visibility of the page's sections (ADR-078).
 const layoutItemSchema = new Schema(
   {
@@ -311,6 +334,8 @@ const pageSchema = new Schema<IPage>(
     directorySection: { type: peopleDirectorySchema, default: null },
     listingSection: { type: sectionHeaderSchema, default: null },
     categoryCovers: { type: categoryCoversSchema, default: null },
+    featuredCarousel: { type: featuredCarouselSchema, default: undefined },
+    listing: { type: listingSchema, default: undefined },
     jobsSection: { type: jobsSectionSchema, default: null },
 
     // recognition

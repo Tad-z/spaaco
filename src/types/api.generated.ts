@@ -5023,6 +5023,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/insights/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change many posts at once
+         * @description The ticked posts (ADR-094): add or remove a practice area, change the category, or
+         *     unpublish. Changes apply to the live posts at once (and to any saved draft that holds the
+         *     same field). A post may have at most four practice areas: adding one that would make a
+         *     fifth is a 400 naming those posts, and nothing changes. An unknown post is a 404.
+         */
+        post: operations["bulkUpdateInsights"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/insights/{id}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unpublish a post, choosing where its address goes
+         * @description Takes the post off the site (nothing is deleted) as `POST /admin/content/insights/{id}/unpublish`
+         *     does, then (ADR-094): `redirect` `listing` (default) sends its old address to
+         *     `/insights`, `post` to the live post `redirectTo`, and `none` leaves it to the site's
+         *     "no longer available" page. `removeFromFeatured` (default true) takes it out of the
+         *     Insights featured carousel and Home's pinned publications; `removeFromProfile` removes it
+         *     from profiles' Publications lists. Publishing it again removes the automatic redirect.
+         */
+        post: operations["unpublishInsightWithOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/insights/{id}/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Live posts this one may repeat
+         * @description The duplicate warning before submitting (ADR-094): live posts with a similar title or a
+         *     paragraph almost the same as one of this post's (its saved draft included), with why each
+         *     matched, most similar first. Empty when nothing matches.
+         */
+        get: operations["findInsightDuplicates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/redirects/resolve": {
         parameters: {
             query?: never;
@@ -5323,6 +5399,65 @@ export interface components {
             note?: string | null;
             /** @default true */
             notifyAuthor: boolean;
+        };
+        /**
+         * @description `practiceArea` goes with `add_practice_area` and `remove_practice_area`, `category` with
+         *     `set_category`.
+         */
+        InsightBulkRequest: {
+            ids: components["schemas"]["ObjectId"][];
+            /** @enum {string} */
+            action: "add_practice_area" | "remove_practice_area" | "set_category" | "unpublish";
+            practiceArea?: components["schemas"]["ObjectId"];
+            category?: components["schemas"]["InsightCategory"];
+        };
+        InsightUnpublishRequest: {
+            /**
+             * @default listing
+             * @enum {string}
+             */
+            redirect: "listing" | "post" | "none";
+            /** @description The live post to send visitors to; required with `redirect` `post`. */
+            redirectTo?: components["schemas"]["ObjectId"];
+            /** @default true */
+            removeFromFeatured: boolean;
+            /** @default false */
+            removeFromProfile: boolean;
+        };
+        InsightDuplicate: {
+            post: components["schemas"]["InsightRef"];
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** @description The live post's practice areas, by name. */
+            practiceAreas: string[];
+            similarTitle: boolean;
+            samePracticeArea: boolean;
+            /** @description How many of this post's paragraphs are almost the same as one of the live post's. */
+            similarParagraphs: number;
+        };
+        /**
+         * @description How the listing behaves (ADR-094, design I15), set on the Insights page document as
+         *     `listing`. The frontend asks `GET /insights` for `pageSize` posts a page and shows only the
+         *     filters switched on.
+         */
+        InsightsListing: {
+            /** @example 12 */
+            pageSize: number;
+            filters: {
+                category: boolean;
+                practiceArea: boolean;
+                search: boolean;
+            };
+        };
+        /**
+         * @description Set on the Insights page document as `featuredCarousel` (ADR-094, design I5): `pick`
+         *     shows `posts` in order (up to three; ones not live are skipped), `latest` the three newest
+         *     posts. Absent, the posts flagged `featured` show, as before.
+         */
+        InsightsFeaturedCarousel: {
+            /** @enum {string} */
+            mode: "pick" | "latest";
+            posts: components["schemas"]["ObjectId"][];
         };
         InsightCategoryAdmin: {
             id: components["schemas"]["ObjectId"];
@@ -6272,6 +6407,7 @@ export interface components {
             /** @description The "Sort By" dropdown, which filters by practice area slug. */
             practiceAreaFilters: components["schemas"]["FilterOption"][];
             listingSection: components["schemas"]["SectionHeader"];
+            listing: components["schemas"]["InsightsListing"];
             seo: components["schemas"]["Seo"];
         };
         /**
@@ -7975,6 +8111,10 @@ export interface components {
              *     the editable shape, so it is saved as a draft and goes live on publish.
              */
             layout: components["schemas"]["PageLayoutItem"][];
+            /** @description Insights only, optional (ADR-094). */
+            featuredCarousel?: components["schemas"]["InsightsFeaturedCarousel"];
+            /** @description Insights only, optional (ADR-094). */
+            listing?: components["schemas"]["InsightsListing"];
             id: components["schemas"]["ObjectId"];
             key: components["schemas"]["PageKey"];
             revision: number;
@@ -17653,6 +17793,102 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    bulkUpdateInsights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "ids": [
+                 *         "665f00000000000000000201"
+                 *       ],
+                 *       "action": "add_practice_area",
+                 *       "practiceArea": "665f00000000000000000103"
+                 *     }
+                 */
+                "application/json": components["schemas"]["InsightBulkRequest"];
+            };
+        };
+        responses: {
+            /** @description How many posts changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            updated: number;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    unpublishInsightWithOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["InsightUnpublishRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["InsightReviewed"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    findInsightDuplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Possible duplicates. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InsightDuplicate"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };
     };

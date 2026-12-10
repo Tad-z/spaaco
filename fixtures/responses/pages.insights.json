@@ -265,6 +265,14 @@
       "title": "Insights & News",
       "cta": null
     },
+    "listing": {
+      "pageSize": 12,
+      "filters": {
+        "category": true,
+        "practiceArea": true,
+        "search": true
+      }
+    },
     "seo": {
       "title": null,
       "description": null,

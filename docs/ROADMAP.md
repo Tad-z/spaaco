@@ -208,6 +208,8 @@ Nine post types; categories as an editable list; review workflow with inline com
   - **Accept:** a new category appears last in the Insights & News menu and posts can use it; a rename shows on every card; a category in use cannot be removed.
 - [x] **A3.3 Review workflow (ADR-093).** Submit to a reviewer with a note, comments on quoted text, send back with a message, resolve, resubmit with the reviewed version kept for comparison, approve and publish now or schedule; reviewer and author are notified.
   - **Accept:** a post runs submit → comment → send back → resolve → resubmit → approve with a schedule, notifying the reviewer and the author; a reviewer must hold `approve_insights`.
+- [x] **A3.4 Bulk actions, unpublish options, featured, listing and duplicates (ADR-094).** Re-tag, change category or unpublish many posts; unpublish with a redirect and removal from the carousel, Home and profiles; a featured carousel picked or latest three; listing page size and filters; a duplicate-title warning.
+  - **Accept:** a bulk re-tag reaches every live post and refuses a fifth practice area; an unpublished post's address redirects and it leaves the carousel; the public Insights page follows the picked posts and listing settings; a near-copy of a live post is flagged with why.
 
 ### Phase A4: Media library
 

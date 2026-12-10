@@ -89,6 +89,16 @@ const homePublications = (page: IPageDoc, options: PreviewOptions): Promise<IIns
   );
 };
 
+/** The Insights carousel: picked posts, the latest three, or the flagged ones (ADR-094). */
+const featuredPosts = (page: IPageDoc, options: PreviewOptions): Promise<IInsightDoc[]> => {
+  const carousel = page.featuredCarousel;
+  if (carousel?.mode === 'pick') return listInsightsByIds(carousel.posts.slice(0, 3), options);
+  if (carousel?.mode === 'latest') {
+    return listLatestInsights(options, CONTENT_LIMITS.featuredInsights);
+  }
+  return listFeaturedInsights(options);
+};
+
 /**
  * Load only what the key renders.
  *
@@ -127,7 +137,7 @@ async function loadFor(
     key === 'home'
       ? homePublications(page, options)
       : key === 'insights'
-        ? listFeaturedInsights(options)
+        ? featuredPosts(page, options)
         : none<IInsightDoc>(),
     key === 'home' ? homeBadges(page, options) : none<IAwardDoc>(),
     key === 'about' ? listDirectories(options) : none<IRecognitionDirectoryListDoc>(),

@@ -226,6 +226,13 @@ export interface IPage {
   listingSection?: ISectionHeader | null;
   /** insights: each category's stand-in cover, a Media id (ADR-063). */
   categoryCovers?: Partial<Record<InsightCategory, Types.ObjectId | null>> | null;
+  /** insights: picked posts or the latest three (ADR-094). */
+  featuredCarousel?: { mode: 'pick' | 'latest'; posts: Types.ObjectId[] } | null;
+  /** insights: page size and which filters show (ADR-094). */
+  listing?: {
+    pageSize: number;
+    filters: { category: boolean; practiceArea: boolean; search: boolean };
+  } | null;
   jobsSection?: ICareersJobsSection | null;
 
   // recognition

@@ -8,11 +8,14 @@ import {
 } from '../../controllers/admin/insight-category.controller.js';
 import {
   approveHandler,
+  bulkHandler,
   commentHandler,
+  duplicatesHandler,
   listReviewersHandler,
   resolveCommentHandler,
   sendBackHandler,
   submitHandler,
+  unpublishHandler,
 } from '../../controllers/admin/insight-review.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
 import {
@@ -29,11 +32,13 @@ import {
 } from '../../validators/insight-category.validator.js';
 import {
   approveBody,
+  bulkBody,
   commentBody,
   commentParams,
   resolveCommentBody,
   sendBackBody,
   submitBody,
+  unpublishBody,
 } from '../../validators/insight-review.validator.js';
 
 /**
@@ -110,4 +115,19 @@ adminInsightRoutes.post(
   ...approvers,
   validate({ params: idParams, body: approveBody }),
   approveHandler
+);
+
+// Bulk changes, the unpublish options and the duplicate warning (ADR-094).
+adminInsightRoutes.post('/insights/bulk', ...approvers, validate({ body: bulkBody }), bulkHandler);
+adminInsightRoutes.post(
+  '/insights/:id/unpublish',
+  ...approvers,
+  validate({ params: idParams, body: unpublishBody }),
+  unpublishHandler
+);
+adminInsightRoutes.get(
+  '/insights/:id/duplicates',
+  ...readers,
+  validate({ params: idParams }),
+  duplicatesHandler
 );

@@ -232,6 +232,15 @@ function composeInsights({
     categoryFilters: toCategoryFilters(categories),
     practiceAreaFilters: filterAreas.map(toFilterOption),
     listingSection: toSectionHeader(required(page.listingSection, 'insights', 'listingSection')),
+    // Twelve a page with every filter, until the firm sets otherwise (ADR-094).
+    listing: {
+      pageSize: page.listing?.pageSize ?? 12,
+      filters: {
+        category: page.listing?.filters.category ?? true,
+        practiceArea: page.listing?.filters.practiceArea ?? true,
+        search: page.listing?.filters.search ?? true,
+      },
+    },
     seo: toSeo(page.seo),
   };
 }

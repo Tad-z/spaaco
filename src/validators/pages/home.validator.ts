@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { BUTTON_STYLES, INSIGHT_CATEGORIES, PUBLICATION_MODES } from '../../constants/enums.js';
+import { BUTTON_STYLES, PUBLICATION_MODES } from '../../constants/enums.js';
+import { categoryKey } from '../insight-category.validator.js';
 import {
   hero,
   iconItem,
@@ -111,7 +112,7 @@ export const homePageSchema = z
       .extend({
         mode: z.enum(PUBLICATION_MODES.values).nullable().optional(),
         count: z.number().int().min(1).max(6).nullable().optional(),
-        categories: z.array(z.enum(INSIGHT_CATEGORIES.values)).max(6).optional(),
+        categories: z.array(categoryKey).max(6).optional(),
         pinned: z.array(objectId).max(6).optional(),
       })
       .strict(),
