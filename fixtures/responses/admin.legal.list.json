@@ -1,0 +1,46 @@
+{
+  "data": [
+    {
+      "key": "cookies",
+      "title": "Cookie Policy",
+      "status": "draft",
+      "sectionCount": 6,
+      "noindex": true,
+      "publishedAt": null,
+      "draftState": {
+        "hasDraft": false,
+        "savedAt": null,
+        "savedBy": null,
+        "scheduledFor": null
+      }
+    },
+    {
+      "key": "privacy",
+      "title": "Privacy Policy",
+      "status": "published",
+      "sectionCount": 0,
+      "noindex": true,
+      "publishedAt": "2026-11-05T09:00:00.000Z",
+      "draftState": {
+        "hasDraft": false,
+        "savedAt": null,
+        "savedBy": null,
+        "scheduledFor": null
+      }
+    },
+    {
+      "key": "terms",
+      "title": "Terms of Use",
+      "status": "published",
+      "sectionCount": 4,
+      "noindex": true,
+      "publishedAt": "2026-11-05T09:00:00.000Z",
+      "draftState": {
+        "hasDraft": false,
+        "savedAt": null,
+        "savedBy": null,
+        "scheduledFor": null
+      }
+    }
+  ]
+}

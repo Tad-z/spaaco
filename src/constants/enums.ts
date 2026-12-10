@@ -3,7 +3,6 @@ import type {
   InsightCategory,
   InsightFormat,
   LegacySource,
-  LegalPageKey,
   LinkKind,
   MediaKind,
   NotificationType,
@@ -200,14 +199,6 @@ export const PAGE_KEYS = {
   } satisfies Record<PageKey, string>,
 } as const;
 
-export const LEGAL_PAGE_KEYS = {
-  values: ['terms', 'privacy'] as const satisfies readonly LegalPageKey[],
-  labels: { terms: 'Terms of Service', privacy: 'Privacy Policy' } satisfies Record<
-    LegalPageKey,
-    string
-  >,
-} as const;
-
 /** Media library kinds: pictures, PDF documents (ADR-053) and MP4 videos (ADR-072). */
 export const MEDIA_KINDS = {
   values: ['image', 'document', 'video'] as const satisfies readonly MediaKind[],
@@ -242,6 +233,7 @@ export const NOTIFICATION_TYPES = {
     'comment_mention',
     'ai_unanswered',
     'upload_failed',
+    'legal_approval',
   ] as const satisfies readonly NotificationType[],
   labels: {
     new_booking: 'New bookings',
@@ -251,6 +243,7 @@ export const NOTIFICATION_TYPES = {
     comment_mention: 'Mentions in comments',
     ai_unanswered: 'Unanswered AI questions',
     upload_failed: 'Failed uploads',
+    legal_approval: 'Legal pages waiting for approval',
   } satisfies Record<NotificationType, string>,
 } as const;
 

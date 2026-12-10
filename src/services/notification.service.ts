@@ -36,6 +36,17 @@ export interface NotifyPayloads {
   ai_unanswered: { count: number };
   /** Raised by bulk upload (A4) for the user who uploaded. */
   upload_failed: { userId: Types.ObjectId; fileCount: number };
+  /**
+   * A legal page change sent to its approver, or sent back to whoever asked
+   * (ADR-090). `note` is the sender's own note to a colleague.
+   */
+  legal_approval: {
+    userIds: Types.ObjectId[];
+    key: string;
+    title: string;
+    note: string | null;
+    sentBack: boolean;
+  };
 }
 
 interface Content {
@@ -111,6 +122,16 @@ async function contentFor<E extends NotificationType>(
       const mention = p as NotifyPayloads['comment_mention'];
       return { title: 'You were mentioned in a comment', body: mention.where, link: mention.link };
     }
+    case 'legal_approval': {
+      const approval = p as NotifyPayloads['legal_approval'];
+      return {
+        title: approval.sentBack
+          ? `${approval.title}: your change was sent back`
+          : `${approval.title} is waiting for your approval`,
+        body: approval.note,
+        link: `/legal/${approval.key}`,
+      };
+    }
     case 'ai_unanswered': {
       const ai = p as NotifyPayloads['ai_unanswered'];
       return {
@@ -171,6 +192,12 @@ async function recipientsFor<E extends NotificationType>(
   } else if (event === 'comment_mention') {
     configured = {
       users: (payload as NotifyPayloads['comment_mention']).userIds,
+      emails: [],
+      channels: BOTH,
+    };
+  } else if (event === 'legal_approval') {
+    configured = {
+      users: (payload as NotifyPayloads['legal_approval']).userIds,
       emails: [],
       channels: BOTH,
     };

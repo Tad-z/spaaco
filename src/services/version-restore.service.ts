@@ -5,7 +5,12 @@ import { getVersion } from './version.service.js';
 import { getContent } from './content.service.js';
 import type { ActorContext as ContentActor, ContentDoc } from './content.service.js';
 import { getContentForAdmin, publishContent, saveContent } from './content-draft.service.js';
-import { getSingleton, publishSingleton, replaceSingleton } from './singleton.service.js';
+import {
+  SINGLETON_META,
+  getSingleton,
+  publishSingleton,
+  replaceSingleton,
+} from './singleton.service.js';
 import type { ActorContext, SingletonConfig, SingletonDoc } from './singleton.service.js';
 
 /**
@@ -19,9 +24,6 @@ import type { ActorContext, SingletonConfig, SingletonDoc } from './singleton.se
  */
 
 const restoredNote = (number: number): string => `Restored version ${String(number)}`;
-
-/** Fields the server owns, never part of a write body. */
-const SINGLETON_META = new Set(['_id', 'key', 'revision', 'createdAt', 'updatedAt', 'draftState']);
 
 export async function restoreSingletonVersion(
   config: SingletonConfig,

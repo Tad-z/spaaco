@@ -288,8 +288,10 @@ export interface paths {
         };
         /**
          * A legal page
-         * @description The Terms of Service (`terms`) or the Privacy Policy (`privacy`), linked from the
-         *     footer. Any other key, or a page the firm has not published, returns 404.
+         * @description A legal page by key: the Terms of Service (`terms`), the Privacy Policy (`privacy`) or
+         *     one the firm added from the legal template (ADR-089), linked from the footer. A key that
+         *     names no page, or a page the firm has not published, returns 404. `body` is the whole
+         *     page as HTML; `sections` is the same content numbered, for a contents list.
          */
         get: operations["getLegalPage"];
         put?: never;
@@ -3366,13 +3368,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/legal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the legal pages
+         * @description Every legal page, by title, for the Terms & Privacy list (ADR-089).
+         */
+        get: operations["listAdminLegalPages"];
+        put?: never;
+        /**
+         * Create a legal page from the legal template
+         * @description Creates a draft legal page (ADR-089), hidden from search engines. It goes live when
+         *     published like any legal page; adding it to the footer is a settings edit
+         *     (`legalLinks`). A key already in use is a 409.
+         */
+        post: operations["createAdminLegalPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/legal/{key}/approvers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Which legal page. A key that names no page is a 404.
+                 * @example terms
+                 */
+                key: components["parameters"]["LegalKey"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Who can approve a legal page
+         * @description Active accounts with `publish_pages`, by name, for the "Send for approval" picker
+         *     (ADR-090).
+         */
+        get: operations["listLegalApprovers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/legal/{key}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Which legal page. A key that names no page is a 404.
+                 * @example terms
+                 */
+                key: components["parameters"]["LegalKey"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a legal page's changes for approval
+         * @description Names an approver (one of `GET …/approvers`) with a note, and tells them (ADR-090).
+         *     Replaces any request already waiting. Legal pages go live only when someone with
+         *     `publish_pages` publishes them; publishing clears the request, and the version it
+         *     records names the publisher as the approver.
+         */
+        post: operations["requestLegalApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/legal/{key}/approval/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Which legal page. A key that names no page is a 404.
+                 * @example terms
+                 */
+                key: components["parameters"]["LegalKey"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a legal page's changes back unapproved
+         * @description Clears the waiting request and tells whoever sent it, with an optional note (ADR-090).
+         *     The changes stay as a draft. Nothing waiting is a 409.
+         */
+        post: operations["sendBackLegalApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/legal/{key}/publish": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];
@@ -3401,7 +3512,7 @@ export interface paths {
             header?: never;
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];
@@ -3427,7 +3538,7 @@ export interface paths {
             header?: never;
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];
@@ -3453,7 +3564,7 @@ export interface paths {
             header?: never;
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];
@@ -3462,7 +3573,9 @@ export interface paths {
         };
         /**
          * Get a legal page in its editable shape
-         * @description Minus `id`, `key`, `revision` and `updatedAt`, the body is a valid PUT body.
+         * @description Minus `id`, `key`, `revision`, `updatedAt`, `draftState`, `publishedAt` and `approval`,
+         *     the body is a valid PUT body. Changing `status` in a PUT (publishing or withdrawing)
+         *     needs `publish_pages` (ADR-090).
          */
         get: operations["getAdminLegalPage"];
         /**
@@ -3631,7 +3744,7 @@ export interface paths {
             header?: never;
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];
@@ -3658,7 +3771,7 @@ export interface paths {
             header?: never;
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];
@@ -3687,7 +3800,7 @@ export interface paths {
             header?: never;
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];
@@ -4749,8 +4862,11 @@ export interface components {
         WorkMode: "onsite" | "hybrid" | "remote";
         /** @enum {string} */
         PageKey: "home" | "about" | "practice-areas" | "people" | "insights" | "careers" | "faq" | "offices" | "recognition" | "responsible-business";
-        /** @enum {string} */
-        LegalPageKey: "terms" | "privacy";
+        /**
+         * @description `terms` and `privacy`, plus any page added from the legal template (ADR-089), such as
+         *     `cookies`.
+         */
+        LegalPageKey: string;
         /** @description A minimal practice area, used for chips and links. */
         PracticeAreaRef: {
             id: components["schemas"]["ObjectId"];
@@ -5555,13 +5671,104 @@ export interface components {
         LegalPage: {
             key: components["schemas"]["LegalPageKey"];
             title: string;
-            /** @description Sanitised HTML. */
+            /**
+             * @description Sanitised HTML of the whole page. Built from `sections` when the page has them,
+             *     with numbered headings carrying `id="section-N"` and `id="clause-N-M"` anchors.
+             */
             body: string;
             /**
+             * @description The page's sections, numbered by their place (ADR-089), with cross-references
+             *     resolved to links. Empty for a page not yet converted to sections, whose `body`
+             *     is its HTML as written.
+             */
+            sections: components["schemas"]["NumberedLegalSection"][];
+            /** @description True when search engines should not index the page (the default). */
+            noindex: boolean;
+            /**
              * Format: date-time
-             * @description When the page was last edited, for a "Last updated" line.
+             * @description For the "Last updated" line: when the current version was published (ADR-089), or
+             *     the last edit for a page published before versions were dated.
              */
             updatedAt: string;
+        };
+        LegalParagraph: {
+            /** @enum {string} */
+            type: "paragraph";
+            /**
+             * @description Inline HTML (links, bold, italics). `{{ref:ID}}` is a cross-reference to the
+             *     section or clause with that `id`, written as its number (ADR-089).
+             */
+            html: string;
+        };
+        LegalBullets: {
+            /** @enum {string} */
+            type: "bullets";
+            /** @description Inline HTML, as in a paragraph. */
+            items: string[];
+        };
+        /** @description A table, such as the glossary (Term, Definition). The first cell of a row is its heading. */
+        LegalTable: {
+            /** @enum {string} */
+            type: "table";
+            columns: string[];
+            /** @description Each row has one inline-HTML cell per column. */
+            rows: string[][];
+        };
+        LegalClauseBlock: components["schemas"]["LegalParagraph"] | components["schemas"]["LegalBullets"];
+        /** @description A numbered sub-clause (3.1, 3.2…), its number taken from its place in the section. */
+        LegalClause: {
+            /** @enum {string} */
+            type: "clause";
+            id: components["schemas"]["LegalPartId"];
+            /** @description Shown after the number, as in "14.1 Entire Agreement"; null for none. */
+            heading: string | null;
+            blocks: components["schemas"]["LegalClauseBlock"][];
+        };
+        LegalBlock: components["schemas"]["LegalParagraph"] | components["schemas"]["LegalBullets"] | components["schemas"]["LegalTable"] | components["schemas"]["LegalClause"];
+        /**
+         * @description A section's or clause's stable id, for cross-references. Unique within the page. Left
+         *     out on a write, the server assigns one.
+         */
+        LegalPartId: string;
+        /** @description One numbered section of a legal page; its number is its place (ADR-089). */
+        LegalSection: {
+            id: components["schemas"]["LegalPartId"];
+            heading: string;
+            blocks: components["schemas"]["LegalBlock"][];
+        };
+        /** @description A section as written. `id`s may be left out on the section and its clauses. */
+        LegalSectionWrite: {
+            id?: components["schemas"]["LegalPartId"];
+            heading: string;
+            blocks: (components["schemas"]["LegalParagraph"] | components["schemas"]["LegalBullets"] | components["schemas"]["LegalTable"] | components["schemas"]["LegalClauseWrite"])[];
+        };
+        /** @description A clause as written; `id` may be left out. */
+        LegalClauseWrite: {
+            /** @enum {string} */
+            type: "clause";
+            id?: components["schemas"]["LegalPartId"];
+            heading: string | null;
+            blocks: components["schemas"]["LegalClauseBlock"][];
+        };
+        NumberedLegalClause: {
+            /** @enum {string} */
+            type: "clause";
+            id: components["schemas"]["LegalPartId"];
+            /** @example 3.1 */
+            number: string;
+            /** @example clause-3-1 */
+            anchor: string;
+            heading: string | null;
+            blocks: components["schemas"]["LegalClauseBlock"][];
+        };
+        NumberedLegalSection: {
+            id: components["schemas"]["LegalPartId"];
+            /** @example 3 */
+            number: string;
+            /** @example section-3 */
+            anchor: string;
+            heading: string;
+            blocks: (components["schemas"]["LegalParagraph"] | components["schemas"]["LegalBullets"] | components["schemas"]["LegalTable"] | components["schemas"]["NumberedLegalClause"])[];
         };
         Page: components["schemas"]["HomePage"] | components["schemas"]["AboutPage"] | components["schemas"]["PracticeAreasPage"] | components["schemas"]["PeoplePage"] | components["schemas"]["InsightsPage"] | components["schemas"]["CareersPage"] | components["schemas"]["FaqPage"] | components["schemas"]["OfficesPage"] | components["schemas"]["RecognitionPage"] | components["schemas"]["ResponsibleBusinessPage"];
         /** @description The only thing a form returns. Nothing the submitter typed is echoed back. */
@@ -7001,17 +7208,83 @@ export interface components {
              */
             status: "draft" | "published";
             title: string;
-            /** @description Sanitised HTML on write. */
+            /**
+             * @description Sanitised HTML. Rendered from `sections` when there are any (ADR-089), so it is
+             *     read-only then; otherwise the page's HTML as written.
+             */
             body: string;
+            sections: components["schemas"]["LegalSection"][];
+            /** @description Hidden from search engines. True by default. */
+            noindex: boolean;
+            /**
+             * Format: date-time
+             * @description When the live version was published: the site's "Last updated" date. Null until
+             *     first published through the API. Read-only.
+             */
+            publishedAt: string | null;
+            /** @description The change waiting for approval (ADR-090), or null. Read-only. */
+            approval: components["schemas"]["LegalApproval"] | null;
             /** Format: date-time */
             updatedAt: string;
         };
-        /** @description The whole page. What a GET returns, minus `id`, `key`, `revision` and `updatedAt`. */
+        LegalApproval: {
+            approverId: components["schemas"]["ObjectId"];
+            approverName: string;
+            requestedById: string | null;
+            requestedByName: string | null;
+            note: string | null;
+            /** Format: date-time */
+            requestedAt: string;
+        };
+        LegalApprovalRequest: {
+            approverId: components["schemas"]["ObjectId"];
+            note?: string | null;
+        };
+        LegalApprover: {
+            id: components["schemas"]["ObjectId"];
+            name: string;
+        };
+        /**
+         * @description The whole page. What a GET returns, minus `id`, `key`, `revision`, `updatedAt`,
+         *     `draftState`, `publishedAt` and `approval`. With `sections`, `body` is ignored and
+         *     rebuilt from them (ADR-089).
+         */
         LegalPageWrite: {
             /** @enum {string} */
             status: "draft" | "published";
             title: string;
-            body: string;
+            /** @default true */
+            noindex: boolean;
+            /** @default [] */
+            sections: components["schemas"]["LegalSectionWrite"][];
+            /** @description The page as HTML, for a page with no sections. */
+            body?: string;
+        };
+        /**
+         * @description `cookie_policy` starts with the six suggested Cookie Policy sections, each to be
+         *     filled in; `blank` with none.
+         * @enum {string}
+         */
+        LegalTemplate: "cookie_policy" | "blank";
+        LegalPageCreate: {
+            key: components["schemas"]["LegalPageKey"];
+            title: string;
+            template: components["schemas"]["LegalTemplate"];
+        };
+        LegalPageListItem: {
+            key: components["schemas"]["LegalPageKey"];
+            title: string;
+            /** @enum {string} */
+            status: "draft" | "published";
+            /** @description Sections in the version an editor sees (the draft, when there is one). */
+            sectionCount: number;
+            noindex: boolean;
+            /**
+             * Format: date-time
+             * @description The "Last updated" date. Null until first published through the API.
+             */
+            publishedAt: string | null;
+            draftState: components["schemas"]["DraftState"];
         };
         /** @enum {string} */
         SubmissionStatus: "new" | "in_review" | "closed";
@@ -7237,7 +7510,7 @@ export interface components {
          *     `ai_unanswered` are defined now and raised once the features behind them exist.
          * @enum {string}
          */
-        NotificationType: "new_booking" | "new_message" | "new_application" | "review_requested" | "comment_mention" | "ai_unanswered" | "upload_failed";
+        NotificationType: "new_booking" | "new_message" | "new_application" | "review_requested" | "comment_mention" | "ai_unanswered" | "upload_failed" | "legal_approval";
         /** @description One item in a user's bell. */
         Notification: {
             id: components["schemas"]["ObjectId"];
@@ -7273,6 +7546,7 @@ export interface components {
             comment_mention: components["schemas"]["NotificationChannelChoice"];
             ai_unanswered: components["schemas"]["NotificationChannelChoice"];
             upload_failed: components["schemas"]["NotificationChannelChoice"];
+            legal_approval: components["schemas"]["NotificationChannelChoice"];
         };
         /**
          * @description Who is told, and how. `users` are admin accounts (they get the bell and, if they have an
@@ -7766,7 +8040,7 @@ export interface components {
         /** @description Listing sort order. */
         InsightSort: "newest" | "oldest";
         /**
-         * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+         * @description Which legal page. A key that names no page is a 404.
          * @example terms
          */
         LegalKey: string;
@@ -8245,7 +8519,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];
@@ -13850,13 +14124,171 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    listAdminLegalPages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The legal pages. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LegalPageListItem"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createAdminLegalPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "key": "cookies",
+                 *       "title": "Cookie Policy",
+                 *       "template": "cookie_policy"
+                 *     }
+                 */
+                "application/json": components["schemas"]["LegalPageCreate"];
+            };
+        };
+        responses: {
+            201: components["responses"]["AdminLegalPage"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listLegalApprovers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Which legal page. A key that names no page is a 404.
+                 * @example terms
+                 */
+                key: components["parameters"]["LegalKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The possible approvers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "6650a1f2c3d4e5f6a7b8c9d0",
+                     *           "name": "Managing Partner"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["LegalApprover"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    requestLegalApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Which legal page. A key that names no page is a 404.
+                 * @example terms
+                 */
+                key: components["parameters"]["LegalKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "approverId": "6650a1f2c3d4e5f6a7b8c9d0",
+                 *       "note": "Shortens how long we keep enquiry records."
+                 *     }
+                 */
+                "application/json": components["schemas"]["LegalApprovalRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AdminLegalPage"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    sendBackLegalApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Which legal page. A key that names no page is a 404.
+                 * @example terms
+                 */
+                key: components["parameters"]["LegalKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["AdminLegalPage"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     publishLegalPage: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];
@@ -13884,7 +14316,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];
@@ -13906,7 +14338,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];
@@ -13928,7 +14360,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];
@@ -13957,7 +14389,7 @@ export interface operations {
             };
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];
@@ -14159,7 +14591,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];
@@ -14182,7 +14614,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];
@@ -14217,7 +14649,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description Which legal page. `terms` and `privacy` exist; any other key is a 404.
+                 * @description Which legal page. A key that names no page is a 404.
                  * @example terms
                  */
                 key: components["parameters"]["LegalKey"];

@@ -1,6 +1,6 @@
 import type { FilterQuery, Model, Types } from 'mongoose';
 import type { ZodTypeAny } from 'zod';
-import { ZodError } from 'zod';
+import { ZodEffects, ZodError } from 'zod';
 import { ConflictError, NotFoundError, ValidationError } from '../core/errors.js';
 import { zodIssueDetails } from '../helpers/zod-issues.helper.js';
 import { toPlainJson } from '../helpers/plain.helper.js';
@@ -71,6 +71,11 @@ export interface SingletonConfig {
    * status is set to published.
    */
   readonly publishesOnWrite?: (next: Record<string, unknown>) => boolean;
+  /**
+   * Server-owned fields a publish sets: a legal page's "Last updated" date
+   * (ADR-089), and clearing its approval request (ADR-090).
+   */
+  readonly publishSets?: () => Record<string, unknown>;
 }
 
 const always = (): boolean => true;
@@ -100,6 +105,7 @@ export const legalPageConfig = (key: string): SingletonConfig => ({
   draft: { entity: 'legalPage', key },
   stages: (live, next) => live.status === 'published' && next.status === 'published',
   publishesOnWrite: (next) => next.status === 'published',
+  publishSets: () => ({ publishedAt: new Date(), approval: null }),
 });
 
 export const settingsConfig = (): SingletonConfig => ({
@@ -113,7 +119,17 @@ export const settingsConfig = (): SingletonConfig => ({
 });
 
 /** Fields the server owns, kept on a read and never accepted on a write. */
-const META = new Set(['_id', 'key', 'revision', 'createdAt', 'updatedAt', 'draftState']);
+export const SINGLETON_META: ReadonlySet<string> = new Set([
+  '_id',
+  'key',
+  'revision',
+  'createdAt',
+  'updatedAt',
+  'draftState',
+  'publishedAt',
+  'approval',
+]);
+const META = SINGLETON_META;
 
 /**
  * The sections this singleton actually has, taken from its Zod schema.
@@ -126,7 +142,10 @@ const META = new Set(['_id', 'key', 'revision', 'createdAt', 'updatedAt', 'draft
  * belongs to a key, so it is the list used here.
  */
 function sectionNames(schema: ZodTypeAny): string[] {
-  const shape = (schema as { shape?: Record<string, unknown> }).shape;
+  // A refined or transformed schema (a legal page's) is an object underneath.
+  let inner: ZodTypeAny = schema;
+  while (inner instanceof ZodEffects) inner = inner.innerType() as ZodTypeAny;
+  const shape = (inner as { shape?: Record<string, unknown> }).shape;
   return shape === undefined ? [] : Object.keys(shape);
 }
 
@@ -253,12 +272,23 @@ async function write(
   // Applied directly: any draft is superseded, after its revision is checked.
   const draft = await findDraft(config.draft.entity, config.draft.key);
   if (draft && draft.revision !== expectedRevision) throw staleError(draft.revision);
-  await saveLive(config, draft ? live.revision : expectedRevision, next);
+  const publishes = config.publishesOnWrite?.(next) === true;
+  await saveLive(
+    config,
+    draft ? live.revision : expectedRevision,
+    publishes ? stamped(config, next) : next
+  );
   if (draft) await deleteDraft(config.draft.entity, config.draft.key);
-  if (config.publishesOnWrite?.(next) === true) await recordPublished(config, context, null);
+  if (publishes) await recordPublished(config, context, null);
 
   return getSingleton(config);
 }
+
+/** `next` plus what this singleton's publish sets (ADR-089). */
+const stamped = (
+  config: SingletonConfig,
+  next: Record<string, unknown>
+): Record<string, unknown> => ({ ...next, ...config.publishSets?.() });
 
 /** Snapshot the live document into the version history (ADR-076). */
 async function recordPublished(
@@ -357,7 +387,7 @@ export async function publishSingleton(
   const updated = await config.model
     .findOneAndUpdate(
       config.filter,
-      { $set: { ...next, revision: draft.revision + 1 } },
+      { $set: { ...stamped(config, next), revision: draft.revision + 1 } },
       { new: true, runValidators: true }
     )
     .lean<SingletonDoc | null>();

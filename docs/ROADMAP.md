@@ -189,7 +189,7 @@ Home (per-slide text and buttons, carousel settings, event feature with show/hid
 
 ### Phase A2: Legal pages
 
-Numbered sections, sub-clauses, bullets, tables and glossary with automatic renumbering and cross-references; approval (send, approve, send back); versions with approver, compare and PDF download; new legal pages from the template; footer links; hidden from search engines.
+- [x] **A2 Legal pages (ADR-089, ADR-090).** Numbered sections, sub-clauses, bullets, tables and glossary with automatic renumbering and cross-references; approval (send, approve, send back); versions with approver, compare and PDF download; new legal pages from the template; footer links; hidden from search engines. PDF download deferred; compare is two version reads; footer links are the settings' `legalLinks`.
 
 ### Phase A3: Insights editorial
 

@@ -1,5 +1,5 @@
 import { ADMIN_SEARCH } from '../config/constants.js';
-import { EXCLUDED_FROM_MAIN_LISTING, LEGAL_PAGE_KEYS, PAGE_KEYS } from '../constants/enums.js';
+import { EXCLUDED_FROM_MAIN_LISTING, PAGE_KEYS } from '../constants/enums.js';
 import { publicPathFor } from '../helpers/redirect-path.helper.js';
 import {
   Faq,
@@ -63,7 +63,10 @@ const matches = (words: string[], text: string): boolean =>
 async function pages(words: string[]): Promise<LinkTarget[]> {
   const [stored, legal] = await Promise.all([
     Page.find().select('key').lean<{ key: PageKey }[]>(),
-    LegalPage.find().select('key status').lean<{ key: string; status: string }[]>(),
+    LegalPage.find()
+      .select('key title status')
+      .sort({ title: 1 })
+      .lean<{ key: string; title: string; status: string }[]>(),
   ]);
   const existing = new Set(stored.map((page) => page.key));
 
@@ -81,17 +84,15 @@ async function pages(words: string[]): Promise<LinkTarget[]> {
       })
   );
 
-  const legalPages = LEGAL_PAGE_KEYS.values
-    .filter((key) => matches(words, LEGAL_PAGE_KEYS.labels[key]))
-    .map((key): LinkTarget => {
-      const doc = legal.find((page) => page.key === key);
-      return {
-        title: LEGAL_PAGE_KEYS.labels[key],
-        path: `/legal/${key}`,
-        status: doc?.status === 'published' ? 'published' : 'draft',
-        isEmpty: doc === undefined,
-      };
-    });
+  // Every legal page there is, including ones added from the template (ADR-089).
+  const legalPages = legal
+    .filter((doc) => matches(words, doc.title))
+    .map((doc): LinkTarget => ({
+      title: doc.title,
+      path: `/legal/${doc.key}`,
+      status: doc.status === 'published' ? 'published' : 'draft',
+      isEmpty: false,
+    }));
 
   return [...fixed, ...legalPages];
 }

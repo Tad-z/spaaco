@@ -7,7 +7,7 @@
       "username": "comms",
       "name": "Ada [Surname]"
     },
-    "note": "Stats updated",
+    "note": "Converted to numbered sections",
     "data": {
       "id": "665f00000000000000001023",
       "key": "terms",
@@ -19,9 +19,117 @@
         "scheduledFor": null
       },
       "status": "published",
-      "title": "Terms of Service",
-      "body": "<p>[PENDING FROM FIRM]</p>",
-      "updatedAt": "2026-09-29T00:00:00.000Z"
+      "title": "Terms of Use",
+      "body": "<h2 id=\"section-1\">1. About These Terms</h2><p>These Terms of Use (“Terms”) govern your access to and use of the website operated by S. P. A. Ajibade &amp; Co. (“the Firm”, “we”, “us” or “our”) at spaajibade.com, including its pages, articles, publications, forms, “Discuss a Mandate” feature, automated chat assistant and other digital features made available through the Website (together, the “Website”).</p><p>By accessing or using the Website, you agree to these Terms and by continuing to browse the website, you acknowledge them and consent to the applicable terms and conditions stipulated below. If you do not agree with these Terms, you should not use the Website.</p><p>These Terms should be read together with our <a href=\"/privacy\">Privacy Policy</a>, as they explain how we collect, use, disclose, store and otherwise process personal data obtained through our Website.</p>\n<h2 id=\"section-2\">2. Using the Website</h2><p>You may use the Website for lawful purposes and in accordance with these Terms. You must not:</p><ul><li>breach any applicable laws or regulations;</li><li>introduce viruses, malware or other harmful code;</li><li>use the Website for unlawful, fraudulent, abusive or malicious purposes.</li></ul>\n<h2 id=\"section-3\">3. Legal Information and No Lawyer-Client Relationship</h2><p id=\"clause-3-1\">3.1 Everything on the Website, including information about our practice areas, people, articles, insights, publications, news and events, and every response from the chat assistant, is general information only. It does not constitute legal advice and shall not substitute for advice from a qualified legal practitioner.</p><p id=\"clause-3-2\">3.2 A lawyer-client relationship exists only when the Firm confirms in writing that it has accepted your instruction, ordinarily after the execution of an engagement letter or other applicable terms of engagement.</p><p id=\"clause-3-3\">3.3 If your matter is urgent or subject to a limitation period, court deadline or other time-sensitive requirement, contact the Firm by telephone or email. Do not rely solely on the Website or an online submission.</p>\n<h2 id=\"section-4\">4. Automated Chat Assistant</h2><p id=\"clause-4-1\">4.1 The Website provides a chat assistant (the “Assistant”) to help you find general information about the Firm, its people, practice areas and Website content. Clause <a href=\"#section-3\">3</a> applies to everything the Assistant says.</p><p id=\"clause-4-2\">4.2 The Assistant’s responses may be incomplete, inaccurate or out of date. Verify anything important with the Firm before acting on it.</p>",
+      "sections": [
+        {
+          "id": "s1",
+          "heading": "About These Terms",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "html": "These Terms of Use (“Terms”) govern your access to and use of the website operated by S. P. A. Ajibade &amp; Co. (“the Firm”, “we”, “us” or “our”) at spaajibade.com, including its pages, articles, publications, forms, “Discuss a Mandate” feature, automated chat assistant and other digital features made available through the Website (together, the “Website”)."
+            },
+            {
+              "type": "paragraph",
+              "html": "By accessing or using the Website, you agree to these Terms and by continuing to browse the website, you acknowledge them and consent to the applicable terms and conditions stipulated below. If you do not agree with these Terms, you should not use the Website."
+            },
+            {
+              "type": "paragraph",
+              "html": "These Terms should be read together with our <a href=\"/privacy\">Privacy Policy</a>, as they explain how we collect, use, disclose, store and otherwise process personal data obtained through our Website."
+            }
+          ]
+        },
+        {
+          "id": "s2",
+          "heading": "Using the Website",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "html": "You may use the Website for lawful purposes and in accordance with these Terms. You must not:"
+            },
+            {
+              "type": "bullets",
+              "items": [
+                "breach any applicable laws or regulations;",
+                "introduce viruses, malware or other harmful code;",
+                "use the Website for unlawful, fraudulent, abusive or malicious purposes."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s3",
+          "heading": "Legal Information and No Lawyer-Client Relationship",
+          "blocks": [
+            {
+              "type": "clause",
+              "id": "s3c1",
+              "heading": null,
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "html": "Everything on the Website, including information about our practice areas, people, articles, insights, publications, news and events, and every response from the chat assistant, is general information only. It does not constitute legal advice and shall not substitute for advice from a qualified legal practitioner."
+                }
+              ]
+            },
+            {
+              "type": "clause",
+              "id": "s3c2",
+              "heading": null,
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "html": "A lawyer-client relationship exists only when the Firm confirms in writing that it has accepted your instruction, ordinarily after the execution of an engagement letter or other applicable terms of engagement."
+                }
+              ]
+            },
+            {
+              "type": "clause",
+              "id": "s3c3",
+              "heading": null,
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "html": "If your matter is urgent or subject to a limitation period, court deadline or other time-sensitive requirement, contact the Firm by telephone or email. Do not rely solely on the Website or an online submission."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s4",
+          "heading": "Automated Chat Assistant",
+          "blocks": [
+            {
+              "type": "clause",
+              "id": "s4c1",
+              "heading": null,
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "html": "The Website provides a chat assistant (the “Assistant”) to help you find general information about the Firm, its people, practice areas and Website content. Clause {{ref:s3}} applies to everything the Assistant says."
+                }
+              ]
+            },
+            {
+              "type": "clause",
+              "id": "s4c2",
+              "heading": null,
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "html": "The Assistant’s responses may be incomplete, inaccurate or out of date. Verify anything important with the Firm before acting on it."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "noindex": true,
+      "publishedAt": "2026-11-05T09:00:00.000Z",
+      "approval": null,
+      "updatedAt": "2026-11-05T09:00:00.000Z"
     }
   }
 }

@@ -32,6 +32,7 @@ import { fileURLToPath } from 'node:url';
 import type { Types } from 'mongoose';
 import { connectDatabase, disconnectDatabase } from '../src/core/db.js';
 import { logger } from '../src/core/logger.js';
+import { legalPageWriteSchema } from '../src/validators/legal-page.validator.js';
 import {
   Award,
   Faq,
@@ -264,7 +265,7 @@ async function write(draft: { status: 'draft'; publishedAt: null }): Promise<Loa
   // has approved must not go live because a script ran.
   for (const doc of readDocs('legal-pages.json')) {
     const { key, ...rest } = asJson(doc);
-    await LegalPage.create({ ...rest, key, status: 'draft' });
+    await LegalPage.create({ key, ...legalPageWriteSchema.parse({ ...rest, status: 'draft' }) });
   }
 
   for (const doc of readDocs('faqs.json')) {

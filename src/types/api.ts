@@ -94,6 +94,12 @@ export type Award = Schemas['Award'];
 export type RecognitionsOverview = Schemas['RecognitionsOverview'];
 export type RecognitionDirectoryPage = Schemas['RecognitionDirectoryPage'];
 export type LegalPage = Schemas['LegalPage'];
+export type LegalSection = Schemas['LegalSection'];
+export type LegalBlock = Schemas['LegalBlock'];
+export type LegalClause = Schemas['LegalClause'];
+export type LegalClauseBlock = Schemas['LegalClauseBlock'];
+export type NumberedLegalSection = Schemas['NumberedLegalSection'];
+export type NumberedLegalClause = Schemas['NumberedLegalClause'];
 export type Faq = Schemas['Faq'];
 export type Job = Schemas['Job'];
 
@@ -228,6 +234,9 @@ export type MediaAdmin = Schemas['MediaAdmin'];
 export type MediaUsage = Schemas['MediaUsage'];
 export type MediaPatch = Schemas['MediaPatch'];
 export type LegalPageAdmin = Schemas['LegalPageAdmin'];
+export type LegalPageListItem = Schemas['LegalPageListItem'];
+export type LegalTemplate = Schemas['LegalTemplate'];
+export type LegalApproval = Schemas['LegalApproval'];
 export type LegalPageWrite = Schemas['LegalPageWrite'];
 
 // Submissions (personal data; see .claude/rules/submissions.md).

@@ -24,6 +24,7 @@ import { readBody, readParams } from '../../middlewares/validate.middleware.js';
 import { legalKeyParams } from '../../validators/legal-page.validator.js';
 import { pageKeyParams, pageSectionParams } from '../../validators/page.validator.js';
 import { deletePageSection } from '../../services/page-section.service.js';
+import { assertLegalStatusChangeAllowed } from '../../services/legal-page.service.js';
 import { patchBody, replaceBody } from '../../validators/singleton.validator.js';
 
 /**
@@ -113,6 +114,11 @@ export async function getAdminLegalPageHandler(req: Request, res: Response): Pro
 export async function replaceAdminLegalPageHandler(req: Request, res: Response): Promise<void> {
   const { key } = readParams(req, legalKeyParams);
   const body = readBody(req, replaceBody);
+  await assertLegalStatusChangeAllowed(
+    key,
+    body.status,
+    req.user?.permissions.has('publish_pages') === true
+  );
 
   const doc = await replaceSingleton(legalPageConfig(key), expectedRevision(req), body, actor(req));
 

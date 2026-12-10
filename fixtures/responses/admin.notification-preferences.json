@@ -6,6 +6,7 @@
     "review_requested": { "bell": true, "email": true },
     "comment_mention": { "bell": true, "email": false },
     "ai_unanswered": { "bell": false, "email": false },
-    "upload_failed": { "bell": true, "email": false }
+    "upload_failed": { "bell": true, "email": false },
+    "legal_approval": { "bell": true, "email": true }
   }
 }

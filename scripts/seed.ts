@@ -22,6 +22,7 @@ import { logger } from '../src/core/logger.js';
 import { config } from '../src/config/env.js';
 import { IMAGE_SIZES } from '../src/config/constants.js';
 import { slugify } from '../src/helpers/slug.helper.js';
+import { legalPageWriteSchema } from '../src/validators/legal-page.validator.js';
 import {
   Award,
   Faq,
@@ -398,7 +399,8 @@ export async function runSeed(options: SeedOptions = {}): Promise<SeedResult> {
 
   for (const doc of legalDocs) {
     const { key, ...rest } = doc;
-    await upsert(LegalPage, { key }, { key, ...rest });
+    // Through the write schema, which renders `body` from the sections (ADR-089).
+    await upsert(LegalPage, { key }, { key, ...legalPageWriteSchema.parse(rest) });
   }
 
   const { key: settingsKey, ...settingsRest } = resolvePlaceholders(settingsDoc, mediaIds) as Json;

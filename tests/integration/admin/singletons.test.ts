@@ -370,14 +370,15 @@ describe('legal pages (ADR-057)', () => {
   });
 
   it('round-trips GET then PUT, and sanitises the body on the way in', async () => {
-    const { body } = await getLegal();
-    const { id, key, revision, updatedAt, draftState, ...editableBody } = body.data as Record<
-      string,
-      unknown
-    >;
+    // The Privacy Policy is not in sections yet, so its body is its HTML as written.
+    const { body } = await request(app)
+      .get('/api/v1/admin/legal/privacy')
+      .set('Authorization', auth());
+    const { id, key, revision, updatedAt, draftState, publishedAt, approval, ...editableBody } =
+      body.data as Record<string, unknown>;
 
     const res = await request(app)
-      .put('/api/v1/admin/legal/terms')
+      .put('/api/v1/admin/legal/privacy')
       .set('Authorization', auth())
       .set('If-Match', String(revision))
       .send({ ...editableBody, body: '<p>Terms.</p><script>alert(1)</script>' });

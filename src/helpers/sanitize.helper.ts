@@ -66,6 +66,18 @@ export const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
 /** Sanitise a rich-text field. */
 export const sanitizeRichText = (html: string): string => sanitizeHtml(html, SANITIZE_OPTIONS);
 
+/**
+ * Sanitise inline rich text: a legal paragraph, bullet or table cell
+ * (ADR-089). Links and emphasis only, since the block around it is built by
+ * the server.
+ */
+export const sanitizeInline = (html: string): string =>
+  sanitizeHtml(html, {
+    ...SANITIZE_OPTIONS,
+    allowedTags: ['a', 'strong', 'em', 'b', 'i', 'br', 'sup', 'sub'],
+    allowedAttributes: { a: ['href', 'title', 'target', 'rel'] },
+  });
+
 /** Strip every tag, for fields that are plain text but may be pasted from HTML. */
 export const stripTags = (value: string): string =>
   sanitizeHtml(value, { allowedTags: [], allowedAttributes: {} });
