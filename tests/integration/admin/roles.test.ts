@@ -50,6 +50,15 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/audit-logs': ['users_roles_settings'],
   '/api/v1/admin/roles': ['users_roles_settings'],
   '/api/v1/admin/roles/:key': ['users_roles_settings'],
+  // Site settings: privacy, export and integrations (ADR-144).
+  '/api/v1/admin/privacy': ['users_roles_settings'],
+  '/api/v1/admin/privacy/retention': ['users_roles_settings'],
+  '/api/v1/admin/privacy/search': ['users_roles_settings'],
+  '/api/v1/admin/privacy/export': ['users_roles_settings'],
+  '/api/v1/admin/privacy/erase': ['users_roles_settings'],
+  '/api/v1/admin/privacy/requests': ['users_roles_settings'],
+  '/api/v1/admin/export': ['users_roles_settings'],
+  '/api/v1/admin/integrations': ['users_roles_settings'],
 
   // Jobs are Careers roles; the other collections are tested per collection
   // below, since one route serves them all.

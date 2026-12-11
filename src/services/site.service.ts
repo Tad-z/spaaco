@@ -13,6 +13,13 @@ import type {
   ISiteSources,
 } from '../interfaces/site.interface.js';
 import type { ISettings } from '../interfaces/settings.interface.js';
+import type { IMedia } from '../interfaces/media.interface.js';
+
+type SettingsWithMedia = Omit<ISettings, 'logo' | 'favicon' | 'shareImage'> & {
+  logo?: IMedia | null;
+  favicon?: IMedia | null;
+  shareImage?: IMedia | null;
+};
 
 /**
  * Loads everything the global shell needs.
@@ -31,7 +38,9 @@ export async function getSite(options: PreviewOptions = {}): Promise<ISiteSource
 
   const [settings, practiceAreas, offices, faqs, aboutPage, menuCategories, customPages] =
     await Promise.all([
-      Settings.findOne({ key: 'site' }).lean<ISettings | null>(),
+      Settings.findOne({ key: 'site' })
+        .populate(['logo', 'favicon', 'shareImage'])
+        .lean<SettingsWithMedia | null>(),
       PracticeArea.find(filter)
         .select('slug title shortLabel showInFooter')
         .sort({ order: 1, title: 1 })
@@ -57,8 +66,12 @@ export async function getSite(options: PreviewOptions = {}): Promise<ISiteSource
     throw new NotFoundError('Site settings');
   }
 
+  // The populated images go apart, so `settings` keeps its stored shape.
+  const { logo, favicon, shareImage, ...rest } = settings;
+
   return {
-    settings,
+    settings: rest,
+    settingsMedia: { logo: logo ?? null, favicon: favicon ?? null, shareImage: shareImage ?? null },
     practiceAreas,
     offices,
     faqs,

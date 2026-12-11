@@ -1,0 +1,28 @@
+{
+  "data": [
+    {
+      "key": "cloudinary",
+      "name": "Cloudinary",
+      "connected": true,
+      "files": 1214
+    },
+    {
+      "key": "email_platform",
+      "name": "Email platform",
+      "connected": false,
+      "files": null
+    },
+    {
+      "key": "microsoft_365",
+      "name": "Microsoft 365 calendar",
+      "connected": false,
+      "files": null
+    },
+    {
+      "key": "analytics",
+      "name": "Analytics",
+      "connected": false,
+      "files": null
+    }
+  ]
+}

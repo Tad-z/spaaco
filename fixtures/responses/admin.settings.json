@@ -150,6 +150,20 @@
     "searchPage": null,
     "mandatePage": null,
     "menu": null,
-    "announcement": null
+    "announcement": null,
+    "logo": "665f1a2b3c4d5e6f70819701",
+    "favicon": null,
+    "shareImage": null,
+    "seoDefaults": {
+      "title": "S.P.A. Ajibade & Co. | Legal Practitioners",
+      "description": "A Nigerian law firm founded in 1967, with offices in Lagos, Abuja and Ibadan."
+    },
+    "_expanded": {
+      "665f1a2b3c4d5e6f70819701": {
+        "kind": "media",
+        "url": "https://res.cloudinary.com/demo/image/upload/spa/logo.png",
+        "alt": "S.P.A. Ajibade & Co."
+      }
+    }
   }
 }

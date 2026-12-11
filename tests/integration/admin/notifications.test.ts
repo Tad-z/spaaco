@@ -151,7 +151,7 @@ describe('my notification preferences', () => {
 /** The live settings, with routing for one office. */
 async function seedSettings(notifications: Record<string, unknown>): Promise<void> {
   const fixture = readFixture('admin.settings.json') as { data: Record<string, unknown> };
-  const { id, revision, draftState, notifications: _unused, ...rest } = fixture.data;
+  const { id, revision, draftState, _expanded, notifications: _unused, ...rest } = fixture.data;
   await Settings.create({ key: 'site', ...rest, notifications });
 }
 

@@ -5479,6 +5479,175 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retention and the consent log
+         * @description T5's page: the retention periods and how many consents bookings and subscribers gave in
+         *     the last 30 days (ADR-144).
+         */
+        get: operations["getPrivacyOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/privacy/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the retention periods
+         * @description Applied at once by the daily retention job: messages, and bookings not engaged, older
+         *     than these are deleted (ADR-144).
+         */
+        put: operations["updatePrivacyRetention"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/privacy/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find one person's data
+         * @description T5: every record holding this email address or phone number. A POST, so the address
+         *     never appears in a URL or an access log. Audit-logged with the counts only.
+         */
+        post: operations["findPersonalData"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/privacy/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export a copy of one person's data
+         * @description T5's "Export a copy": a JSON file of every record found, to send to them securely. Logged
+         *     as a privacy request, with counts only.
+         */
+        post: operations["exportPersonalData"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/privacy/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Erase one person's data
+         * @description T5's "Erase everything": messages, enquiries and subscriber records are deleted, and a
+         *     booking stays in the calendar as "Erased client" with nothing personal left. A note of
+         *     the request with the counts and no personal data is kept in the privacy requests log.
+         */
+        post: operations["erasePersonalData"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/privacy/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The privacy requests log
+         * @description Subscriber removals (N2), exports and erasures (T5), newest first. No personal data.
+         */
+        get: operations["listPrivacyRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download all content
+         * @description T1's "Export and backup": every page, setting, content collection and the media
+         *     library's records as one JSON file, keyed by collection. No personal data: submissions,
+         *     bookings, subscribers and accounts are left out. Audit-logged (ADR-144).
+         */
+        get: operations["exportAllContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which integrations are connected
+         * @description T4's list, read from the server's configuration (ADR-144). Connecting the email platform,
+         *     Microsoft 365 and analytics waits for those integrations.
+         */
+        get: operations["listIntegrations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/notifications": {
         parameters: {
             query?: never;
@@ -7543,7 +7712,18 @@ export interface components {
             linkedin: string | null;
             youtube: string | null;
         };
+        /** @description T1's Search defaults, used when a page has none (ADR-143). */
+        SeoDefaults: {
+            title: string;
+            description: string;
+        };
         SiteSettings: {
+            logo: components["schemas"]["NullableImage"];
+            favicon: components["schemas"]["NullableImage"];
+            /** @description The default share image, for a page with none of its own (ADR-143). */
+            shareImage: components["schemas"]["NullableImage"];
+            /** @description The default page title and description, for a page with none (ADR-143). */
+            seoDefaults: components["schemas"]["SeoDefaults"] | null;
             firmName: string;
             /** @example Legal Practitioners, Arbitrators and Notaries Public */
             legalDescriptor: string;
@@ -10557,6 +10737,14 @@ export interface components {
         };
         SettingsAdmin: {
             draftState: components["schemas"]["DraftState"];
+            _expanded: components["schemas"]["Expanded"];
+            /** @description T1 General (ADR-143). A Media id. */
+            logo: components["schemas"]["ObjectId"] | null;
+            /** @description A Media id. */
+            favicon: components["schemas"]["ObjectId"] | null;
+            /** @description The default share image, used when a page has none. A Media id. */
+            shareImage: components["schemas"]["ObjectId"] | null;
+            seoDefaults: components["schemas"]["SeoDefaults"] | null;
             id: components["schemas"]["ObjectId"];
             revision: number;
             firmName: string;
@@ -10624,6 +10812,13 @@ export interface components {
             unsubscribePage?: components["schemas"]["UnsubscribePageText"] | null;
             searchPage?: components["schemas"]["SearchPageText"] | null;
             mandatePage?: components["schemas"]["MandatePageText"] | null;
+            /** @description T1 General (ADR-143). A Media id. Optional on write, like the rest below. */
+            logo?: components["schemas"]["ObjectId"] | null;
+            /** @description A Media id. */
+            favicon?: components["schemas"]["ObjectId"] | null;
+            /** @description The default share image, used when a page has none. A Media id. */
+            shareImage?: components["schemas"]["ObjectId"] | null;
+            seoDefaults?: components["schemas"]["SeoDefaults"] | null;
             newsletter: components["schemas"]["SiteNewsletter"];
         };
         /**
@@ -10915,6 +11110,98 @@ export interface components {
             assignedTo: components["schemas"]["SubmissionActor"] | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        /** @description T5's retention periods, in days (ADR-144). */
+        PrivacyRetention: {
+            bookingsNotEngagedDays: number;
+            messagesDays: number;
+        };
+        PrivacyOverview: {
+            retention: components["schemas"]["PrivacyRetention"];
+            /** @description Consents given in the last `days` days. */
+            consentLog: {
+                days: number;
+                bookings: number;
+                subscribers: number;
+            };
+        };
+        PrivacyQuery: {
+            /** @description An email address, or a phone number (matched on its last 10 digits). */
+            query: string;
+        };
+        PrivacyRecordCounts: {
+            bookings: number;
+            messages: number;
+            enquiries: number;
+            subscribers: number;
+        };
+        /** @description T5-2's "Found in 4 places". `total` counts records, not consent entries. */
+        PrivacyFindResult: {
+            bookings: {
+                id: components["schemas"]["ObjectId"];
+                reference: string;
+                /** Format: date-time */
+                startsAt: string;
+                /** @description The lawyer's display name. */
+                lawyer: string | null;
+            }[];
+            messages: {
+                id: components["schemas"]["ObjectId"];
+                reference: string;
+                subject: string | null;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
+            enquiries: {
+                id: components["schemas"]["ObjectId"];
+                reference: string;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
+            subscribers: {
+                id: components["schemas"]["ObjectId"];
+                /** @enum {string} */
+                status: "subscribed" | "unsubscribed";
+                /** Format: date-time */
+                joinedAt: string;
+            }[];
+            /** @description The consents the bookings and subscriber records hold. */
+            consentLog: {
+                /** @enum {string} */
+                source: "booking" | "subscriber";
+                textVersion: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+            total: number;
+        };
+        /** @description The records as stored, without the IP hash and user agent. */
+        PrivacyExport: {
+            /** Format: date-time */
+            exportedAt: string;
+            bookings: Record<string, never>[];
+            messages: Record<string, never>[];
+            enquiries: Record<string, never>[];
+            subscribers: Record<string, never>[];
+        };
+        /** @description One handled request. Holds no personal data; the fingerprint is never returned. */
+        PrivacyRequestAdmin: {
+            id: components["schemas"]["ObjectId"];
+            /** @enum {string} */
+            kind: "subscriber_removal" | "export" | "erasure";
+            note: string | null;
+            records: components["schemas"]["PrivacyRecordCounts"];
+            byName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        IntegrationStatus: {
+            /** @enum {string} */
+            key: "cloudinary" | "email_platform" | "microsoft_365" | "analytics";
+            name: string;
+            connected: boolean;
+            /** @description Cloudinary only, the media library's file count. */
+            files: number | null;
         };
         /**
          * @description M1's tabs (ADR-141).
@@ -21781,6 +22068,284 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getPrivacyOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The privacy overview. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PrivacyOverview"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updatePrivacyRetention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "bookingsNotEngagedDays": 730,
+                 *       "messagesDays": 730
+                 *     }
+                 */
+                "application/json": components["schemas"]["PrivacyRetention"];
+            };
+        };
+        responses: {
+            /** @description The privacy overview. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PrivacyOverview"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    findPersonalData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "query": "chiamaka.obi@example.com"
+                 *     }
+                 */
+                "application/json": components["schemas"]["PrivacyQuery"];
+            };
+        };
+        responses: {
+            /** @description Where the data was found. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PrivacyFindResult"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    exportPersonalData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivacyQuery"];
+            };
+        };
+        responses: {
+            /** @description A JSON file. */
+            200: {
+                headers: {
+                    /** @description `attachment; filename="personal-data-YYYY-MM-DD.json"` */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "exportedAt": "2026-12-02T09:00:00.000Z",
+                     *       "bookings": [],
+                     *       "messages": [
+                     *         {
+                     *           "reference": "MSG-4B8D1C",
+                     *           "fullName": "Chiamaka Obi",
+                     *           "email": "chiamaka.obi@example.com",
+                     *           "subject": "VAT on exported services",
+                     *           "message": "Do we charge VAT on services we export?"
+                     *         }
+                     *       ],
+                     *       "enquiries": [],
+                     *       "subscribers": []
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PrivacyExport"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    erasePersonalData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "query": "chiamaka.obi@example.com"
+                 *     }
+                 */
+                "application/json": components["schemas"]["PrivacyQuery"];
+            };
+        };
+        responses: {
+            /** @description The logged request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PrivacyRequestAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listPrivacyRequests: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PrivacyRequestAdmin"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    exportAllContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A JSON file. */
+            200: {
+                headers: {
+                    /** @description `attachment; filename="site-content-YYYY-MM-DD.json"` */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "exportedAt": "2026-12-02T09:00:00.000Z",
+                     *       "faqs": [
+                     *         {
+                     *           "_id": "665f1a2b3c4d5e6f70819a01",
+                     *           "question": "Do you offer free consultations?",
+                     *           "status": "published"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        /** Format: date-time */
+                        exportedAt: string;
+                    } & {
+                        [key: string]: Record<string, never>[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listIntegrations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The integrations. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["IntegrationStatus"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
         };
     };

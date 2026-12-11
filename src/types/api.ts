@@ -318,3 +318,11 @@ export type BookingSettings = Schemas['BookingSettings'];
 export type BookingAdmin = Schemas['BookingAdmin'];
 export type BookingCalendar = Schemas['BookingCalendar'];
 export type BookingReceipt = Schemas['BookingReceipt'];
+
+// Privacy and data, export and integrations (ADR-144).
+export type PrivacyRetention = Schemas['PrivacyRetention'];
+export type PrivacyOverview = Schemas['PrivacyOverview'];
+export type PrivacyFindResult = Schemas['PrivacyFindResult'];
+export type PrivacyExport = Schemas['PrivacyExport'];
+export type PrivacyRequestAdmin = Schemas['PrivacyRequestAdmin'];
+export type IntegrationStatus = Schemas['IntegrationStatus'];

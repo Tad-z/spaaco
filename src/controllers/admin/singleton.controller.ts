@@ -11,10 +11,12 @@ import {
   settingsConfig,
 } from '../../services/singleton.service.js';
 import type { ActorContext, SingletonDoc } from '../../services/singleton.service.js';
+import type { SettingsAdmin } from '../../types/api.js';
 import { publishBody, publishNote, publishTime } from '../../validators/publish.validator.js';
 import { buildExpanded } from '../../services/expand.service.js';
 import {
   collectPageExpandTargets,
+  collectSettingsMediaIds,
   toAdminPage,
   toAdminSettings,
 } from '../../serializers/admin-singleton.serializer.js';
@@ -25,6 +27,11 @@ import { pageKeyParams, pageSectionParams } from '../../validators/page.validato
 import { deletePageSection } from '../../services/page-section.service.js';
 import { assertLegalStatusChangeAllowed } from '../../services/legal-page.service.js';
 import { patchBody, replaceBody } from '../../validators/singleton.validator.js';
+
+/** Settings with the previews of T1's images (ADR-143). */
+async function settingsData(doc: SingletonDoc): Promise<SettingsAdmin> {
+  return toAdminSettings(doc, await buildExpanded(collectSettingsMediaIds(doc), []));
+}
 
 /**
  * The admin singletons: one page document per key, and site settings.
@@ -85,7 +92,7 @@ export async function patchAdminPageHandler(req: Request, res: Response): Promis
 }
 
 export async function getAdminSettingsHandler(_req: Request, res: Response): Promise<void> {
-  res.json({ data: toAdminSettings(await getSingleton(settingsConfig())) });
+  res.json({ data: await settingsData(await getSingleton(settingsConfig())) });
 }
 
 export async function replaceAdminSettingsHandler(req: Request, res: Response): Promise<void> {
@@ -93,7 +100,7 @@ export async function replaceAdminSettingsHandler(req: Request, res: Response): 
 
   const doc = await replaceSingleton(settingsConfig(), expectedRevision(req), body, actor(req));
 
-  res.json({ data: toAdminSettings(doc) });
+  res.json({ data: await settingsData(doc) });
 }
 
 export async function patchAdminSettingsHandler(req: Request, res: Response): Promise<void> {
@@ -101,7 +108,7 @@ export async function patchAdminSettingsHandler(req: Request, res: Response): Pr
 
   const doc = await patchSingleton(settingsConfig(), expectedRevision(req), body, actor(req));
 
-  res.json({ data: toAdminSettings(doc) });
+  res.json({ data: await settingsData(doc) });
 }
 
 export async function getAdminLegalPageHandler(req: Request, res: Response): Promise<void> {
@@ -146,14 +153,14 @@ export async function publishAdminSettingsHandler(req: Request, res: Response): 
   const body = readBody(req, publishBody);
 
   res.json({
-    data: toAdminSettings(
+    data: await settingsData(
       await publishSingleton(settingsConfig(), publishTime(body), actor(req), publishNote(body))
     ),
   });
 }
 
 export async function discardAdminSettingsDraftHandler(req: Request, res: Response): Promise<void> {
-  res.json({ data: toAdminSettings(await discardSingletonDraft(settingsConfig(), actor(req))) });
+  res.json({ data: await settingsData(await discardSingletonDraft(settingsConfig(), actor(req))) });
 }
 
 export async function publishAdminLegalPageHandler(req: Request, res: Response): Promise<void> {

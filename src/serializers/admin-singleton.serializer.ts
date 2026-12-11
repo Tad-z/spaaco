@@ -102,7 +102,18 @@ function pickNewsletter(value: unknown): Record<string, unknown> {
  * Settings, which unlike a page has one fixed shape — so the contract closes
  * it, and this lists the fields rather than spreading the document.
  */
-export function toAdminSettings(doc: StoredSingleton): SettingsAdmin {
+/** T1's media ids (ADR-143), for the `_expanded` previews. */
+export function collectSettingsMediaIds(doc: StoredSingleton): string[] {
+  return SETTINGS_MEDIA_PATHS.map((path) => asId(doc[path])).filter(
+    (id): id is string => id !== undefined
+  );
+}
+
+const SETTINGS_MEDIA_PATHS = MEDIA_REFS.filter((ref) => ref.model === 'Settings').map(
+  (ref) => ref.path
+);
+
+export function toAdminSettings(doc: StoredSingleton, expanded: Expanded = {}): SettingsAdmin {
   const shaped = {
     id: String(doc._id),
     revision: doc.revision,
@@ -131,6 +142,11 @@ export function toAdminSettings(doc: StoredSingleton): SettingsAdmin {
     unsubscribePage: plain(doc.unsubscribePage ?? null),
     searchPage: plain(doc.searchPage ?? null),
     mandatePage: plain(doc.mandatePage ?? null),
+    logo: asId(doc.logo) ?? null,
+    favicon: asId(doc.favicon) ?? null,
+    shareImage: asId(doc.shareImage) ?? null,
+    seoDefaults: plain(doc.seoDefaults ?? null),
+    _expanded: expanded,
   };
 
   return shaped as unknown as SettingsAdmin;

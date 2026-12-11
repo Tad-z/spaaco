@@ -240,6 +240,8 @@ Messages (reply from the admin, forward to an office, statuses), subscribers (fi
   - **Accept:** a reply is kept only if it was sent; the office's forward email carries no personal data.
 - [x] **A6.2 Subscribers: status, filters, export and removal (ADR-142).** N1's tabs and counts, the export by who, removal with a one-way fingerprint and a logged privacy request.
   - **Accept:** a removed address is never added back; nothing in the log names the person.
+- [x] **A6.3 Site settings: general, privacy tool, retention, content export (ADR-143, ADR-144).** Logo, favicon, share image and search defaults; find, export or erase one person's data; retention periods applied daily; download all content; the integrations list.
+  - **Accept:** an erasure leaves no personal data, keeps the booking as "Erased client" and logs a note with counts only; engaged bookings outlive retention.
 
 ### Phase A7: Bookings
 

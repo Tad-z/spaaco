@@ -122,6 +122,8 @@ export const SINGLETON_META: ReadonlySet<string> = new Set([
   'draftState',
   'publishedAt',
   'approval',
+  // The settings' previews (ADR-143): read-only, ignored if sent back.
+  '_expanded',
 ]);
 const META = SINGLETON_META;
 

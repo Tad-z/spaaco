@@ -2,13 +2,11 @@ import { Schema, model } from 'mongoose';
 import type { Model } from 'mongoose';
 import type { IBooking } from '../interfaces/booking.interface.js';
 import { BOOKING_STATUSES, MEETING_MODES } from '../constants/enums.js';
-import { config } from '../config/env.js';
 import { consentSchema } from './schemas/consent.schema.js';
 
 /**
  * Discuss a Mandate bookings (ADR-112). Personal data: see
- * `.claude/rules/submissions.md`. Kept for the enquiry retention period, by a
- * TTL index like enquiries.
+ * `.claude/rules/submissions.md`. Kept for T5's retention period (ADR-144).
  */
 const bookingSchema = new Schema<IBooking>(
   {
@@ -83,9 +81,6 @@ bookingSchema.index(
   { lawyer: 1, startsAt: 1 },
   { unique: true, partialFilterExpression: { holdsSlot: true } }
 );
-bookingSchema.index(
-  { createdAt: 1 },
-  { expireAfterSeconds: config.RETENTION_ENQUIRY_DAYS * 24 * 60 * 60 }
-);
+// No TTL index: retention is T5's setting, applied by the daily privacy job (ADR-144).
 
 export const Booking: Model<IBooking> = model<IBooking>('Booking', bookingSchema);

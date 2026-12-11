@@ -19,6 +19,7 @@ import { adminCustomPageRoutes } from '../../src/routes/admin/custom-page.routes
 import { adminBookingRoutes } from '../../src/routes/admin/booking.routes.js';
 import { adminStoryRoutes } from '../../src/routes/admin/story.routes.js';
 import { storyRoutes } from '../../src/routes/public/story.routes.js';
+import { adminPrivacyRoutes } from '../../src/routes/admin/privacy.routes.js';
 import { healthRoutes } from '../../src/routes/public/health.routes.js';
 import { siteRoutes } from '../../src/routes/public/site.routes.js';
 import { contentRoutes } from '../../src/routes/public/content.routes.js';
@@ -103,6 +104,7 @@ export function registeredAdminRoutes(): RegisteredRoute[] {
     adminCustomPageRoutes,
     adminBookingRoutes,
     adminStoryRoutes,
+    adminPrivacyRoutes,
   ]) {
     collect((router as unknown as { stack: RouteLayer[] }).stack, `${API_PREFIX}/admin`, routes);
   }

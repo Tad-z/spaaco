@@ -149,6 +149,20 @@ const settingsSchema = new Schema<ISettings>(
     unsubscribePage: { type: unsubscribePageSchema, default: null },
     searchPage: { type: searchPageSchema, default: null },
     mandatePage: { type: mandatePageSchema, default: null },
+    // T1 General and Search defaults (ADR-143).
+    logo: { type: Schema.Types.ObjectId, ref: 'Media', default: null },
+    favicon: { type: Schema.Types.ObjectId, ref: 'Media', default: null },
+    shareImage: { type: Schema.Types.ObjectId, ref: 'Media', default: null },
+    seoDefaults: {
+      type: new Schema(
+        {
+          title: { type: String, required: true, trim: true, maxlength: 120 },
+          description: { type: String, required: true, trim: true, maxlength: 300 },
+        },
+        { _id: false, strict: 'throw' }
+      ),
+      default: null,
+    },
     // Who hears about bookings, messages, reviews and AI questions (ADR-081).
     notifications: { type: settingsNotificationsSchema, default: () => ({}) },
     revision: { type: Number, default: 0 },

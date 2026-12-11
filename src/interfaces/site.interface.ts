@@ -1,5 +1,6 @@
 import type { Types } from 'mongoose';
 import type { ISettings } from './settings.interface.js';
+import type { IMedia } from './media.interface.js';
 import type { FaqPlace } from './faq.interface.js';
 import type { IGeoPoint } from './office.interface.js';
 import type { IAboutMenuEntry, IPageLayoutItem } from './page.interface.js';
@@ -46,8 +47,16 @@ export interface ISiteFaq {
   showOn?: FaqPlace[] | null;
 }
 
+/** T1's images, populated (ADR-143). */
+export interface ISiteSettingsMedia {
+  logo: IMedia | null;
+  favicon: IMedia | null;
+  shareImage: IMedia | null;
+}
+
 export interface ISiteSources {
   settings: ISettings;
+  settingsMedia: ISiteSettingsMedia;
   /** Every published area: the nav dropdown lists them all. */
   practiceAreas: ISitePracticeArea[];
   offices: ISiteOffice[];

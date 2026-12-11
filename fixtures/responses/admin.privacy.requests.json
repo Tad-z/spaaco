@@ -1,0 +1,36 @@
+{
+  "data": [
+    {
+      "id": "665f1a2b3c4d5e6f70819901",
+      "kind": "erasure",
+      "note": null,
+      "records": {
+        "bookings": 1,
+        "messages": 1,
+        "enquiries": 0,
+        "subscribers": 1
+      },
+      "byName": "Ada Okafor",
+      "createdAt": "2026-12-02T09:00:00.000Z"
+    },
+    {
+      "id": "665f1a2b3c4d5e6f70819900",
+      "kind": "subscriber_removal",
+      "note": "Asked by email to be removed and to have their data deleted.",
+      "records": {
+        "bookings": 0,
+        "messages": 0,
+        "enquiries": 0,
+        "subscribers": 1
+      },
+      "byName": "Ada Okafor",
+      "createdAt": "2026-11-30T09:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 20,
+    "total": 2,
+    "totalPages": 1
+  }
+}

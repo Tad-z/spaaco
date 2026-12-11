@@ -17,6 +17,7 @@ import {
   collectPageExpandTargets,
   toAdminPage,
   toAdminSettings,
+  collectSettingsMediaIds,
 } from '../../serializers/admin-singleton.serializer.js';
 import { toAdminLegalPage } from '../../serializers/legal-page.serializer.js';
 import {
@@ -71,7 +72,9 @@ const numberFor = (req: Request, kind: Kind): number =>
       : readParams(req, versionNumberParams).number;
 
 async function shapeSingleton(kind: Kind, doc: SingletonDoc): Promise<unknown> {
-  if (kind === 'settings') return toAdminSettings(doc);
+  if (kind === 'settings') {
+    return toAdminSettings(doc, await buildExpanded(collectSettingsMediaIds(doc), []));
+  }
   if (kind === 'legal') return toAdminLegalPage(doc);
   const { mediaIds, personIds } = collectPageExpandTargets(doc);
   return toAdminPage(doc, await buildExpanded(mediaIds, personIds));

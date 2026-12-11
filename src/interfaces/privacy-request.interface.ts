@@ -1,5 +1,6 @@
 import type { Types } from 'mongoose';
 import type { PRIVACY_REQUEST_KINDS } from '../constants/enums.js';
+import type { IConsent } from './enquiry.interface.js';
 
 export type PrivacyRequestKind = (typeof PRIVACY_REQUEST_KINDS)[number];
 
@@ -30,3 +31,56 @@ export interface IPrivacyRequest {
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** T5's retention periods (ADR-144). One document, `key: 'privacy'`. */
+export interface IPrivacySettings {
+  key: 'privacy';
+  bookingsNotEngagedDays: number;
+  messagesDays: number;
+}
+
+/** What the privacy service hands the serializers (ADR-144). */
+
+export interface PrivacyOverviewSource {
+  readonly retention: { bookingsNotEngagedDays: number; messagesDays: number };
+  readonly consentLog: { days: number; bookings: number; subscribers: number };
+}
+
+export interface FoundBooking {
+  _id: Types.ObjectId;
+  reference: string;
+  startsAt: Date;
+  consent: IConsent;
+  lawyer?: {
+    person?: { honorific?: string | null; firstName: string; lastName: string } | null;
+  } | null;
+}
+
+export interface FoundMessage {
+  _id: Types.ObjectId;
+  reference: string;
+  subject?: string | null;
+  createdAt: Date;
+}
+
+export interface FoundEnquiry {
+  _id: Types.ObjectId;
+  reference: string;
+  createdAt: Date;
+}
+
+export interface FoundSubscriber {
+  _id: Types.ObjectId;
+  status: 'subscribed' | 'unsubscribed';
+  consent: IConsent;
+  createdAt: Date;
+}
+
+export interface FoundData {
+  readonly bookings: FoundBooking[];
+  readonly messages: FoundMessage[];
+  readonly enquiries: FoundEnquiry[];
+  readonly subscribers: FoundSubscriber[];
+}
+
+export type PrivacyRequestDoc = IPrivacyRequest & { _id: Types.ObjectId };

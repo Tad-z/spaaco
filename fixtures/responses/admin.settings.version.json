@@ -159,7 +159,12 @@
       "searchPage": null,
       "mandatePage": null,
       "menu": null,
-      "announcement": null
+      "announcement": null,
+      "logo": null,
+      "favicon": null,
+      "shareImage": null,
+      "seoDefaults": null,
+      "_expanded": {}
     }
   }
 }

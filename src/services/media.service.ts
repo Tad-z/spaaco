@@ -705,6 +705,7 @@ const ENTITY_BY_COLLECTION: Record<string, CacheEntity> = {
   pages: 'page',
   stories: 'story',
   partners: 'responsibleBusiness',
+  settings: 'settings',
 };
 
 /**

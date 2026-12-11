@@ -248,6 +248,16 @@ export const MEDIA_REFS: readonly MediaRef[] = [
   ...INSIGHT_CATEGORIES.values.map((category) => page(`categoryCovers.${category}`)),
   ...LIBRARY_MEDIA.map(({ path, kind }) => ({ ...page(path), kind })),
 
+  // Site settings: T1 General (ADR-143).
+  ...['logo', 'favicon', 'shareImage'].map((path): MediaRef => ({
+    model: 'Settings',
+    collection: 'settings',
+    path,
+    label: 'key',
+    tagField: 'key',
+    kind: 'image',
+  })),
+
   // Custom pages (ADR-103).
   customPage('seo.ogImage', 'image'),
   ...LIBRARY_MEDIA.map(({ path, kind }) => customPage(path, kind)),

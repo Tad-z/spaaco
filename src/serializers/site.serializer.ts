@@ -15,8 +15,10 @@ import type {
   ISiteAboutPage,
   ISiteCustomPage,
   ISiteFaq,
+  ISiteSettingsMedia,
   ISiteSources,
 } from '../interfaces/site.interface.js';
+import { toNullableImage } from './image.serializer.js';
 import { ABOUT_MENU_SECTIONS, NAV_ENTRIES } from '../constants/navigation.js';
 import { resolveLayout } from '../helpers/page-layout.helper.js';
 import type { NavEntry } from '../constants/navigation.js';
@@ -44,7 +46,7 @@ const toSocials = (socials: ISettings['socials']): Socials => ({
   youtube: socials.youtube ?? null,
 });
 
-const toSettings = (settings: ISettings): SiteSettings => ({
+const toSettings = (settings: ISettings, media: ISiteSettingsMedia): SiteSettings => ({
   firmName: settings.firmName,
   legalDescriptor: settings.legalDescriptor,
   tagline: settings.tagline,
@@ -53,6 +55,13 @@ const toSettings = (settings: ISettings): SiteSettings => ({
   email: settings.email ?? null,
   socials: toSocials(settings.socials),
   copyright: settings.copyright,
+  // T1 General and Search defaults (ADR-143).
+  logo: toNullableImage(media.logo),
+  favicon: toNullableImage(media.favicon),
+  shareImage: toNullableImage(media.shareImage),
+  seoDefaults: settings.seoDefaults
+    ? { title: settings.seoDefaults.title, description: settings.seoDefaults.description }
+    : null,
 });
 
 const toLinks = (links: readonly ILink[] | undefined): Link[] =>
@@ -258,7 +267,7 @@ export function toSite(sources: ISiteSources): Site {
   const { settings, faqs } = sources;
 
   return {
-    settings: toSettings(settings),
+    settings: toSettings(settings, sources.settingsMedia),
     nav: toNav(sources),
     footer: toFooter(sources),
     faqSection: toFaqSection(settings, faqs),

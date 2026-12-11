@@ -2,10 +2,9 @@ import { Schema, model } from 'mongoose';
 import type { Model } from 'mongoose';
 import type { IMessage } from '../interfaces/message.interface.js';
 import { MESSAGE_STATUSES } from '../constants/enums.js';
-import { config } from '../config/env.js';
 import { consentSchema } from './schemas/consent.schema.js';
 
-/** Messages to the firm. Same retention rule as enquiries. */
+/** Messages to the firm. Kept for T5's retention period (ADR-144). */
 const messageSchema = new Schema<IMessage>(
   {
     reference: { type: String, required: true, unique: true, uppercase: true, maxlength: 20 },
@@ -64,9 +63,6 @@ const messageSchema = new Schema<IMessage>(
 );
 
 messageSchema.index({ createdAt: -1 });
-messageSchema.index(
-  { createdAt: 1 },
-  { expireAfterSeconds: config.RETENTION_ENQUIRY_DAYS * 24 * 60 * 60 }
-);
+// No TTL index: retention is T5's setting, applied by the daily privacy job (ADR-144).
 
 export const Message: Model<IMessage> = model<IMessage>('Message', messageSchema);

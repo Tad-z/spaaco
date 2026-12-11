@@ -33,6 +33,7 @@ export { Message } from './message.model.js';
 export { Application } from './application.model.js';
 export { NewsletterSubscriber } from './newsletter-subscriber.model.js';
 export { PrivacyRequest } from './privacy-request.model.js';
+export { PrivacySettings } from './privacy-settings.model.js';
 export { Notification } from './notification.model.js';
 export { Redirect } from './redirect.model.js';
 export { GuestAuthor } from './guest-author.model.js';

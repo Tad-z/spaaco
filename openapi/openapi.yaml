@@ -83,6 +83,11 @@ tags:
   - name: Admin newsletter
     description: The newsletter mailing list. Business development and administrators.
 
+  - name: Admin privacy
+    description: |
+      Site settings' Privacy and data (T5), Export and backup and Integrations (T1, T4).
+      Requires `users_roles_settings` (ADR-144).
+
   - name: Admin notifications
     description: |
       The admin bell, and each user's choice of which alerts reach them by bell and by email
@@ -11152,6 +11157,324 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/admin/privacy:
+    get:
+      tags: [Admin privacy]
+      operationId: getPrivacyOverview
+      summary: Retention and the consent log
+      description: |
+        T5's page: the retention periods and how many consents bookings and subscribers gave in
+        the last 30 days (ADR-144).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The privacy overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PrivacyOverview' }
+              examples:
+                example:
+                  value:
+                    $ref: '../fixtures/responses/admin.privacy.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/privacy/retention:
+    put:
+      tags: [Admin privacy]
+      operationId: updatePrivacyRetention
+      summary: Change the retention periods
+      description: |
+        Applied at once by the daily retention job: messages, and bookings not engaged, older
+        than these are deleted (ADR-144).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrivacyRetention' }
+            example:
+              bookingsNotEngagedDays: 730
+              messagesDays: 730
+      responses:
+        '200':
+          description: The privacy overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PrivacyOverview' }
+              examples:
+                example:
+                  value:
+                    $ref: '../fixtures/responses/admin.privacy.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/privacy/search:
+    post:
+      tags: [Admin privacy]
+      operationId: findPersonalData
+      summary: Find one person's data
+      description: |
+        T5: every record holding this email address or phone number. A POST, so the address
+        never appears in a URL or an access log. Audit-logged with the counts only.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrivacyQuery' }
+            example:
+              query: chiamaka.obi@example.com
+      responses:
+        '200':
+          description: Where the data was found.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PrivacyFindResult' }
+              examples:
+                example:
+                  value:
+                    $ref: '../fixtures/responses/admin.privacy.search.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/privacy/export:
+    post:
+      tags: [Admin privacy]
+      operationId: exportPersonalData
+      summary: Export a copy of one person's data
+      description: |
+        T5's "Export a copy": a JSON file of every record found, to send to them securely. Logged
+        as a privacy request, with counts only.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrivacyQuery' }
+      responses:
+        '200':
+          description: A JSON file.
+          headers:
+            Content-Disposition:
+              description: '`attachment; filename="personal-data-YYYY-MM-DD.json"`'
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivacyExport' }
+              example:
+                exportedAt: '2026-12-02T09:00:00.000Z'
+                bookings: []
+                messages:
+                  - reference: MSG-4B8D1C
+                    fullName: Chiamaka Obi
+                    email: chiamaka.obi@example.com
+                    subject: VAT on exported services
+                    message: Do we charge VAT on services we export?
+                enquiries: []
+                subscribers: []
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/privacy/erase:
+    post:
+      tags: [Admin privacy]
+      operationId: erasePersonalData
+      summary: Erase one person's data
+      description: |
+        T5's "Erase everything": messages, enquiries and subscriber records are deleted, and a
+        booking stays in the calendar as "Erased client" with nothing personal left. A note of
+        the request with the counts and no personal data is kept in the privacy requests log.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrivacyQuery' }
+            example:
+              query: chiamaka.obi@example.com
+      responses:
+        '200':
+          description: The logged request.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PrivacyRequestAdmin' }
+              examples:
+                example:
+                  value:
+                    $ref: '../fixtures/responses/admin.privacy.erase.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/privacy/requests:
+    get:
+      tags: [Admin privacy]
+      operationId: listPrivacyRequests
+      summary: The privacy requests log
+      description: |
+        Subscriber removals (N2), exports and erasures (T5), newest first. No personal data.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of requests.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/PrivacyRequestAdmin' }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+              examples:
+                requests:
+                  value:
+                    $ref: '../fixtures/responses/admin.privacy.requests.json'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/export:
+    get:
+      tags: [Admin privacy]
+      operationId: exportAllContent
+      summary: Download all content
+      description: |
+        T1's "Export and backup": every page, setting, content collection and the media
+        library's records as one JSON file, keyed by collection. No personal data: submissions,
+        bookings, subscribers and accounts are left out. Audit-logged (ADR-144).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: A JSON file.
+          headers:
+            Content-Disposition:
+              description: '`attachment; filename="site-content-YYYY-MM-DD.json"`'
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [exportedAt]
+                properties:
+                  exportedAt: { type: string, format: date-time }
+                additionalProperties:
+                  type: array
+                  items: { type: object }
+              example:
+                exportedAt: '2026-12-02T09:00:00.000Z'
+                faqs:
+                  - _id: 665f1a2b3c4d5e6f70819a01
+                    question: Do you offer free consultations?
+                    status: published
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/integrations:
+    get:
+      tags: [Admin privacy]
+      operationId: listIntegrations
+      summary: Which integrations are connected
+      description: |
+        T4's list, read from the server's configuration (ADR-144). Connecting the email platform,
+        Microsoft 365 and analytics waits for those integrations.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The integrations.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/IntegrationStatus' }
+              examples:
+                integrations:
+                  value:
+                    $ref: '../fixtures/responses/admin.integrations.json'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/v1/admin/notifications:
     get:
       tags: [Admin notifications]
@@ -15736,11 +16059,41 @@ components:
         youtube:
           type: [string, 'null']
 
+    SeoDefaults:
+      type: object
+      additionalProperties: false
+      required: [title, description]
+      description: T1's Search defaults, used when a page has none (ADR-143).
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string, minLength: 1, maxLength: 300 }
     SiteSettings:
       type: object
       additionalProperties: false
-      required: [firmName, legalDescriptor, tagline, foundedYear, phone, email, socials, copyright]
+      required:
+        - firmName
+        - legalDescriptor
+        - tagline
+        - foundedYear
+        - phone
+        - email
+        - socials
+        - copyright
+        - logo
+        - favicon
+        - shareImage
+        - seoDefaults
       properties:
+        logo: { $ref: '#/components/schemas/NullableImage' }
+        favicon: { $ref: '#/components/schemas/NullableImage' }
+        shareImage:
+          $ref: '#/components/schemas/NullableImage'
+          description: The default share image, for a page with none of its own (ADR-143).
+        seoDefaults:
+          description: The default page title and description, for a page with none (ADR-143).
+          oneOf:
+            - $ref: '#/components/schemas/SeoDefaults'
+            - type: 'null'
         firmName:
           type: string
         legalDescriptor:
@@ -21096,9 +21449,29 @@ components:
         - unsubscribePage
         - searchPage
         - mandatePage
+        - logo
+        - favicon
+        - shareImage
+        - seoDefaults
+        - _expanded
         - draftState
       properties:
         draftState: { $ref: '#/components/schemas/DraftState' }
+        _expanded: { $ref: '#/components/schemas/Expanded' }
+        logo:
+          oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }]
+          description: T1 General (ADR-143). A Media id.
+        favicon:
+          oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }]
+          description: A Media id.
+        shareImage:
+          oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }]
+          description: The default share image, used when a page has none. A Media id.
+        seoDefaults:
+          oneOf:
+            - $ref: '#/components/schemas/SeoDefaults'
+            - type: 'null'
+
         id: { $ref: '#/components/schemas/ObjectId' }
         revision: { type: integer }
         firmName: { type: string }
@@ -21242,6 +21615,19 @@ components:
         mandatePage:
           oneOf:
             - $ref: '#/components/schemas/MandatePageText'
+            - type: 'null'
+        logo:
+          oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }]
+          description: T1 General (ADR-143). A Media id. Optional on write, like the rest below.
+        favicon:
+          oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }]
+          description: A Media id.
+        shareImage:
+          oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }]
+          description: The default share image, used when a page has none. A Media id.
+        seoDefaults:
+          oneOf:
+            - $ref: '#/components/schemas/SeoDefaults'
             - type: 'null'
         newsletter: { $ref: '#/components/schemas/SiteNewsletter' }
 
@@ -21655,6 +22041,142 @@ components:
             - $ref: '#/components/schemas/SubmissionActor'
             - type: 'null'
         createdAt: { type: string, format: date-time }
+    PrivacyRetention:
+      type: object
+      additionalProperties: false
+      required: [bookingsNotEngagedDays, messagesDays]
+      description: T5's retention periods, in days (ADR-144).
+      properties:
+        bookingsNotEngagedDays: { type: integer, minimum: 30, maximum: 3650 }
+        messagesDays: { type: integer, minimum: 30, maximum: 3650 }
+    PrivacyOverview:
+      type: object
+      additionalProperties: false
+      required: [retention, consentLog]
+      properties:
+        retention: { $ref: '#/components/schemas/PrivacyRetention' }
+        consentLog:
+          type: object
+          additionalProperties: false
+          required: [days, bookings, subscribers]
+          description: Consents given in the last `days` days.
+          properties:
+            days: { type: integer }
+            bookings: { type: integer, minimum: 0 }
+            subscribers: { type: integer, minimum: 0 }
+    PrivacyQuery:
+      type: object
+      additionalProperties: false
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 3
+          maxLength: 254
+          description: An email address, or a phone number (matched on its last 10 digits).
+    PrivacyRecordCounts:
+      type: object
+      additionalProperties: false
+      required: [bookings, messages, enquiries, subscribers]
+      properties:
+        bookings: { type: integer, minimum: 0 }
+        messages: { type: integer, minimum: 0 }
+        enquiries: { type: integer, minimum: 0 }
+        subscribers: { type: integer, minimum: 0 }
+    PrivacyFindResult:
+      type: object
+      additionalProperties: false
+      required: [bookings, messages, enquiries, subscribers, consentLog, total]
+      description: T5-2's "Found in 4 places". `total` counts records, not consent entries.
+      properties:
+        bookings:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, reference, startsAt, lawyer]
+            properties:
+              id: { $ref: '#/components/schemas/ObjectId' }
+              reference: { type: string }
+              startsAt: { type: string, format: date-time }
+              lawyer: { type: [string, 'null'], description: "The lawyer's display name." }
+        messages:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, reference, subject, createdAt]
+            properties:
+              id: { $ref: '#/components/schemas/ObjectId' }
+              reference: { type: string }
+              subject: { type: [string, 'null'] }
+              createdAt: { type: string, format: date-time }
+        enquiries:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, reference, createdAt]
+            properties:
+              id: { $ref: '#/components/schemas/ObjectId' }
+              reference: { type: string }
+              createdAt: { type: string, format: date-time }
+        subscribers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, status, joinedAt]
+            properties:
+              id: { $ref: '#/components/schemas/ObjectId' }
+              status: { type: string, enum: [subscribed, unsubscribed] }
+              joinedAt: { type: string, format: date-time }
+        consentLog:
+          type: array
+          description: The consents the bookings and subscriber records hold.
+          items:
+            type: object
+            additionalProperties: false
+            required: [source, textVersion, at]
+            properties:
+              source: { type: string, enum: [booking, subscriber] }
+              textVersion: { type: string }
+              at: { type: string, format: date-time }
+        total: { type: integer, minimum: 0 }
+    PrivacyExport:
+      type: object
+      additionalProperties: false
+      required: [exportedAt, bookings, messages, enquiries, subscribers]
+      description: The records as stored, without the IP hash and user agent.
+      properties:
+        exportedAt: { type: string, format: date-time }
+        bookings: { type: array, items: { type: object } }
+        messages: { type: array, items: { type: object } }
+        enquiries: { type: array, items: { type: object } }
+        subscribers: { type: array, items: { type: object } }
+    PrivacyRequestAdmin:
+      type: object
+      additionalProperties: false
+      required: [id, kind, note, records, byName, createdAt]
+      description: One handled request. Holds no personal data; the fingerprint is never returned.
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        kind: { type: string, enum: [subscriber_removal, export, erasure] }
+        note: { type: [string, 'null'] }
+        records: { $ref: '#/components/schemas/PrivacyRecordCounts' }
+        byName: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+    IntegrationStatus:
+      type: object
+      additionalProperties: false
+      required: [key, name, connected, files]
+      properties:
+        key: { type: string, enum: [cloudinary, email_platform, microsoft_365, analytics] }
+        name: { type: string }
+        connected: { type: boolean }
+        files:
+          type: [integer, 'null']
+          description: Cloudinary only, the media library's file count.
     MessageStatus:
       type: string
       enum: [new, replied, forwarded, handled]

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { link, nullableLink, safeUrl } from './common.validator.js';
+import { link, nullableLink, objectId, safeUrl } from './common.validator.js';
 import {
   ANNOUNCEMENT_COLOURS,
   LINK_KINDS,
@@ -179,6 +179,15 @@ const settingsObject = z
     unsubscribePage: unsubscribePage.nullable().optional(),
     searchPage: searchPage.nullable().optional(),
     mandatePage: mandatePage.nullable().optional(),
+    // T1 General and Search defaults (ADR-143); optional, so older bodies keep them.
+    logo: objectId.nullable().optional(),
+    favicon: objectId.nullable().optional(),
+    shareImage: objectId.nullable().optional(),
+    seoDefaults: z
+      .object({ title: line(120), description: line(300) })
+      .strict()
+      .nullable()
+      .optional(),
   })
   .strict();
 

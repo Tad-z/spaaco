@@ -38,8 +38,9 @@ export interface IMessage {
   status: MessageStatus;
   /** The office handling it: Lagos until forwarded. */
   office?: Types.ObjectId | null;
-  replies: IMessageReply[];
-  forwards: IMessageForward[];
+  /** Absent on messages saved before ADR-141. */
+  replies?: IMessageReply[];
+  forwards?: IMessageForward[];
   assignedTo?: Types.ObjectId | null;
   ipHash: string;
   userAgent?: string | null;

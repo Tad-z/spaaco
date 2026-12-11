@@ -1,0 +1,41 @@
+{
+  "data": {
+    "bookings": [
+      {
+        "id": "665f1a2b3c4d5e6f70819801",
+        "reference": "BKG-7Q2M4X",
+        "startsAt": "2026-12-01T09:00:00.000Z",
+        "lawyer": "Dr. John Onyido"
+      }
+    ],
+    "messages": [
+      {
+        "id": "665f1a2b3c4d5e6f70819802",
+        "reference": "MSG-4B8D1C",
+        "subject": "VAT on exported services",
+        "createdAt": "2026-11-20T10:00:00.000Z"
+      }
+    ],
+    "enquiries": [],
+    "subscribers": [
+      {
+        "id": "665f1a2b3c4d5e6f70819803",
+        "status": "subscribed",
+        "joinedAt": "2026-10-03T08:00:00.000Z"
+      }
+    ],
+    "consentLog": [
+      {
+        "source": "booking",
+        "textVersion": "2026-11",
+        "at": "2026-11-28T12:00:00.000Z"
+      },
+      {
+        "source": "subscriber",
+        "textVersion": "2026-10",
+        "at": "2026-10-03T08:00:00.000Z"
+      }
+    ],
+    "total": 3
+  }
+}

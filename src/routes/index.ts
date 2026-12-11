@@ -36,6 +36,7 @@ import { adminInsightRoutes } from './admin/insight.routes.js';
 import { adminCustomPageRoutes } from './admin/custom-page.routes.js';
 import { adminBookingRoutes } from './admin/booking.routes.js';
 import { adminStoryRoutes } from './admin/story.routes.js';
+import { adminPrivacyRoutes } from './admin/privacy.routes.js';
 
 /**
  * The one place routers are mounted.
@@ -91,3 +92,4 @@ apiRoutes.use('/admin', adminInsightRoutes);
 apiRoutes.use('/admin', adminCustomPageRoutes);
 apiRoutes.use('/admin', adminBookingRoutes);
 apiRoutes.use('/admin', adminStoryRoutes);
+apiRoutes.use('/admin', adminPrivacyRoutes);

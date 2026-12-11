@@ -1,0 +1,15 @@
+{
+  "data": {
+    "id": "665f1a2b3c4d5e6f70819901",
+    "kind": "erasure",
+    "note": null,
+    "records": {
+      "bookings": 1,
+      "messages": 1,
+      "enquiries": 0,
+      "subscribers": 1
+    },
+    "byName": "Ada Okafor",
+    "createdAt": "2026-12-02T09:00:00.000Z"
+  }
+}

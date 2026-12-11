@@ -1,3 +1,4 @@
+import type { Types } from 'mongoose';
 import type { ILink } from './common.interface.js';
 import type { ISettingsNotifications } from './notification.interface.js';
 import type { ANNOUNCEMENT_COLOURS, MANDATE_FIELDS, NAV_DROPDOWNS } from '../constants/enums.js';
@@ -57,6 +58,12 @@ export interface IContactEntry {
   label: string;
   email?: string | null;
   phone?: string | null;
+}
+
+/** T1's Search defaults (ADR-143). */
+export interface ISeoDefaults {
+  title: string;
+  description: string;
 }
 
 /** The system pages' text (ADR-101). Each is null until the firm sets it. */
@@ -128,6 +135,11 @@ export interface ISettings {
   unsubscribePage?: IUnsubscribePage | null;
   searchPage?: ISearchPage | null;
   mandatePage?: IMandatePage | null;
+  /** T1 General and Search defaults (ADR-143): Media ids and the default title. */
+  logo?: Types.ObjectId | null;
+  favicon?: Types.ObjectId | null;
+  shareImage?: Types.ObjectId | null;
+  seoDefaults?: ISeoDefaults | null;
   /** Notification routing by office and kind (ADR-081). Absent on older documents. */
   notifications?: ISettingsNotifications;
   revision: number;
