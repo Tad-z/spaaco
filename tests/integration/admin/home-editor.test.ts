@@ -7,7 +7,7 @@ import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
 import { runSeed } from '../../../scripts/seed.js';
 import { Award, Insight, Page, Person, PracticeArea } from '../../../src/models/index.js';
-import { PAGE_SECTIONS } from '../../../src/constants/page-sections.js';
+import { layoutSections } from '../../../src/constants/page-sections.js';
 
 /** The Home editor's fields (ADR-084): per-slide hero copy, the event card, picked lists. */
 
@@ -24,7 +24,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['super_admin'] })).token;
+  token = (await createTestUser({ role: 'super_admin' })).token;
 });
 
 const patchHome = async (body: Record<string, unknown>): Promise<request.Response> => {
@@ -145,7 +145,7 @@ describe('the Home editor', () => {
   });
 
   it('still saves a page whose stored layout predates the event card', async () => {
-    const old = PAGE_SECTIONS.home.filter((section) => section !== 'eventFeature');
+    const old = layoutSections('home').filter((section) => section !== 'eventFeature');
     await Page.updateOne(
       { key: 'home' },
       { $set: { layout: old.map((section) => ({ section, hidden: false })) } }

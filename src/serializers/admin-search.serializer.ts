@@ -5,6 +5,7 @@ import {
   PERSON_ROLES,
 } from '../constants/enums.js';
 import type {
+  AdminSearchPlacement,
   AdminSearchResult,
   AdminSearchResults,
   EmploymentType,
@@ -23,7 +24,14 @@ interface Sources {
   jobs: Doc[];
   faqs: Doc[];
   pageSections: { pageKey: keyof typeof PAGE_KEYS.labels; section: string; text: string }[];
+  placements: Placement[];
+  authoredPosts: { post: Doc; part: 'author' | 'coAuthor' }[];
 }
+
+type Placement =
+  | { kind: 'homePeople'; person: Doc }
+  | { kind: 'homeAreas'; area: Doc }
+  | { kind: 'areaLead' | 'areaContact'; person: Doc; area: Doc };
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 
@@ -55,6 +63,44 @@ const firstCategory = (doc: Doc): string | null => {
   return category === undefined ? null : defaultCategoryLabel(category);
 };
 
+/** "Home → Our People · Shows Dr. Kolawole Mayomi" (E5, ADR-136). */
+function placement(item: Placement): AdminSearchPlacement {
+  switch (item.kind) {
+    case 'homePeople':
+      return {
+        title: 'Home → Our People',
+        subtitle: `Shows ${personName(item.person)}`,
+        path: '/pages/home#leadershipSection',
+      };
+    case 'homeAreas':
+      return {
+        title: 'Home → Practice Areas',
+        subtitle: `Shows ${text(item.area.title)}`,
+        path: '/pages/home#practiceSection',
+      };
+    default:
+      return {
+        title: `Practice Areas → ${text(item.area.title)} → Contacts`,
+        subtitle: item.kind === 'areaLead' ? 'Lead partner' : 'Key contact',
+        path: `/content/practice-areas/${item.area._id.toHexString()}#keyContacts`,
+      };
+  }
+}
+
+/** Posts found by their words, then those the found people wrote, each once. */
+function postResults(sources: Sources): AdminSearchResult[] {
+  const found = sources.insights.map((doc) =>
+    result(doc, 'insights', text(doc.title), firstCategory(doc))
+  );
+  const ids = new Set(found.map((post) => post.id));
+  const authored = sources.authoredPosts
+    .filter(({ post }) => !ids.has(post._id.toHexString()))
+    .map(({ post, part }) =>
+      result(post, 'insights', text(post.title), part === 'author' ? 'Author' : 'Co-author')
+    );
+  return [...found, ...authored];
+}
+
 export function toAdminSearchResults(sources: Sources): AdminSearchResults {
   return {
     people: sources.people.map((doc) =>
@@ -63,9 +109,7 @@ export function toAdminSearchResults(sources: Sources): AdminSearchResults {
     practiceAreas: sources.practiceAreas.map((doc) =>
       result(doc, 'practice-areas', text(doc.title), text(doc.shortLabel) || null)
     ),
-    insights: sources.insights.map((doc) =>
-      result(doc, 'insights', text(doc.title), firstCategory(doc))
-    ),
+    insights: postResults(sources),
     jobs: sources.jobs.map((doc) =>
       result(
         doc,
@@ -83,5 +127,6 @@ export function toAdminSearchResults(sources: Sources): AdminSearchResults {
       subtitle: `${PAGE_KEYS.labels[match.pageKey]} → ${match.section}`,
       path: `/pages/${match.pageKey}#${match.section}`,
     })),
+    placements: sources.placements.map(placement),
   };
 }

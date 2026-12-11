@@ -3,6 +3,7 @@ import { NotFoundError } from '../core/errors.js';
 import { logger } from '../core/logger.js';
 import { toPlainJson } from '../helpers/plain.helper.js';
 import { toSkip } from '../helpers/pagination.helper.js';
+import { summariseChange } from '../helpers/version-summary.helper.js';
 import { Version } from '../models/index.js';
 import type { IVersion } from '../interfaces/version.interface.js';
 import type { IUser } from '../interfaces/user.interface.js';
@@ -34,7 +35,8 @@ export interface RecordVersionInput {
 const ATTEMPTS = 3;
 
 /**
- * Store a snapshot under the record's next number.
+ * Store a snapshot under the record's next number, labelled with the note
+ * given or, without one, with what changed (ADR-136).
  *
  * The unique `{ entity, key, number }` index settles a race: the loser reads
  * the new highest number and tries again. A history write that still fails is
@@ -42,6 +44,7 @@ const ATTEMPTS = 3;
  */
 export async function recordVersion(input: RecordVersionInput): Promise<void> {
   const data = toPlainJson(input.data) as Record<string, unknown>;
+  const note = input.note ?? (await automaticNote(input.entity, input.key, data));
 
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
     const latest = await Version.findOne({ entity: input.entity, key: input.key })
@@ -57,7 +60,7 @@ export async function recordVersion(input: RecordVersionInput): Promise<void> {
         data,
         publishedBy: input.actorId ?? null,
         publishedAt: new Date(),
-        note: input.note ?? null,
+        note,
       });
       return;
     } catch (error) {
@@ -71,6 +74,19 @@ export async function recordVersion(input: RecordVersionInput): Promise<void> {
   logger.error({ entity: input.entity }, 'could not record a version after retries');
 }
 
+/** With no note given, label the publish by what changed since the last (ADR-136). */
+async function automaticNote(
+  entity: string,
+  key: string,
+  data: Record<string, unknown>
+): Promise<string | null> {
+  const previous = await Version.findOne({ entity, key })
+    .sort({ number: -1 })
+    .select('data')
+    .lean<{ data: Record<string, unknown> } | null>();
+  return summariseChange(previous?.data ?? null, data);
+}
+
 export async function listVersions(
   entity: string,
   key: string,
@@ -80,7 +96,12 @@ export async function listVersions(
   const filter = { entity, key };
   const [items, total] = await Promise.all([
     Version.find(filter)
-      .select('-data')
+      // A legal version lists how many sections it had (L4, ADR-137): only their ids are read.
+      .select(
+        entity === 'legalPage'
+          ? 'entity key number publishedBy publishedAt note data.sections.id'
+          : '-data'
+      )
       .sort({ number: -1 })
       .skip(toSkip(page, pageSize))
       .limit(pageSize)

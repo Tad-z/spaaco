@@ -7,7 +7,7 @@ import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
 import { runSeed } from '../../../scripts/seed.js';
 import { Trash } from '../../../src/models/index.js';
-import { PAGE_SECTIONS } from '../../../src/constants/page-sections.js';
+import { layoutSections } from '../../../src/constants/page-sections.js';
 
 /** Section layout (ADR-078), on the Home page. */
 
@@ -23,11 +23,12 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['super_admin'] })).token;
+  token = (await createTestUser({ role: 'super_admin' })).token;
 });
 
 const page = '/api/v1/admin/pages/home';
-const HOME = PAGE_SECTIONS.home;
+// Home's own sections and the shared FAQs and closing banner (ADR-136).
+const HOME = layoutSections('home');
 
 interface Item {
   section: string;
@@ -113,6 +114,12 @@ describe('deleting a section', () => {
 
     expect(restored.body.data).toEqual({ entity: 'pageSection', originalId: 'home:whyChooseUs' });
     expect((await publicHome()).body.data.layout).toContain('whyChooseUs');
+  });
+
+  it('refuses to delete a shared section, which can only be hidden', async () => {
+    const res = await request(app).delete(`${page}/sections/faqs`).set('Authorization', auth());
+
+    expect(res.status).toBe(409);
   });
 
   it('is a 404 for a section the page does not have', async () => {

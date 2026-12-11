@@ -1,15 +1,15 @@
 import { z } from 'zod';
 import type { ZodTypeAny } from 'zod';
-import { PAGE_SECTIONS } from '../../constants/page-sections.js';
+import { layoutSections } from '../../constants/page-sections.js';
 import type { PageKey } from '../../types/api.js';
 
 /**
- * A page's `layout` (ADR-078): exactly the key's sections, each once, in the
+ * A page's `layout` (ADR-078): exactly the key's cards (ADR-136), each once, in the
  * order they show, each shown or hidden. Optional on a write: a page without
  * one keeps the layout it has (or the default).
  */
 export function layoutSchema(key: PageKey): ZodTypeAny {
-  const sections = PAGE_SECTIONS[key];
+  const sections = layoutSections(key);
 
   return z
     .array(

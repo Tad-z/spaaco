@@ -6,8 +6,8 @@ import { setupTestDb } from '../../support/setup-db.js';
 import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
 import { runSeed } from '../../../scripts/seed.js';
-import { Office, Person } from '../../../src/models/index.js';
-import { makePersonDoc } from '../../support/factories.js';
+import { Insight, Office, Page, Person, PracticeArea } from '../../../src/models/index.js';
+import { makeInsightDoc, makePersonDoc, makePracticeAreaDoc } from '../../support/factories.js';
 
 /**
  * Admin search and the link picker (ADR-082). Role enforcement lives in
@@ -25,7 +25,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['comms_editor'] })).token;
+  token = (await createTestUser({ role: 'comms_editor' })).token;
 });
 
 const get = (path: string): request.Test =>
@@ -56,6 +56,34 @@ describe('admin search', () => {
     );
   });
 
+  it('finds where a person shows and the posts they wrote (ADR-136)', async () => {
+    const person = await Person.create(
+      makePersonDoc({ honorific: 'Dr.', firstName: 'Kolawole', lastName: 'Mayomix' })
+    );
+    await Page.updateOne({ key: 'home' }, { $set: { 'leadershipSection.people': [person._id] } });
+    await PracticeArea.create(makePracticeAreaDoc({ title: 'Disputes', lead: person._id }));
+    const post = await Insight.create(
+      makeInsightDoc({ title: 'ICLG chapter', coAuthors: [{ person: person._id }] })
+    );
+
+    const res = await get('/search?q=mayomix');
+
+    expectToMatchContract(res, 'get', '/api/v1/admin/search');
+    expect(res.body.data.placements).toEqual([
+      expect.objectContaining({
+        title: 'Home → Our People',
+        subtitle: 'Shows Dr. Kolawole Mayomix',
+      }),
+      expect.objectContaining({
+        title: 'Practice Areas → Disputes → Contacts',
+        subtitle: 'Lead partner',
+      }),
+    ]);
+    expect(res.body.data.insights).toEqual([
+      expect.objectContaining({ id: post._id.toString(), subtitle: 'Co-author' }),
+    ]);
+  });
+
   it('refuses a one-letter query', async () => {
     expect((await get('/search?q=a')).status).toBe(400);
   });
@@ -74,6 +102,9 @@ describe('link targets', () => {
     expect(pages.find((page) => page.path === '/people')?.isEmpty).toBe(false);
     expect(res.body.data.sections).toContainEqual(
       expect.objectContaining({ path: '/about#story' })
+    );
+    expect(res.body.data.sections).toContainEqual(
+      expect.objectContaining({ title: 'Home → Why choose us', path: '/#why-choose-us' })
     );
     expect(res.body.data.insights.length).toBeLessThanOrEqual(10);
   });

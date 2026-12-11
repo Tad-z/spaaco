@@ -1,10 +1,11 @@
-import { PAGE_SECTIONS } from '../constants/page-sections.js';
+import { layoutSections } from '../constants/page-sections.js';
 import type { PageKey } from '../types/api.js';
 
 /**
  * A page's section layout (ADR-078): its sections in order, each shown or
  * hidden. A page saved before layouts existed has none, which reads as every
- * section, in the order the site has always shown them, all visible.
+ * section, in the order the site has always shown them, all visible. The
+ * shared FAQs and closing banner come last (ADR-136).
  */
 
 export interface LayoutItem {
@@ -13,7 +14,7 @@ export interface LayoutItem {
 }
 
 export const defaultLayout = (key: PageKey): LayoutItem[] =>
-  PAGE_SECTIONS[key].map((section) => ({ section, hidden: false }));
+  layoutSections(key).map((section) => ({ section, hidden: false }));
 
 const isItem = (value: unknown): value is LayoutItem =>
   typeof value === 'object' &&
@@ -29,7 +30,7 @@ const isItem = (value: unknown): value is LayoutItem =>
 export function resolveLayout(key: PageKey, stored: unknown): LayoutItem[] {
   if (!Array.isArray(stored) || stored.length === 0) return defaultLayout(key);
 
-  const known = new Set(PAGE_SECTIONS[key]);
+  const known = new Set(layoutSections(key));
   const seen = new Set<string>();
   const items: LayoutItem[] = [];
 
@@ -38,7 +39,7 @@ export function resolveLayout(key: PageKey, stored: unknown): LayoutItem[] {
     seen.add(item.section);
     items.push({ section: item.section, hidden: item.hidden });
   }
-  for (const section of PAGE_SECTIONS[key]) {
+  for (const section of layoutSections(key)) {
     if (!seen.has(section)) items.push({ section, hidden: false });
   }
   return items;

@@ -1,5 +1,5 @@
 import { PAGE_KEYS } from '../constants/enums.js';
-import { PAGE_SECTIONS } from '../constants/page-sections.js';
+import { PAGE_SECTIONS, SHARED_SECTIONS } from '../constants/page-sections.js';
 import { ConflictError, NotFoundError } from '../core/errors.js';
 import { resolveLayout } from '../helpers/page-layout.helper.js';
 import type { LayoutItem } from '../helpers/page-layout.helper.js';
@@ -34,6 +34,11 @@ export async function deletePageSection(
   section: string,
   context: ActorContext = {}
 ): Promise<SingletonDoc> {
+  if (SHARED_SECTIONS.some((shared) => shared === section)) {
+    throw new ConflictError('A shared section is edited in Shared blocks; hide it here instead', [
+      { path: 'section', message: 'shared sections cannot be deleted from a page' },
+    ]);
+  }
   if (!PAGE_SECTIONS[key].includes(section)) throw new NotFoundError(`Section "${section}"`);
 
   const config = pageConfig(key);

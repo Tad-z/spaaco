@@ -40,6 +40,19 @@ export const PAGE_SECTIONS: Readonly<Record<PageKey, readonly string[]>> = {
   ],
 };
 
+/**
+ * Shared blocks a page's layout also lists, as cards to move and hide (E1,
+ * ADR-136). Their content is edited once in Shared blocks, not on the page, so
+ * they cannot be deleted from one. The FAQ page's own content is its FAQs.
+ */
+export const SHARED_SECTIONS = ['faqs', 'closingBanner'] as const;
+
+/** Every card a page's layout lists: its own sections, then the shared ones. */
+export const layoutSections = (key: PageKey): readonly string[] => [
+  ...PAGE_SECTIONS[key],
+  ...SHARED_SECTIONS.filter((section) => key !== 'faq' || section !== 'faqs'),
+];
+
 /** Page document fields that are not sections a layout lists. */
 export const NON_SECTION_FIELDS: readonly string[] = [
   'seo',

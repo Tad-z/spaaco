@@ -22,8 +22,14 @@ describe('resolveLayout', () => {
     expect(resolveLayout('people', undefined)).toEqual([
       { section: 'hero', hidden: false },
       { section: 'directorySection', hidden: false },
+      { section: 'faqs', hidden: false },
+      { section: 'closingBanner', hidden: false },
     ]);
     expect(resolveLayout('people', [])).toEqual(defaultLayout('people'));
+    expect(resolveLayout('faq', undefined).map((item) => item.section)).toEqual([
+      'hero',
+      'closingBanner',
+    ]);
   });
 
   it('drops unknown and repeated sections, and appends missing ones shown', () => {
@@ -36,6 +42,8 @@ describe('resolveLayout', () => {
     expect(resolveLayout('people', stored)).toEqual([
       { section: 'directorySection', hidden: true },
       { section: 'hero', hidden: false },
+      { section: 'faqs', hidden: false },
+      { section: 'closingBanner', hidden: false },
     ]);
   });
 });
@@ -47,6 +55,10 @@ describe('visibleSections', () => {
       { section: 'hero', hidden: true },
     ];
 
-    expect(visibleSections('people', stored)).toEqual(['directorySection']);
+    expect(visibleSections('people', stored)).toEqual([
+      'directorySection',
+      'faqs',
+      'closingBanner',
+    ]);
   });
 });

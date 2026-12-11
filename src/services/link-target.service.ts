@@ -1,5 +1,6 @@
 import { ADMIN_SEARCH } from '../config/constants.js';
 import { EXCLUDED_FROM_MAIN_LISTING, PAGE_KEYS } from '../constants/enums.js';
+import { PAGE_SECTIONS } from '../constants/page-sections.js';
 import { publicPathFor } from '../helpers/redirect-path.helper.js';
 import {
   CustomPage,
@@ -112,20 +113,46 @@ async function pages(words: string[]): Promise<LinkTarget[]> {
   return [...fixed, ...legalPages, ...customPages];
 }
 
-/** The About menu's anchors, from the live settings (ADR-050). */
+/** `whyChooseUs` → `why-choose-us`, the section's anchor on its page (ADR-136). */
+const anchorOf = (section: string): string =>
+  section.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+
+/** `whyChooseUs` → `Why choose us`. */
+const sectionName = (section: string): string => {
+  const words = anchorOf(section).replace(/-/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/**
+ * The About menu's anchors, from the live settings (ADR-050), then every
+ * page's sections but its hero, as "Page → Section" (ADR-136).
+ */
 async function sections(words: string[]): Promise<LinkTarget[]> {
   const settings = await Settings.findOne({ key: 'site' })
     .select('aboutAnchors')
     .lean<{ aboutAnchors?: ILink[] } | null>();
 
-  return (settings?.aboutAnchors ?? [])
-    .filter((anchor) => matches(words, anchor.label))
-    .map((anchor) => ({
-      title: anchor.label,
-      path: anchor.href,
-      status: 'published',
-      isEmpty: false,
-    }));
+  const about = (settings?.aboutAnchors ?? []).map((anchor) => ({
+    title: anchor.label,
+    path: anchor.href,
+  }));
+  const others = PAGE_KEYS.values
+    // About's anchors are named in settings; Responsible Business has its own (A5).
+    .filter((key) => key !== 'about' && key !== 'responsible-business')
+    .flatMap((key) => {
+      const path = PAGE_PATHS[key];
+      if (path === undefined) return [];
+      return PAGE_SECTIONS[key]
+        .filter((section) => section !== 'hero')
+        .map((section) => ({
+          title: `${PAGE_KEYS.labels[key]} → ${sectionName(section)}`,
+          path: `${path}#${anchorOf(section)}`,
+        }));
+    });
+
+  return [...about, ...others]
+    .filter((anchor) => matches(words, anchor.title))
+    .map((anchor) => ({ ...anchor, status: 'published', isEmpty: false }));
 }
 
 type Row = { slug: string; status: 'draft' | 'published' } & Record<string, unknown>;
