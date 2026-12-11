@@ -71,6 +71,7 @@ function composeHome({
   practiceAreas,
   leadership,
   insights,
+  upcomingEvent,
   awards,
   homeStory,
   now,
@@ -90,6 +91,7 @@ function composeHome({
       cta: toLink(aboutFirm.cta),
     },
     eventFeature: toEventFeature(page.eventFeature, now),
+    upcomingEvent: upcomingEvent ? insightCard(upcomingEvent) : null,
     videoShowcase: {
       videoUrl: page.videoShowcase?.videoUrl ?? null,
       poster: toNullableImage(page.videoShowcase?.poster),
@@ -271,7 +273,7 @@ function composeCareers({ page, jobs }: IPageSources): Composed<CareersPage> {
             }
           : null,
     },
-    jobs: jobs.map(toJob),
+    jobs: jobs.map((job) => toJob(job, emptyState?.email ?? null)),
     seo: toSeo(page.seo),
   };
 }

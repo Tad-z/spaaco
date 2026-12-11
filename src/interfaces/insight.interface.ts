@@ -66,6 +66,8 @@ export interface IInsightReview {
   /** The reviewer's message when sending it back. */
   message?: string | null;
   sentBackAt?: Date | null;
+  /** When the chosen reviewer first opened it (ADR-133). */
+  openedAt?: Date | null;
   /** The title and body the reviewer saw when sending it back. */
   previous?: { title: string; body?: string | null } | null;
   approvedBy?: IReviewActor | null;
@@ -112,6 +114,8 @@ export interface IInsight extends IContentFields {
   /** Photos and videos shown with the story, in order (ADR-072). */
   gallery?: Types.ObjectId[];
   featured: boolean;
+  /** "Show on Home" (ADR-133). */
+  showOnHome?: boolean;
   /** Set when the record came from a content import (ADR-059). */
   legacy?: ILegacyImport | null;
 }

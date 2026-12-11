@@ -1,4 +1,6 @@
+import { Types } from 'mongoose';
 import { ConflictError } from '../core/errors.js';
+import { Insight } from '../models/index.js';
 import { publicPathFor } from '../helpers/redirect-path.helper.js';
 import { createContent, getContent } from './content.service.js';
 import type { ActorContext, ContentDoc } from './content.service.js';
@@ -79,4 +81,21 @@ export async function archivePracticeArea(
   if (from !== null) await redirectOnRename(from, redirectTo, context);
 
   return archived;
+}
+
+/**
+ * Each area with `taggedPosts`, the posts of any status tagged with it: the
+ * P1 list's "Tagged posts" and the archive's "25 Tagged posts" (P7, ADR-133).
+ */
+export async function withTaggedPosts<T extends { _id?: unknown }>(
+  areas: readonly T[]
+): Promise<(T & { taggedPosts: number })[]> {
+  const ids = areas.map((area) => String(area._id)).filter((id) => Types.ObjectId.isValid(id));
+  const rows = await Insight.aggregate<{ _id: Types.ObjectId; count: number }>([
+    { $match: { practiceAreas: { $in: ids.map((id) => new Types.ObjectId(id)) } } },
+    { $unwind: '$practiceAreas' },
+    { $group: { _id: '$practiceAreas', count: { $sum: 1 } } },
+  ]);
+  const counts = new Map(rows.map((row) => [row._id.toHexString(), row.count]));
+  return areas.map((area) => ({ ...area, taggedPosts: counts.get(String(area._id)) ?? 0 }));
 }

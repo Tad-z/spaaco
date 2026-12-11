@@ -14,7 +14,13 @@ import {
   listPracticeAreasByIds,
 } from '../practice-area.service.js';
 import { listLeadership, listPeopleByIds } from '../person.service.js';
-import { listFeaturedInsights, listInsightsByIds, listLatestInsights } from '../insight.service.js';
+import {
+  listFeaturedInsights,
+  listInsightsByIds,
+  listLatestInsights,
+  listShownOnHome,
+  nextHomeEvent,
+} from '../insight.service.js';
 import { listMenuCategories } from '../insight-category.service.js';
 import { listOffices } from '../office.service.js';
 import { listJobs } from '../job.service.js';
@@ -91,14 +97,28 @@ const homeBadges = (page: IPageDoc, options: PreviewOptions): Promise<IAwardDoc[
   return ids ? listAwardsByIds(ids, options) : listFeaturedAwards(options);
 };
 
-const homePublications = (page: IPageDoc, options: PreviewOptions): Promise<IInsightDoc[]> => {
+const HOME_PUBLICATIONS_MAX = 6;
+
+/**
+ * Recent Publications: posts ticked "Show on Home" first (ADR-133), then the
+ * picked or latest ones, each post once, at most six.
+ */
+const homePublications = async (
+  page: IPageDoc,
+  options: PreviewOptions
+): Promise<IInsightDoc[]> => {
   const section = page.insightsSection;
-  if (section?.mode === 'pick') return listInsightsByIds(section.pinned ?? [], options);
-  return listLatestInsights(
-    options,
-    section?.count ?? CONTENT_LIMITS.homeLatestInsights,
-    section?.categories ?? []
-  );
+  const count = section?.count ?? CONTENT_LIMITS.homeLatestInsights;
+  const [shown, rest] = await Promise.all([
+    listShownOnHome(options, count),
+    section?.mode === 'pick'
+      ? listInsightsByIds(section.pinned ?? [], options)
+      : listLatestInsights(options, count, section?.categories ?? []),
+  ]);
+  const seen = new Set(shown.map((post) => post._id.toHexString()));
+  const merged = [...shown, ...rest.filter((post) => !seen.has(post._id.toHexString()))];
+  // The contract's ceiling for a picked list; latest keeps its own count.
+  return merged.slice(0, section?.mode === 'pick' ? HOME_PUBLICATIONS_MAX : count);
 };
 
 /** The Insights carousel: picked posts, the latest three, or the flagged ones (ADR-094). */
@@ -138,6 +158,7 @@ async function loadFor(
     categories,
     contactDirectory,
     library,
+    upcomingEvent,
   ] = await Promise.all([
     key === 'home'
       ? homeAreas(page, options)
@@ -162,6 +183,7 @@ async function loadFor(
     key === 'insights' ? listMenuCategories() : Promise.resolve([]),
     key === 'offices' ? contactDirectoryOf() : none<IContactEntry>(),
     loadLibraryRefs(page.sections, options),
+    key === 'home' ? nextHomeEvent(options) : Promise.resolve(null),
   ]);
 
   // Responsible Business lists and totals its stories; Home may show the featured one (ADR-123).
@@ -178,6 +200,7 @@ async function loadFor(
     filterAreas,
     leadership,
     insights,
+    upcomingEvent,
     awards,
     directories,
     offices,

@@ -81,6 +81,8 @@ const reviewSchema = new Schema(
     },
     approvedBy: { type: reviewActorSchema, default: null },
     approvedAt: { type: Date, default: null },
+    // When the chosen reviewer first opened it; the author edits until then (I1-5, ADR-133).
+    openedAt: { type: Date, default: null },
     comments: { type: [reviewCommentSchema], default: [] },
   },
   subSchema
@@ -168,6 +170,9 @@ const insightSchema = new Schema<IInsight>(
     // Photos and videos shown with the story, in order (ADR-072).
     gallery: { type: [{ type: Schema.Types.ObjectId, ref: 'Media' }], default: [] },
     featured: { type: Boolean, default: false },
+    // "Show on Home" (I1-3, I4, I7, I12, ADR-133): first in Recent Publications,
+    // or, for an event, in the running for Home's next upcoming event.
+    showOnHome: { type: Boolean, default: false },
     legacy: { type: legacyImportSchema, default: null },
   },
   { timestamps: true, strict: 'throw' }

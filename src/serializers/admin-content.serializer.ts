@@ -166,6 +166,7 @@ const reviewOf = (value: unknown): Record<string, unknown> | null =>
     note: review.note ?? null,
     message: review.message ?? null,
     sentBackAt: ISO(review.sentBackAt),
+    openedAt: ISO(review.openedAt),
     previous: objectOrNull(review.previous, (previous) => ({
       title: previous.title,
       body: previous.body ?? null,
@@ -226,6 +227,8 @@ const shapers: Record<AdminCollection, (doc: StoredDoc) => Record<string, unknow
     featuredOnHome: doc.featuredOnHome ?? true,
     homeOrder: doc.homeOrder ?? null,
     showInFooter: doc.showInFooter ?? true,
+    // Counted by the service for the list and the item, not stored (ADR-133).
+    ...(typeof doc.taggedPosts === 'number' ? { taggedPosts: doc.taggedPosts } : {}),
     seo: {
       title: (doc.seo as { title?: string | null } | undefined)?.title ?? null,
       description: (doc.seo as { description?: string | null } | undefined)?.description ?? null,
@@ -318,6 +321,7 @@ const shapers: Record<AdminCollection, (doc: StoredDoc) => Record<string, unknow
     externalUrl: doc.externalUrl ?? null,
     document: idOrNull(doc.document),
     featured: doc.featured ?? false,
+    showOnHome: doc.showOnHome === true,
     legacy: legacyOf(doc.legacy),
   }),
   offices: (doc) => ({
@@ -342,6 +346,7 @@ const shapers: Record<AdminCollection, (doc: StoredDoc) => Record<string, unknow
     year: doc.year,
     badge: idOrNull(doc.badge),
     featuredOnHome: doc.featuredOnHome ?? false,
+    awardedTo: idOrNull(doc.awardedTo),
   }),
   industries: (doc) => ({ name: doc.name }),
   faqs: (doc) => ({

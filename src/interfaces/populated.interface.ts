@@ -145,9 +145,14 @@ export type IRecognitionDirectoryListDoc = Pick<
   '_id' | 'name' | 'slug' | 'logo'
 >;
 
-export type IAwardDoc = Omit<IAward, 'badge' | 'directory'> & {
+export type IAwardDoc = Omit<IAward, 'badge' | 'directory' | 'awardedTo'> & {
   _id: Types.ObjectId;
   badge: IMedia | null;
+  /** Populated with the person's name and slug; null for the firm or a person not live. */
+  awardedTo?: Pick<
+    IPerson,
+    'honorific' | 'firstName' | 'lastName' | 'postNominals' | 'slug'
+  > | null;
   /** Null when the directory is a draft: such an award is dropped, never shown. */
   directory: Pick<IRecognitionDirectory, 'name' | 'slug'> | null;
 };
@@ -217,6 +222,8 @@ export interface IPageSources {
   filterAreas: IPracticeAreaRefDoc[];
   leadership: IPersonWithPhoto[];
   insights: IInsightDoc[];
+  /** Home: the next live event post ticked "Show in Events on Home" (ADR-133). */
+  upcomingEvent: IInsightDoc | null;
   /** The Insights page's category tabs, in menu order (ADR-092). */
   categories: { key: string; name: string }[];
   /** The awards flagged for Home, in order. */

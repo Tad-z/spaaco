@@ -3,6 +3,7 @@ import { UnauthenticatedError } from '../../core/errors.js';
 import {
   archivePracticeArea,
   duplicatePracticeArea,
+  withTaggedPosts,
 } from '../../services/practice-area-admin.service.js';
 import type { ActorContext } from '../../services/content.service.js';
 import { buildExpanded } from '../../services/expand.service.js';
@@ -22,12 +23,13 @@ import {
 
 const actorContext = (req: Request): ActorContext => {
   if (!req.user) throw new UnauthenticatedError();
-  return { actorId: req.user.id, roles: req.user.roles };
+  return { actorId: req.user.id, role: req.user.role };
 };
 
 async function serialize(doc: StoredDoc): Promise<ReturnType<typeof toAdminContent>> {
   const { mediaIds, personIds } = collectExpandTargets('practice-areas', [doc]);
-  return toAdminContent('practice-areas', doc, await buildExpanded(mediaIds, personIds));
+  const [counted] = await withTaggedPosts([doc]);
+  return toAdminContent('practice-areas', counted ?? doc, await buildExpanded(mediaIds, personIds));
 }
 
 export async function duplicatePracticeAreaHandler(req: Request, res: Response): Promise<void> {

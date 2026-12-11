@@ -235,6 +235,52 @@ export const listLatestInsights = (
     options
   );
 
+/**
+ * Posts ticked "Show on Home" (ADR-133), newest first, for the front of
+ * Home's Recent Publications. Events are not among them: their tick puts
+ * them up for Home's next upcoming event instead.
+ */
+export const listShownOnHome = (
+  options: PreviewOptions = {},
+  limit: number = CONTENT_LIMITS.homeLatestInsights
+): Promise<IInsightDoc[]> =>
+  findCards(
+    {
+      ...publishedFilter(options),
+      ...mainListingFilter(),
+      showOnHome: true,
+      type: { $ne: 'event' },
+    },
+    -1,
+    0,
+    limit,
+    options
+  );
+
+/** The soonest live event ticked "Show in Events on Home" that has not started (I7, ADR-133). */
+export async function nextHomeEvent(
+  options: PreviewOptions = {},
+  now: Date = new Date()
+): Promise<IInsightDoc | null> {
+  const [event] = await Insight.find({
+    ...publishedFilter(options),
+    type: 'event',
+    showOnHome: true,
+    'event.startsAt': { $gte: now },
+  })
+    .select(CARD_FIELDS)
+    .populate('coverImage')
+    .populate('authorPhoto')
+    .populate(publishedPopulate('practiceAreas', options))
+    .populate(personCardPopulate('author', options))
+    .sort({ 'event.startsAt': 1, _id: 1 })
+    .limit(1)
+    .lean<IInsightDoc[]>();
+  if (event === undefined) return null;
+  const [withCover] = await withCategoryCovers([event]);
+  return withCover ?? null;
+}
+
 /** Pinned insights, in the order given; drafts drop out (ADR-084). */
 export async function listInsightsByIds(
   ids: readonly Types.ObjectId[],

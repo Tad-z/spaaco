@@ -31,7 +31,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  token = (await createTestUser({ roles: ['comms_editor'] })).token;
+  token = (await createTestUser({ role: 'comms_editor' })).token;
 });
 
 type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
@@ -271,8 +271,8 @@ describe('the review workflow (ADR-093)', () => {
 
   it('runs submit, comment, send back, resolve, resubmit and approve with a schedule', async () => {
     const writer = await Person.create(makePersonDoc({ lastName: 'Writer' }));
-    const author = await createTestUser({ roles: ['author'], person: writer._id });
-    const reviewer = await createTestUser({ roles: ['reviewer'] });
+    const author = await createTestUser({ role: 'author', person: writer._id });
+    const reviewer = await createTestUser({ role: 'reviewer' });
     const post = await Insight.create(
       makeInsightDoc({
         title: 'New tax rules',
@@ -339,9 +339,31 @@ describe('the review workflow (ADR-093)', () => {
     expect(approved.body.data.draftState.scheduledFor).toBe(at);
   });
 
+  it('lets the author edit until the reviewer opens the post (ADR-133)', async () => {
+    const writer = await Person.create(makePersonDoc({ lastName: 'Writer' }));
+    const author = await createTestUser({ role: 'author', person: writer._id });
+    const reviewer = await createTestUser({ role: 'reviewer' });
+    const post = await Insight.create(makeInsightDoc({ title: 'Draft', author: writer._id }));
+    const id = post._id.toString();
+    await as(author.token, 'post', `/insights/${id}/submit`)
+      .send({ reviewer: reviewer.user._id.toString() })
+      .expect(200);
+    const edit = async (): Promise<request.Response> => {
+      const read = await as(author.token, 'get', `/content/insights/${id}`);
+      return as(author.token, 'patch', `/content/insights/${id}`)
+        .set('If-Match', String(read.body.data.revision))
+        .send({ title: 'Draft, edited' });
+    };
+
+    expect((await edit()).status).toBe(200);
+    const opened = await as(reviewer.token, 'get', `/content/insights/${id}`);
+    expect(opened.body.data.review.openedAt).not.toBeNull();
+    expect((await edit()).status).toBe(409);
+  });
+
   it('refuses a submission without a reviewer, or to someone who cannot approve', async () => {
     const post = await Insight.create(makeInsightDoc());
-    const author = await createTestUser({ roles: ['author'] });
+    const author = await createTestUser({ role: 'author' });
 
     const missing = await admin('post', `/insights/${post._id.toString()}/submit`).send({});
     const notAReviewer = await admin('post', `/insights/${post._id.toString()}/submit`).send({
@@ -354,7 +376,7 @@ describe('the review workflow (ADR-093)', () => {
 
   it('answers 404 for a post that does not exist and 409 for a comment outside review', async () => {
     const post = await Insight.create(makeInsightDoc());
-    const reviewer = await createTestUser({ roles: ['reviewer'] });
+    const reviewer = await createTestUser({ role: 'reviewer' });
 
     const missing = await admin('post', '/insights/665f1a2b3c4d5e6f70819293/submit').send({
       reviewer: reviewer.user._id.toString(),
@@ -480,6 +502,49 @@ describe('bulk changes, unpublish options and the duplicate warning (ADR-094)', 
       }),
     ]);
     expect(missing.status).toBe(404);
+  });
+
+  it("filters posts by practice area and schedule, and counts each area's posts", async () => {
+    const area = await PracticeArea.create(makePracticeAreaDoc({ status: 'published' }));
+    const tagged = await livePost({ practiceAreas: [area._id] });
+    await livePost();
+    const later = await Insight.create(makeInsightDoc());
+    const at = new Date(Date.now() + 86_400_000).toISOString();
+    await admin('post', `/content/insights/${later._id.toString()}/publish`)
+      .send({ at })
+      .expect(200);
+
+    const byArea = await admin('get', `/content/insights?practiceArea=${area._id.toString()}`);
+    const scheduled = await admin('get', '/content/insights?scheduled=true');
+    const areas = await admin('get', '/content/practice-areas');
+
+    expectToMatchContract(byArea, 'get', '/api/v1/admin/content/insights');
+    expect(byArea.body.data.map((p: { id: string }) => p.id)).toEqual([tagged._id.toString()]);
+    expect(scheduled.body.data.map((p: { id: string }) => p.id)).toEqual([later._id.toString()]);
+    expectToMatchContract(areas, 'get', '/api/v1/admin/content/practice-areas');
+    expect(areas.body.data[0].taggedPosts).toBe(1);
+  });
+
+  it('puts posts ticked Show on Home first, and the next such event on Home', async () => {
+    await runSeed();
+    const article = await livePost({
+      title: 'Shown on Home',
+      showOnHome: true,
+      publishedAt: new Date('2020-01-01'),
+    });
+    const event = await livePost({
+      title: 'Coming seminar',
+      type: 'event',
+      categories: ['events'],
+      showOnHome: true,
+      event: { startsAt: new Date('2099-01-21T07:00:00.000Z'), venue: 'Lagos' },
+    });
+
+    const res = await request(app).get('/api/v1/pages/home');
+
+    expectToMatchContract(res, 'get', '/api/v1/pages/{key}');
+    expect(res.body.data.latestInsights[0].slug).toBe(article.slug);
+    expect(res.body.data.upcomingEvent.slug).toBe(event.slug);
   });
 
   it('shows picked featured posts and the listing settings on the public page', async () => {

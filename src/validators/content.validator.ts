@@ -249,6 +249,7 @@ const insightBase = z
     // Photos and videos, in order (ADR-072).
     gallery: z.array(objectId).max(40).optional(),
     featured: z.boolean().optional(),
+    showOnHome: z.boolean().optional(),
     // The date the insight shows (ADR-073). Only an admin may change it, and
     // the service audits the change; any role may send back what a GET gave.
     publishedAt: z.string().datetime({ offset: true }).nullable().optional(),
@@ -369,6 +370,7 @@ const awardCreate = z
     year: z.number().int().min(1900).max(2200),
     badge: objectIdRef.optional(),
     featuredOnHome: z.boolean().optional(),
+    awardedTo: objectIdRef.optional(),
   })
   .strict();
 
@@ -640,6 +642,9 @@ export const listContentQuery = pagination.extend({
   cause: objectId.optional(),
   partner: objectId.optional(),
   year: z.coerce.number().int().min(1967).max(2200).optional(),
+  // I1's "Scheduled" filter and the posts tagged with an area (ADR-133).
+  scheduled: z.literal('true').optional(),
+  practiceArea: objectId.optional(),
 });
 
 export const reorderBody = z.object({ ids: z.array(objectId).min(1).max(500) });
