@@ -5,7 +5,12 @@ import { CONTENT_COLLECTIONS } from '../constants/content-collections.js';
 import type { CacheEntity } from '../constants/cache-tags.js';
 import { NotFoundError, ValidationError } from '../core/errors.js';
 import { logger } from '../core/logger.js';
-import { findLinks, isWordPressLink, replaceLink } from '../helpers/link-scan.helper.js';
+import {
+  findLinks,
+  isWordPressLink,
+  removeLink,
+  replaceLink,
+} from '../helpers/link-scan.helper.js';
 import {
   isExternalTarget,
   normaliseRedirectPath,
@@ -207,12 +212,14 @@ export interface FixLinkInput {
   readonly url: string;
   readonly mediaId?: string;
   readonly to?: string;
+  readonly remove?: true;
   readonly redirect: boolean;
 }
 
 export interface FixLinkResult {
   readonly url: string;
-  readonly replacedWith: string;
+  /** Null when the link was removed rather than replaced. */
+  readonly replacedWith: string | null;
   readonly places: number;
   readonly redirectFrom: string | null;
 }
@@ -255,7 +262,10 @@ interface PendingWrite {
 }
 
 /** Every write the fix needs, worked out before anything is changed. */
-async function plannedWrites(from: string, to: string): Promise<PendingWrite[]> {
+async function plannedWrites(from: string, to: string | null): Promise<PendingWrite[]> {
+  const edit = (value: Record<string, unknown>): { changed: Record<string, unknown> } =>
+    to === null ? removeLink(value, from) : replaceLink(value, from, to);
+
   const writes: PendingWrite[] = [];
 
   for (const scanned of SCANNED) {
@@ -263,7 +273,7 @@ async function plannedWrites(from: string, to: string): Promise<PendingWrite[]> 
     // `path()` is typed as always returning, but is undefined for a missing path.
     const revisioned = (model.schema.path('revision') as unknown) !== undefined;
     for (const doc of await model.find({}).lean<LeanDoc[]>()) {
-      const { changed } = replaceLink(doc, from, to);
+      const { changed } = edit(doc);
       if (Object.keys(changed).length === 0) continue;
       const key = doc[scanned.tagField];
       writes.push({
@@ -280,7 +290,7 @@ async function plannedWrites(from: string, to: string): Promise<PendingWrite[]> 
   const drafts = await Draft.find({}).select('data').lean<LeanDoc[]>();
   for (const draft of drafts) {
     const data = (draft.data ?? {}) as Record<string, unknown>;
-    const { changed } = replaceLink(data, from, to);
+    const { changed } = edit(data);
     if (Object.keys(changed).length === 0) continue;
     writes.push({
       model: Draft as unknown as Model<unknown>,
@@ -299,19 +309,16 @@ export async function fixBrokenLink(
   input: FixLinkInput,
   context: { actorId?: Types.ObjectId } = {}
 ): Promise<FixLinkResult> {
-  const replacedWith = await replacementFor(input);
-  const from = input.redirect ? redirectSource(input.url) : null;
+  const replacedWith = input.remove === true ? null : await replacementFor(input);
+  const from = input.redirect && replacedWith !== null ? redirectSource(input.url) : null;
 
   const writes = await plannedWrites(input.url, replacedWith);
   if (writes.length === 0) throw new NotFoundError('Link');
 
   // The redirect first: it is the step that can still be refused (409, a
   // loop), and refusing it should leave the content as it was.
-  if (from !== null) {
-    await createRedirect(
-      { from, to: replacedWith, note: 'Added when fixing a broken link' },
-      context
-    );
+  if (from !== null && replacedWith !== null) {
+    await createRedirect({ from, to: replacedWith }, context);
   }
 
   for (const write of writes) {

@@ -11,7 +11,7 @@ import {
 import { Redirect } from '../models/index.js';
 import { record } from './audit.service.js';
 import type { IRedirect } from '../interfaces/redirect.interface.js';
-import type { RedirectSource, RedirectType } from '../types/api.js';
+import type { RedirectType } from '../types/api.js';
 
 /**
  * Redirects (ADR-083): kept by hand, or created when a live item's address
@@ -25,7 +25,6 @@ export interface RedirectInput {
   readonly from?: string;
   readonly to?: string;
   readonly type?: RedirectType;
-  readonly note?: string | null;
 }
 
 interface Actor {
@@ -93,12 +92,10 @@ const taken = (): ConflictError =>
 
 export async function listRedirects(options: {
   q?: string;
-  source?: RedirectSource;
   page: number;
   pageSize: number;
 }): Promise<{ items: IRedirect[]; total: number }> {
   const filter: Record<string, unknown> = {};
-  if (options.source !== undefined) filter.source = options.source;
   if (options.q !== undefined && options.q !== '') {
     const pattern = new RegExp(escapeRegex(options.q), 'i');
     filter.$or = [{ from: pattern }, { to: pattern }];
@@ -131,7 +128,6 @@ export async function createRedirect(
         to,
         type: input.type ?? 301,
         source: 'manual',
-        note: input.note ?? null,
         createdBy: context.actorId ?? null,
       })
     ).toObject<IRedirect>();
@@ -163,7 +159,6 @@ export async function updateRedirect(
 
   const set: Record<string, unknown> = { from, to };
   if (input.type !== undefined) set.type = input.type;
-  if (input.note !== undefined) set.note = input.note;
 
   let updated: IRedirect | null;
   try {
@@ -211,7 +206,7 @@ export async function redirectOnRename(
     { from },
     {
       $set: { to, type: 301, source: 'auto' },
-      $setOnInsert: { note: null, hits: [], createdBy: context.actorId ?? null },
+      $setOnInsert: { hits: [], createdBy: context.actorId ?? null },
     },
     { upsert: true, new: true, runValidators: true }
   ).lean<IRedirect | null>();

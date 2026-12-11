@@ -16,6 +16,7 @@ import { requireAuth } from '../../middlewares/require-auth.middleware.js';
 import { requireContentPermission } from '../../middlewares/require-permission.middleware.js';
 import type { ContentAction } from '../../middlewares/require-permission.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
+import { idParams } from '../../validators/common.validator.js';
 import { ifMatch } from '../../middlewares/if-match.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
 import { publishBody } from '../../validators/publish.validator.js';
@@ -104,10 +105,14 @@ adminContentRoutes.delete(
   discardContentDraftHandler
 );
 
+// Only a post's schedule can be cancelled: I4-3 is the one screen that offers
+// it ("You can change or cancel this until it goes live", ADR-132).
 adminContentRoutes.delete(
-  '/content/:collection/:id/schedule',
-  ...guards('publish'),
-  validate({ params: adminItemParams }),
+  '/content/insights/:id/schedule',
+  noStore,
+  requireAuth(),
+  requireContentPermission('publish', 'insights'),
+  validate({ params: idParams }),
   cancelContentScheduleHandler
 );
 

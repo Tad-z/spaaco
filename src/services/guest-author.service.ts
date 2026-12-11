@@ -12,8 +12,8 @@ import type { ActorContext } from './content.service.js';
  *
  * A post names its guest in `authorName` or a co-author's `name`, which the
  * insight editor fills from this list, so a guest's posts are found by name.
- * Renaming a guest renames their bylines; linking one to a profile moves the
- * bylines to it.
+ * Linking one to a profile moves the bylines to it. O9 offers only Add and
+ * Link to a profile, so a guest is never renamed or deleted by hand (ADR-132).
  */
 
 export type GuestAuthorWithPosts = IGuestAuthor & { posts: number };
@@ -68,52 +68,6 @@ export async function createGuestAuthor(
     if (isDuplicateKey(error)) throw taken();
     throw error;
   }
-}
-
-/** Renames carry through to the bylines that name them. */
-export async function updateGuestAuthor(
-  id: string,
-  input: GuestAuthorInput,
-  context: ActorContext = {}
-): Promise<GuestAuthorWithPosts> {
-  const before = await findGuest(id);
-  await assertMediaKinds('GuestAuthor', { ...input });
-
-  let updated: IGuestAuthor | null;
-  try {
-    updated = await GuestAuthor.findByIdAndUpdate(
-      id,
-      { $set: input },
-      { new: true, runValidators: true }
-    ).lean<IGuestAuthor | null>();
-  } catch (error) {
-    if (isDuplicateKey(error)) throw taken();
-    throw error;
-  }
-  if (!updated) throw new NotFoundError('Guest author');
-
-  if (updated.name !== before.name) {
-    await Insight.updateMany(
-      { authorName: before.name },
-      { $set: { authorName: updated.name }, $inc: { revision: 1 } }
-    );
-    await Insight.updateMany(
-      { 'coAuthors.name': before.name },
-      { $set: { 'coAuthors.$[credit].name': updated.name }, $inc: { revision: 1 } },
-      { arrayFilters: [{ 'credit.name': before.name }] }
-    );
-    invalidateEntity('insight');
-  }
-
-  await audit('update', updated, context);
-  return withPosts(updated);
-}
-
-/** Their posts keep the byline as plain text. */
-export async function deleteGuestAuthor(id: string, context: ActorContext = {}): Promise<void> {
-  const guest = await GuestAuthor.findByIdAndDelete(id).lean<IGuestAuthor | null>();
-  if (!guest) throw new NotFoundError('Guest author');
-  await audit('delete', guest, context);
 }
 
 /**

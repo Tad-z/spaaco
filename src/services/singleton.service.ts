@@ -8,14 +8,7 @@ import { resolveLayout } from '../helpers/page-layout.helper.js';
 import { invalidateEntity } from './cache.service.js';
 import { assertMediaKinds } from './media.service.js';
 import { record } from './audit.service.js';
-import {
-  cancelSchedule,
-  deleteDraft,
-  findDraft,
-  saveDraft,
-  scheduleDraft,
-  toDraftState,
-} from './draft.service.js';
+import { deleteDraft, findDraft, saveDraft, scheduleDraft, toDraftState } from './draft.service.js';
 import { recordVersion } from './version.service.js';
 import { LegalPage, Page, Settings } from '../models/index.js';
 import { schemaForPage } from '../validators/pages/index.js';
@@ -424,22 +417,6 @@ export async function discardSingletonDraft(
   await record({
     actor: context.actorId ?? null,
     action: `${config.entity}.discard`,
-    entity: config.model.modelName,
-    meta: auditKey(config),
-  });
-  return getSingleton(config);
-}
-
-/** Keep the changes, but stop them going live by themselves. */
-export async function cancelSingletonSchedule(
-  config: SingletonConfig,
-  context: ActorContext = {}
-): Promise<SingletonDoc> {
-  await getLive(config);
-  await cancelSchedule(config.draft.entity, config.draft.key);
-  await record({
-    actor: context.actorId ?? null,
-    action: `${config.entity}.unschedule`,
     entity: config.model.modelName,
     meta: auditKey(config),
   });

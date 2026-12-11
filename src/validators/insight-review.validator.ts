@@ -24,8 +24,9 @@ export const sendBackBody = z.object({ message: z.string().trim().min(1).max(200
 export const approveBody = z
   .object({
     at: z.string().datetime({ offset: true }).nullable().optional(),
-    note: z.string().trim().max(200).nullable().optional(),
     notifyAuthor: z.boolean().default(true),
+    // "Show on Home in Recent Publications" (I4-3, ADR-133).
+    showOnHome: z.boolean().optional(),
   })
   .strict()
   .default({});

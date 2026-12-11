@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import {
   listTrashHandler,
-  purgeTrashHandler,
+  previewTrashRestoreHandler,
   restoreTrashHandler,
 } from '../../controllers/admin/trash.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
@@ -16,7 +16,8 @@ import {
 
 /**
  * Trash (ADR-077), under `/admin/trash`. Editors may list and restore, as they
- * may delete; deleting for good is for administrators only.
+ * may delete. Nothing is deleted for good by hand: T6 shows only "Items are
+ * deleted for good after 30 days", which the daily job does (ADR-132).
  */
 export const adminTrashRoutes: Router = Router();
 
@@ -29,6 +30,16 @@ adminTrashRoutes.get(
   listTrashHandler
 );
 
+// "Comes back with" before a restore (T6-2, ADR-135).
+adminTrashRoutes.get(
+  '/trash/:id/restore-preview',
+  noStore,
+  requireAuth(),
+  requirePermission('edit_pages'),
+  validate({ params: trashItemParams }),
+  previewTrashRestoreHandler
+);
+
 adminTrashRoutes.post(
   '/trash/:id/restore',
   noStore,
@@ -36,13 +47,4 @@ adminTrashRoutes.post(
   requirePermission('edit_pages'),
   validate({ params: trashItemParams, body: restoreTrashBody }),
   restoreTrashHandler
-);
-
-adminTrashRoutes.delete(
-  '/trash/:id',
-  noStore,
-  requireAuth(),
-  requirePermission('users_roles_settings'),
-  validate({ params: trashItemParams }),
-  purgeTrashHandler
 );

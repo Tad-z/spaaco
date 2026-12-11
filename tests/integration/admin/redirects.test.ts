@@ -23,7 +23,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  token = (await createTestUser({ roles: ['comms_editor'] })).token;
+  token = (await createTestUser({ role: 'comms_editor' })).token;
 });
 
 const admin = (method: 'get' | 'post' | 'patch' | 'delete', path: string): request.Test =>
@@ -34,7 +34,6 @@ describe('managing redirects', () => {
     const created = await admin('post', '/redirects').send({
       from: 'https://spaajibade.com/Our-Team/?ref=old',
       to: '/people',
-      note: 'The old WordPress team page',
     });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     expectToMatchContract(created, 'post', '/api/v1/admin/redirects');

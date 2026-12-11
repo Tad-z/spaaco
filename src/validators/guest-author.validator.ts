@@ -10,17 +10,10 @@ export const createGuestAuthorBody = z
   .object({ name, organisation: organisation.optional(), photo: objectIdRef.optional() })
   .strict();
 
-export const updateGuestAuthorBody = z
-  .object({ name, organisation, photo: objectIdRef })
-  .partial()
-  .strict()
-  .refine((value) => Object.keys(value).length > 0, { message: 'send at least one field' });
-
 /** Their posts move to `person`; the guest is removed unless `keepGuest` is set. */
 export const linkGuestAuthorBody = z
   .object({ person: objectId, keepGuest: z.boolean().default(false) })
   .strict();
 
 export type CreateGuestAuthorBody = z.infer<typeof createGuestAuthorBody>;
-export type UpdateGuestAuthorBody = z.infer<typeof updateGuestAuthorBody>;
 export type LinkGuestAuthorBody = z.infer<typeof linkGuestAuthorBody>;

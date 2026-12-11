@@ -1,8 +1,5 @@
 import { Router } from 'express';
 import {
-  cancelAdminLegalPageScheduleHandler,
-  cancelAdminPageScheduleHandler,
-  cancelAdminSettingsScheduleHandler,
   deletePageSectionHandler,
   discardAdminLegalPageDraftHandler,
   discardAdminPageDraftHandler,
@@ -33,8 +30,9 @@ import { publishBody } from '../../validators/publish.validator.js';
  * Pages, settings and legal pages, under `/admin/pages/:key`, `/admin/settings`
  * and `/admin/legal/:key`.
  *
- * Reads and saves need `edit_pages`; publishing, discarding a draft and
- * cancelling a schedule need `publish_pages` (ADR-079).
+ * Reads and saves need `edit_pages`; publishing (now or at a time) and
+ * discarding a draft need `publish_pages` (ADR-079). A page's schedule is
+ * changed by publishing again; no screen cancels one (ADR-132).
  */
 export const adminSingletonRoutes: Router = Router();
 
@@ -115,12 +113,6 @@ adminSingletonRoutes.delete(
   validate({ params: pageKeyParams }),
   discardAdminPageDraftHandler
 );
-adminSingletonRoutes.delete(
-  '/pages/:key/schedule',
-  ...publishGuards,
-  validate({ params: pageKeyParams }),
-  cancelAdminPageScheduleHandler
-);
 
 adminSingletonRoutes.post(
   '/settings/publish',
@@ -129,11 +121,6 @@ adminSingletonRoutes.post(
   publishAdminSettingsHandler
 );
 adminSingletonRoutes.delete('/settings/draft', ...publishGuards, discardAdminSettingsDraftHandler);
-adminSingletonRoutes.delete(
-  '/settings/schedule',
-  ...publishGuards,
-  cancelAdminSettingsScheduleHandler
-);
 
 adminSingletonRoutes.post(
   '/legal/:key/publish',
@@ -146,12 +133,6 @@ adminSingletonRoutes.delete(
   ...publishGuards,
   validate({ params: legalKeyParams }),
   discardAdminLegalPageDraftHandler
-);
-adminSingletonRoutes.delete(
-  '/legal/:key/schedule',
-  ...publishGuards,
-  validate({ params: legalKeyParams }),
-  cancelAdminLegalPageScheduleHandler
 );
 
 // "Delete section" (ADR-078).

@@ -18,7 +18,6 @@ const redirectSchema = new Schema<IRedirect>(
     to: { type: String, required: true, maxlength: 2048 },
     type: { type: Number, required: true, enum: REDIRECTS.types, default: 301 },
     source: { type: String, required: true, enum: REDIRECT_SOURCES.values, default: 'manual' },
-    note: { type: String, default: null, trim: true, maxlength: 300 },
     hits: { type: [hitSchema], default: [] },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   },

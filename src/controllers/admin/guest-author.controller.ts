@@ -2,10 +2,8 @@ import type { Request, Response } from 'express';
 import { UnauthenticatedError } from '../../core/errors.js';
 import {
   createGuestAuthor,
-  deleteGuestAuthor,
   linkGuestAuthor,
   listGuestAuthors,
-  updateGuestAuthor,
 } from '../../services/guest-author.service.js';
 import type { GuestAuthorWithPosts } from '../../services/guest-author.service.js';
 import type { ActorContext } from '../../services/content.service.js';
@@ -20,14 +18,13 @@ import { idParams } from '../../validators/common.validator.js';
 import {
   createGuestAuthorBody,
   linkGuestAuthorBody,
-  updateGuestAuthorBody,
 } from '../../validators/guest-author.validator.js';
 
-/** Guest authors (ADR-087). */
+/** Guest authors (ADR-087): list, add and link to a profile (O9, ADR-132). */
 
 const actorContext = (req: Request): ActorContext => {
   if (!req.user) throw new UnauthenticatedError();
-  return { actorId: req.user.id, roles: req.user.roles };
+  return { actorId: req.user.id, role: req.user.role };
 };
 
 async function serialize(guests: GuestAuthorWithPosts[]): Promise<GuestAuthorAdmin[]> {
@@ -46,18 +43,6 @@ export async function listGuestAuthorsHandler(_req: Request, res: Response): Pro
 export async function createGuestAuthorHandler(req: Request, res: Response): Promise<void> {
   const body = readBody(req, createGuestAuthorBody);
   res.status(201).json({ data: await one(await createGuestAuthor(body, actorContext(req))) });
-}
-
-export async function updateGuestAuthorHandler(req: Request, res: Response): Promise<void> {
-  const { id } = readParams(req, idParams);
-  const body = readBody(req, updateGuestAuthorBody);
-  res.json({ data: await one(await updateGuestAuthor(id, body, actorContext(req))) });
-}
-
-export async function deleteGuestAuthorHandler(req: Request, res: Response): Promise<void> {
-  const { id } = readParams(req, idParams);
-  await deleteGuestAuthor(id, actorContext(req));
-  res.status(204).end();
 }
 
 export async function linkGuestAuthorHandler(req: Request, res: Response): Promise<void> {

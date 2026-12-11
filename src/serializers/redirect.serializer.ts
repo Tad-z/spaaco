@@ -20,7 +20,6 @@ export function toRedirectAdmin(redirect: IRedirect): RedirectAdmin {
     to: redirect.to,
     type: redirect.type,
     source: redirect.source,
-    note: redirect.note ?? null,
     hitsLast30Days: hitsLast30Days(redirect),
     createdAt: redirect.createdAt.toISOString(),
     updatedAt: redirect.updatedAt.toISOString(),

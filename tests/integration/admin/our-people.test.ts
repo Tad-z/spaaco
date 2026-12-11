@@ -38,7 +38,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  token = (await createTestUser({ roles: ['comms_editor'] })).token;
+  token = (await createTestUser({ role: 'comms_editor' })).token;
 });
 
 const admin = (method: 'get' | 'post' | 'patch' | 'delete', path: string): request.Test =>
@@ -214,23 +214,6 @@ describe('guest authors', () => {
     expect(listed.body.data).toHaveLength(1);
 
     expect((await admin('post', '/guest-authors').send({ name: ' ' })).status).toBe(400);
-  });
-
-  it('renames their bylines with them, and 404s an unknown one', async () => {
-    const post = await Insight.create(makeInsightDoc({ authorName: 'Old Byline' }));
-    const guest = await GuestAuthor.create({ name: 'Old Byline' });
-
-    const res = await admin('patch', `/guest-authors/${String(guest._id)}`).send({
-      name: 'New Byline',
-    });
-    expect(res.status).toBe(200);
-    expectToMatchContract(res, 'patch', '/api/v1/admin/guest-authors/{id}');
-    expect((await Insight.findById(post._id).lean())?.authorName).toBe('New Byline');
-
-    const unknown = await admin('patch', '/guest-authors/665f1a2b3c4d5e6f70819293').send({
-      name: 'Anyone',
-    });
-    expect(unknown.status).toBe(404);
   });
 
   it('links one to a profile: their posts move to it and the guest goes', async () => {

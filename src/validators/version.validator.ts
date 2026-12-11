@@ -15,11 +15,4 @@ export const contentVersionParams = adminItemParams.extend({ number });
 
 export const listVersionsQuery = pagination;
 
-/** `POST …/versions/{number}/restore`. No body restores as a draft. */
-export const restoreVersionBody = z
-  .object({ publish: z.boolean().optional() })
-  .strict()
-  .default({});
-
 export type ListVersionsQuery = z.infer<typeof listVersionsQuery>;
-export type RestoreVersionBody = z.infer<typeof restoreVersionBody>;

@@ -20,9 +20,10 @@ import type { PageKey } from '../types/api.js';
  *
  * A restore is an edit: the version's content goes back through the record's
  * own save path, over the revision current now, so it is validated exactly as
- * an editor's change would be and lands as a draft. With `publish` the draft
- * is then published, which records a new version. History itself is never
- * rewritten, so restoring is always undoable.
+ * an editor's change would be, and is then published at once, which records
+ * a new version: the design offers only "Restore and publish" (E3-4,
+ * ADR-132). History itself is never rewritten, so restoring is always
+ * undoable.
  */
 
 const restoredNote = (number: number): string => `Restored version ${String(number)}`;
@@ -30,7 +31,6 @@ const restoredNote = (number: number): string => `Restored version ${String(numb
 export async function restoreSingletonVersion(
   config: SingletonConfig,
   number: number,
-  publish: boolean,
   context: ActorContext = {}
 ): Promise<SingletonDoc> {
   const current = await getSingleton(config);
@@ -39,9 +39,6 @@ export async function restoreSingletonVersion(
   const body = Object.fromEntries(
     Object.entries(version.data).filter(([field]) => !SINGLETON_META.has(field))
   );
-  // A legal page's status applies at once (ADR-057), so a draft restore keeps
-  // the status it has now rather than publishing or withdrawing the page.
-  if (!publish && 'status' in current) body.status = current.status;
   // A page version saved before a section was added lacks it in its layout.
   if (config.entity === 'page' && Array.isArray(body.layout)) {
     body.layout = resolveLayout(config.draft.key as PageKey, body.layout);
@@ -50,7 +47,7 @@ export async function restoreSingletonVersion(
   await replaceSingleton(config, current.revision, body, context);
 
   const draft = await findDraft(config.draft.entity, config.draft.key);
-  if (publish && draft !== null && Object.keys(draft.data).length > 0) {
+  if (draft !== null && Object.keys(draft.data).length > 0) {
     return publishSingleton(config, null, context, restoredNote(number));
   }
   return getSingleton(config);
@@ -60,7 +57,6 @@ export async function restoreContentVersion(
   collection: AdminCollection,
   id: string,
   number: number,
-  publish: boolean,
   context: ContentActor = {}
 ): Promise<ContentDoc> {
   const current = await getContentForAdmin(collection, id);
@@ -76,13 +72,11 @@ export async function restoreContentVersion(
 
   await saveContent(collection, id, current.revision, body, context);
 
-  if (publish) {
-    const live = await getContent(collection, id);
-    const draft = await findDraft(collection, id);
-    const changed = draft !== null && Object.keys(draft.data).length > 0;
-    if (live.status !== 'published' || changed) {
-      return publishContent(collection, id, null, context, restoredNote(number));
-    }
+  const live = await getContent(collection, id);
+  const draft = await findDraft(collection, id);
+  const changed = draft !== null && Object.keys(draft.data).length > 0;
+  if (live.status !== 'published' || changed) {
+    return publishContent(collection, id, null, context, restoredNote(number));
   }
   return getContentForAdmin(collection, id);
 }

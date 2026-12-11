@@ -5,10 +5,8 @@ import {
 } from '../../controllers/admin/people.controller.js';
 import {
   createGuestAuthorHandler,
-  deleteGuestAuthorHandler,
   linkGuestAuthorHandler,
   listGuestAuthorsHandler,
-  updateGuestAuthorHandler,
 } from '../../controllers/admin/guest-author.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
 import { requirePermission } from '../../middlewares/require-permission.middleware.js';
@@ -19,7 +17,6 @@ import { leaveBody } from '../../validators/person.validator.js';
 import {
   createGuestAuthorBody,
   linkGuestAuthorBody,
-  updateGuestAuthorBody,
 } from '../../validators/guest-author.validator.js';
 
 /**
@@ -50,18 +47,6 @@ adminPeopleRoutes.post(
   ...anyProfile,
   validate({ body: createGuestAuthorBody }),
   createGuestAuthorHandler
-);
-adminPeopleRoutes.patch(
-  '/guest-authors/:id',
-  ...anyProfile,
-  validate({ params: idParams, body: updateGuestAuthorBody }),
-  updateGuestAuthorHandler
-);
-adminPeopleRoutes.delete(
-  '/guest-authors/:id',
-  ...anyProfile,
-  validate({ params: idParams }),
-  deleteGuestAuthorHandler
 );
 adminPeopleRoutes.post(
   '/guest-authors/:id/link',

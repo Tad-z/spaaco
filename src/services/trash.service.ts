@@ -110,14 +110,6 @@ async function purge(item: TrashDoc, actorId: Types.ObjectId | null): Promise<vo
   });
 }
 
-/** Delete one item for good, now. */
-export async function purgeTrashItem(
-  id: string,
-  context: { readonly actorId?: Types.ObjectId } = {}
-): Promise<void> {
-  await purge(await getTrashItem(id), context.actorId ?? null);
-}
-
 /** Everything whose 30 days are up, for the daily job. */
 export async function purgeExpiredTrash(now: Date = new Date()): Promise<number> {
   const expired = await Trash.find({ expiresAt: { $lte: now } }).lean<TrashDoc[]>();

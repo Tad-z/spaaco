@@ -20,7 +20,6 @@ import {
   legalVersionParams,
   listVersionsQuery,
   pageVersionParams,
-  restoreVersionBody,
   versionNumberParams,
 } from '../../validators/version.validator.js';
 
@@ -61,7 +60,7 @@ for (const { kind, base, params, numbered } of singletons) {
   adminVersionRoutes.post(
     `${base}/versions/:number/restore`,
     ...singletonRestore,
-    validate({ params: numbered, body: restoreVersionBody }),
+    validate({ params: numbered }),
     restoreSingletonVersionHandler(kind)
   );
 }
@@ -81,6 +80,6 @@ adminVersionRoutes.get(
 adminVersionRoutes.post(
   '/content/:collection/:id/versions/:number/restore',
   ...contentRestore,
-  validate({ params: contentVersionParams, body: restoreVersionBody }),
+  validate({ params: contentVersionParams }),
   restoreContentVersionHandler
 );

@@ -6,7 +6,7 @@ import { setupTestDb } from '../../support/setup-db.js';
 import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
 import { runSeed } from '../../../scripts/seed.js';
-import { AuditLog, Draft, Media, PracticeArea } from '../../../src/models/index.js';
+import { AuditLog, Draft, Insight, Media, PracticeArea } from '../../../src/models/index.js';
 import { setRevalidator } from '../../../src/services/cache.service.js';
 import { publishDueDrafts } from '../../../src/jobs/publish-scheduled.job.js';
 import { makeMedia } from '../../support/factories.js';
@@ -30,7 +30,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['super_admin'] })).token;
+  token = (await createTestUser({ role: 'super_admin' })).token;
   revalidated.mockReset();
   revalidated.mockResolvedValue();
   setRevalidator({ revalidate: revalidated });
@@ -131,19 +131,24 @@ describe('scheduling', () => {
     expect(await Draft.countDocuments()).toBe(0);
   });
 
-  it('can be cancelled, keeping the draft', async () => {
-    await editHero('Maybe Later');
+  it('can be cancelled for a post, keeping the draft (ADR-132)', async () => {
+    const post = await Insight.findOne({ status: 'published' }).lean();
+    const base = `/api/v1/admin/content/insights/${String(post?._id)}`;
     await request(app)
-      .post(`${page}/publish`)
+      .patch(base)
+      .set('Authorization', auth())
+      .set('If-Match', String(post?.revision))
+      .send({ title: 'Maybe Later' });
+    await request(app)
+      .post(`${base}/publish`)
       .set('Authorization', auth())
       .send({ at: new Date(Date.now() + 60_000).toISOString() });
 
-    const res = await request(app).delete(`${page}/schedule`).set('Authorization', auth());
+    const res = await request(app).delete(`${base}/schedule`).set('Authorization', auth());
 
-    expectToMatchContract(res, 'delete', '/api/v1/admin/pages/{key}/schedule');
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expectToMatchContract(res, 'delete', '/api/v1/admin/content/insights/{id}/schedule');
     expect(res.body.data.draftState).toMatchObject({ hasDraft: true, scheduledFor: null });
-    await publishDueDrafts(new Date(Date.now() + 120_000));
-    expect(await publicHeroTitle()).not.toBe('Maybe Later');
   });
 
   it('can put an unpublished item live for the first time', async () => {

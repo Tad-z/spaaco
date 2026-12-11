@@ -18,7 +18,6 @@ export interface IRedirect {
   to: string;
   type: RedirectType;
   source: RedirectSource;
-  note?: string | null;
   hits: IRedirectHit[];
   createdBy?: Types.ObjectId | null;
   createdAt: Date;

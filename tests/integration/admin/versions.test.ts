@@ -26,7 +26,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['super_admin'] })).token;
+  token = (await createTestUser({ role: 'super_admin' })).token;
 });
 
 const page = '/api/v1/admin/pages/home';
@@ -85,28 +85,14 @@ describe('page versions', () => {
     expect(res.status).toBe(400);
   });
 
-  it('restores an old version as a draft, leaving the site and the history alone', async () => {
+  it('restores and publishes at once, which adds a version (ADR-132)', async () => {
     await publishHero('First');
     await publishHero('Second');
 
     const res = await request(app).post(`${page}/versions/1/restore`).set('Authorization', auth());
 
     expectToMatchContract(res, 'post', '/api/v1/admin/pages/{key}/versions/{number}/restore');
-    expect(res.body.data.hero.title).toBe('First');
-    expect(res.body.data.draftState.hasDraft).toBe(true);
-    expect(await publicHeroTitle()).toBe('Second');
-    expect(await Version.countDocuments({ entity: 'page', key: 'home' })).toBe(2);
-  });
-
-  it('restores and publishes, which adds a version', async () => {
-    await publishHero('First');
-    await publishHero('Second');
-
-    await request(app)
-      .post(`${page}/versions/1/restore`)
-      .set('Authorization', auth())
-      .send({ publish: true });
-
+    expect(res.body.data.draftState.hasDraft).toBe(false);
     expect(await publicHeroTitle()).toBe('First');
     const latest = await Version.findOne({ entity: 'page', key: 'home' }).sort({ number: -1 });
     expect(latest?.number).toBe(3);
@@ -173,7 +159,7 @@ describe('content versions', () => {
       .set('Authorization', auth());
   };
 
-  it('keeps each publish and restores an old one as a draft', async () => {
+  it('keeps each publish and restores an old one, live', async () => {
     const id = await tax();
     await publishSummary(id, 'Summary one.');
     await publishSummary(id, 'Summary two.');
@@ -203,8 +189,8 @@ describe('content versions', () => {
       '/api/v1/admin/content/practice-areas/{id}/versions/{number}/restore'
     );
     expect(restored.body.data.summary).toBe('Summary one.');
-    expect(restored.body.data.draftState.hasDraft).toBe(true);
-    expect((await PracticeArea.findById(id).lean())?.summary).toBe('Summary two.');
+    expect(restored.body.data.draftState.hasDraft).toBe(false);
+    expect((await PracticeArea.findById(id).lean())?.summary).toBe('Summary one.');
   });
 
   it('records the first publish of a new item', async () => {
