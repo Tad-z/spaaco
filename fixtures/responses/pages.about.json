@@ -1,7 +1,16 @@
 {
   "data": {
     "key": "about",
-    "layout": ["hero", "story", "stats", "missionSection", "principles", "awardsList"],
+    "layout": [
+      "hero",
+      "story",
+      "stats",
+      "missionSection",
+      "principles",
+      "awardsList",
+      "faqs",
+      "closingBanner"
+    ],
     "hero": {
       "title": "Who We Are",
       "subtitle": "Integrity isn't a value we list, it's the reason clients keep coming back.",

@@ -1,7 +1,7 @@
 {
   "data": {
     "key": "insights",
-    "layout": ["hero", "listingSection"],
+    "layout": ["hero", "listingSection", "faqs", "closingBanner"],
     "hero": null,
     "featured": [
       {

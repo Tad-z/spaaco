@@ -173,6 +173,14 @@
         {
           "section": "insightsSection",
           "hidden": false
+        },
+        {
+          "section": "faqs",
+          "hidden": false
+        },
+        {
+          "section": "closingBanner",
+          "hidden": false
         }
       ]
     }

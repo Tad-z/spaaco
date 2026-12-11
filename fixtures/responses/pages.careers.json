@@ -1,7 +1,7 @@
 {
   "data": {
     "key": "careers",
-    "layout": ["hero", "jobsSection"],
+    "layout": ["hero", "jobsSection", "faqs", "closingBanner"],
     "hero": {
       "title": "Practice Law, Not Just A Role.",
       "subtitle": "At SPA Ajibade, associates work directly with partners on matters that matter, not behind layers of a rotating team.",
@@ -66,7 +66,7 @@
         "requirements": null,
         "apply": {
           "by": "email",
-          "email": null,
+          "email": "hr@spaajibade.com",
           "subject": null,
           "url": null
         }
@@ -97,7 +97,7 @@
         "requirements": null,
         "apply": {
           "by": "email",
-          "email": null,
+          "email": "hr@spaajibade.com",
           "subject": null,
           "url": null
         }

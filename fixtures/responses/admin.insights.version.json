@@ -45,6 +45,7 @@
       "externalUrl": null,
       "document": null,
       "featured": false,
+      "showOnHome": false,
       "legacy": null,
       "draftState": {
         "hasDraft": false,

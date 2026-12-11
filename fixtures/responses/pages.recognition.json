@@ -1,7 +1,7 @@
 {
   "data": {
     "key": "recognition",
-    "layout": ["directoryPage"],
+    "layout": ["directoryPage", "faqs", "closingBanner"],
     "directoryPage": {
       "awardsEyebrow": "Awards by the years",
       "primaryCta": {

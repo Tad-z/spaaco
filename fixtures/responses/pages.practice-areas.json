@@ -1,7 +1,7 @@
 {
   "data": {
     "key": "practice-areas",
-    "layout": ["hero", "gridSection", "csrBanner"],
+    "layout": ["hero", "gridSection", "csrBanner", "faqs", "closingBanner"],
     "hero": {
       "title": "Our Practice Areas",
       "subtitle": "We've covered enough ground to know that no two matters are really the same.",

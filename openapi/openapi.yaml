@@ -1286,7 +1286,7 @@ paths:
                     username: ada
                     name: Ada Nwosu
                     email: ada@spaajibade.com
-                    roles: [comms_editor]
+                    role: comms_editor
                     permissions:
                       [
                         edit_pages,
@@ -1466,7 +1466,7 @@ paths:
                     username: editor
                     name: Ada Nwosu
                     email: editor@spaajibade.com
-                    roles: [comms_editor]
+                    role: comms_editor
                     permissions:
                       [
                         edit_pages,
@@ -1530,7 +1530,7 @@ paths:
                   username: editor
                   name: Ada Nwosu
                   email: editor@spaajibade.com
-                  roles: [comms_editor]
+                  role: comms_editor
                   permissions:
                     [
                       edit_pages,
@@ -1588,7 +1588,7 @@ paths:
                   username: business_dev
                   name: Chinelo Okafor
                   email: chinelo@spaajibade.com
-                  roles: [intake]
+                  role: intake
                   permissions: [edit_own_profile, bookings_messages]
                   person: null
                   status: active
@@ -1807,7 +1807,7 @@ paths:
                     username: editor
                     name: Ada Nwosu
                     email: editor@spaajibade.com
-                    roles: [comms_editor]
+                    role: comms_editor
                     permissions:
                       [
                         edit_pages,
@@ -1852,7 +1852,7 @@ paths:
             example:
               email: new.associate@spaajibade.com
               name: New Associate
-              roles: [author]
+              role: author
               person: 665f1a2b3c4d5e6f70819299
       responses:
         '201':
@@ -1872,7 +1872,7 @@ paths:
                   username: new.associate
                   name: New Associate
                   email: new.associate@spaajibade.com
-                  roles: [author]
+                  role: author
                   permissions: [write_insights, edit_own_profile, media_library]
                   person: 665f1a2b3c4d5e6f70819299
                   status: invited
@@ -1919,7 +1919,7 @@ paths:
                   username: ada
                   name: Ada Nwosu
                   email: ada@spaajibade.com
-                  roles: [comms_editor]
+                  role: comms_editor
                   permissions:
                     [
                       edit_pages,
@@ -1952,7 +1952,7 @@ paths:
       operationId: updateAdminUser
       summary: Rename a user or change their profile link
       description: |
-        Requires `users_roles_settings`. Roles change through
+        Requires `users_roles_settings`. The role changes through
         `POST /users/{id}/role`, with a note; activation through
         `/deactivate` and `/reactivate` (ADR-080).
       security:
@@ -1983,7 +1983,7 @@ paths:
                   username: ada
                   name: Ada Nwosu
                   email: ada@spaajibade.com
-                  roles: [comms_editor]
+                  role: comms_editor
                   permissions:
                     [
                       edit_pages,
@@ -2013,42 +2013,14 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /api/v1/admin/users/{id}/invite:
-    post:
-      tags: [Admin users]
-      operationId: resendInvitation
-      summary: Send the invitation again
-      description: |
-        A new 7-day link; earlier ones stop working. Only for an account still
-        `invited` (409 otherwise). Audited as `user.invite`.
-      security:
-        - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      responses:
-        '204':
-          description: Done.
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
   /api/v1/admin/users/{id}/role:
     post:
       tags: [Admin users]
       operationId: changeUserRole
       summary: Change a user role, with a note
       description: |
-        Replaces the user's roles with `role`. The note is saved in the audit
-        entry (`user.role.change`, with the old and new roles), which the
+        Sets the user's one role (ADR-131). The note is saved in the audit
+        entry (`user.role.change`, with the old and new role), which the
         activity list shows. Removing the last active `super_admin` is a 409.
       security:
         - bearerAuth: []
@@ -2079,7 +2051,7 @@ paths:
                   username: ada
                   name: Ada Nwosu
                   email: ada@spaajibade.com
-                  roles: [comms_editor]
+                  role: comms_editor
                   permissions:
                     [
                       edit_pages,
@@ -2179,7 +2151,7 @@ paths:
                     username: ada
                     name: Ada Nwosu
                     email: ada@spaajibade.com
-                    roles: [comms_editor]
+                    role: comms_editor
                     permissions:
                       [
                         edit_pages,
@@ -2239,7 +2211,7 @@ paths:
                   username: ada
                   name: Ada Nwosu
                   email: ada@spaajibade.com
-                  roles: [comms_editor]
+                  role: comms_editor
                   permissions:
                     [
                       edit_pages,
@@ -2683,42 +2655,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/v1/admin/content/practice-areas/{id}/schedule:
-    delete:
-      tags:
-        - Admin content
-      operationId: cancelPracticeAreaSchedule
-      summary: Cancel a practice area's scheduled publish
-      description: Keeps the saved changes; they simply no longer go live by themselves.
-      security: *a1
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      responses:
-        '200':
-          description: The practice area.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data: *a2
-              examples:
-                practice-areas:
-                  value:
-                    $ref: ../fixtures/responses/admin.practice-areas.detail.json
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/practice-areas/{id}/versions:
     parameters:
       - $ref: '#/components/parameters/ObjectId'
@@ -2792,14 +2728,8 @@ paths:
         - Admin content
       operationId: restorePracticeAreaVersion
       summary: Restore a published version of a practice area
-      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      description: 'Puts the version''s content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.'
       security: *a1
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           description: The practice area, with the version restored.
@@ -3166,42 +3096,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/v1/admin/content/people/{id}/schedule:
-    delete:
-      tags:
-        - Admin content
-      operationId: cancelPersonSchedule
-      summary: Cancel a attorney's scheduled publish
-      description: Keeps the saved changes; they simply no longer go live by themselves.
-      security: *a3
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      responses:
-        '200':
-          description: The attorney.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data: *a4
-              examples:
-                people:
-                  value:
-                    $ref: ../fixtures/responses/admin.people.detail.json
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/people/{id}/versions:
     parameters:
       - $ref: '#/components/parameters/ObjectId'
@@ -3275,14 +3169,8 @@ paths:
         - Admin content
       operationId: restorePersonVersion
       summary: Restore a published version of a attorney
-      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      description: 'Puts the version''s content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.'
       security: *a3
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           description: The attorney, with the version restored.
@@ -3363,6 +3251,8 @@ paths:
         - $ref: '#/components/parameters/AdminStatus'
         - $ref: '#/components/parameters/InsightCategory'
         - $ref: '#/components/parameters/AdminInsightReview'
+        - $ref: '#/components/parameters/AdminInsightScheduled'
+        - $ref: '#/components/parameters/AdminInsightPracticeArea'
         - $ref: '#/components/parameters/AdminSearch'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -3657,7 +3547,7 @@ paths:
         - Admin content
       operationId: cancelInsightSchedule
       summary: Cancel a insight's scheduled publish
-      description: Keeps the saved changes; they simply no longer go live by themselves.
+      description: Keeps the saved changes; they simply no longer go live by themselves. Publishing again with another `at` changes the time.
       security: *a5
       parameters:
         - $ref: '#/components/parameters/ObjectId'
@@ -3760,14 +3650,8 @@ paths:
         - Admin content
       operationId: restoreInsightVersion
       summary: Restore a published version of a insight
-      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      description: 'Puts the version''s content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.'
       security: *a5
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           description: The insight, with the version restored.
@@ -4134,42 +4018,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/v1/admin/content/offices/{id}/schedule:
-    delete:
-      tags:
-        - Admin content
-      operationId: cancelOfficeSchedule
-      summary: Cancel a office's scheduled publish
-      description: Keeps the saved changes; they simply no longer go live by themselves.
-      security: *a7
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      responses:
-        '200':
-          description: The office.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data: *a8
-              examples:
-                offices:
-                  value:
-                    $ref: ../fixtures/responses/admin.offices.detail.json
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/offices/{id}/versions:
     parameters:
       - $ref: '#/components/parameters/ObjectId'
@@ -4243,14 +4091,8 @@ paths:
         - Admin content
       operationId: restoreOfficeVersion
       summary: Restore a published version of a office
-      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      description: 'Puts the version''s content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.'
       security: *a7
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           description: The office, with the version restored.
@@ -4617,42 +4459,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/v1/admin/content/recognition-directories/{id}/schedule:
-    delete:
-      tags:
-        - Admin content
-      operationId: cancelRecognitionDirectorySchedule
-      summary: Cancel a recognition directory's scheduled publish
-      description: Keeps the saved changes; they simply no longer go live by themselves.
-      security: *a9
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      responses:
-        '200':
-          description: The recognition directory.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data: *a10
-              examples:
-                recognition-directories:
-                  value:
-                    $ref: ../fixtures/responses/admin.recognition-directories.detail.json
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/recognition-directories/{id}/versions:
     parameters:
       - $ref: '#/components/parameters/ObjectId'
@@ -4726,14 +4532,8 @@ paths:
         - Admin content
       operationId: restoreRecognitionDirectoryVersion
       summary: Restore a published version of a recognition directory
-      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      description: 'Puts the version''s content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.'
       security: *a9
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           description: The recognition directory, with the version restored.
@@ -4807,7 +4607,7 @@ paths:
       description: |-
         Every status, not just published.
 
-        `featuredOnHome` puts the badge in the Home Recognition band.
+        `featuredOnHome` puts the badge in the Home Recognition band. `awardedTo` is a person, or null for the firm (ADR-134).
       security: &a11
         - bearerAuth: []
       parameters:
@@ -4853,7 +4653,7 @@ paths:
       description: |-
         A slug is generated when none is given.
 
-        `featuredOnHome` puts the badge in the Home Recognition band.
+        `featuredOnHome` puts the badge in the Home Recognition band. `awardedTo` is a person, or null for the firm (ADR-134).
       security: *a11
       requestBody:
         required: true
@@ -4925,7 +4725,7 @@ paths:
       description: |-
         References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
 
-        `featuredOnHome` puts the badge in the Home Recognition band.
+        `featuredOnHome` puts the badge in the Home Recognition band. `awardedTo` is a person, or null for the firm (ADR-134).
       security: *a11
       responses:
         '200':
@@ -5100,42 +4900,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/v1/admin/content/awards/{id}/schedule:
-    delete:
-      tags:
-        - Admin content
-      operationId: cancelAwardSchedule
-      summary: Cancel a award's scheduled publish
-      description: Keeps the saved changes; they simply no longer go live by themselves.
-      security: *a11
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      responses:
-        '200':
-          description: The award.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data: *a12
-              examples:
-                awards:
-                  value:
-                    $ref: ../fixtures/responses/admin.awards.detail.json
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/awards/{id}/versions:
     parameters:
       - $ref: '#/components/parameters/ObjectId'
@@ -5209,14 +4973,8 @@ paths:
         - Admin content
       operationId: restoreAwardVersion
       summary: Restore a published version of a award
-      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      description: 'Puts the version''s content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.'
       security: *a11
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           description: The award, with the version restored.
@@ -5583,42 +5341,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/v1/admin/content/industries/{id}/schedule:
-    delete:
-      tags:
-        - Admin content
-      operationId: cancelIndustrySchedule
-      summary: Cancel a industry's scheduled publish
-      description: Keeps the saved changes; they simply no longer go live by themselves.
-      security: *a13
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      responses:
-        '200':
-          description: The industry.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data: *a14
-              examples:
-                industries:
-                  value:
-                    $ref: ../fixtures/responses/admin.industries.detail.json
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/industries/{id}/versions:
     parameters:
       - $ref: '#/components/parameters/ObjectId'
@@ -5692,14 +5414,8 @@ paths:
         - Admin content
       operationId: restoreIndustryVersion
       summary: Restore a published version of a industry
-      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      description: 'Puts the version''s content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.'
       security: *a13
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           description: The industry, with the version restored.
@@ -6066,42 +5782,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/v1/admin/content/faqs/{id}/schedule:
-    delete:
-      tags:
-        - Admin content
-      operationId: cancelFaqSchedule
-      summary: Cancel a FAQ's scheduled publish
-      description: Keeps the saved changes; they simply no longer go live by themselves.
-      security: *a15
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      responses:
-        '200':
-          description: The FAQ.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data: *a16
-              examples:
-                faqs:
-                  value:
-                    $ref: ../fixtures/responses/admin.faqs.detail.json
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/faqs/{id}/versions:
     parameters:
       - $ref: '#/components/parameters/ObjectId'
@@ -6175,14 +5855,8 @@ paths:
         - Admin content
       operationId: restoreFaqVersion
       summary: Restore a published version of a FAQ
-      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      description: 'Puts the version''s content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.'
       security: *a15
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           description: The FAQ, with the version restored.
@@ -6549,42 +6223,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/v1/admin/content/jobs/{id}/schedule:
-    delete:
-      tags:
-        - Admin content
-      operationId: cancelJobSchedule
-      summary: Cancel a job's scheduled publish
-      description: Keeps the saved changes; they simply no longer go live by themselves.
-      security: *a17
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      responses:
-        '200':
-          description: The job.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data: *a18
-              examples:
-                jobs:
-                  value:
-                    $ref: ../fixtures/responses/admin.jobs.detail.json
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/jobs/{id}/versions:
     parameters:
       - $ref: '#/components/parameters/ObjectId'
@@ -6658,14 +6296,8 @@ paths:
         - Admin content
       operationId: restoreJobVersion
       summary: Restore a published version of a job
-      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      description: 'Puts the version''s content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.'
       security: *a17
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           description: The job, with the version restored.
@@ -7032,42 +6664,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/v1/admin/content/custom-pages/{id}/schedule:
-    delete:
-      tags:
-        - Admin content
-      operationId: cancelCustomPageSchedule
-      summary: Cancel a custom page's scheduled publish
-      description: Keeps the saved changes; they simply no longer go live by themselves.
-      security: *a19
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      responses:
-        '200':
-          description: The custom page.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data: *a20
-              examples:
-                custom-pages:
-                  value:
-                    $ref: ../fixtures/responses/admin.custom-pages.detail.json
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/custom-pages/{id}/versions:
     parameters:
       - $ref: '#/components/parameters/ObjectId'
@@ -7141,14 +6737,8 @@ paths:
         - Admin content
       operationId: restoreCustomPageVersion
       summary: Restore a published version of a custom page
-      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      description: 'Puts the version''s content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.'
       security: *a19
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           description: The custom page, with the version restored.
@@ -7518,42 +7108,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/v1/admin/content/stories/{id}/schedule:
-    delete:
-      tags:
-        - Admin content
-      operationId: cancelStorySchedule
-      summary: Cancel a story's scheduled publish
-      description: Keeps the saved changes; they simply no longer go live by themselves.
-      security: *a21
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      responses:
-        '200':
-          description: The story.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data: *a22
-              examples:
-                stories:
-                  value:
-                    $ref: ../fixtures/responses/admin.stories.detail.json
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/stories/{id}/versions:
     parameters:
       - $ref: '#/components/parameters/ObjectId'
@@ -7627,14 +7181,8 @@ paths:
         - Admin content
       operationId: restoreStoryVersion
       summary: Restore a published version of a story
-      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      description: 'Puts the version''s content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.'
       security: *a21
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           description: The story, with the version restored.
@@ -8001,42 +7549,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/v1/admin/content/causes/{id}/schedule:
-    delete:
-      tags:
-        - Admin content
-      operationId: cancelCauseSchedule
-      summary: Cancel a cause's scheduled publish
-      description: Keeps the saved changes; they simply no longer go live by themselves.
-      security: *a23
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      responses:
-        '200':
-          description: The cause.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data: *a24
-              examples:
-                causes:
-                  value:
-                    $ref: ../fixtures/responses/admin.causes.detail.json
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/causes/{id}/versions:
     parameters:
       - $ref: '#/components/parameters/ObjectId'
@@ -8110,14 +7622,8 @@ paths:
         - Admin content
       operationId: restoreCauseVersion
       summary: Restore a published version of a cause
-      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      description: 'Puts the version''s content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.'
       security: *a23
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           description: The cause, with the version restored.
@@ -8484,42 +7990,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/v1/admin/content/partners/{id}/schedule:
-    delete:
-      tags:
-        - Admin content
-      operationId: cancelPartnerSchedule
-      summary: Cancel a partner's scheduled publish
-      description: Keeps the saved changes; they simply no longer go live by themselves.
-      security: *a25
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      responses:
-        '200':
-          description: The partner.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data: *a26
-              examples:
-                partners:
-                  value:
-                    $ref: ../fixtures/responses/admin.partners.detail.json
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/partners/{id}/versions:
     parameters:
       - $ref: '#/components/parameters/ObjectId'
@@ -8593,14 +8063,8 @@ paths:
         - Admin content
       operationId: restorePartnerVersion
       summary: Restore a published version of a partner
-      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      description: 'Puts the version''s content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.'
       security: *a25
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           description: The partner, with the version restored.
@@ -8967,42 +8431,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/v1/admin/content/pro-bono/{id}/schedule:
-    delete:
-      tags:
-        - Admin content
-      operationId: cancelProBonoHighlightSchedule
-      summary: Cancel a pro bono highlight's scheduled publish
-      description: Keeps the saved changes; they simply no longer go live by themselves.
-      security: *a27
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      responses:
-        '200':
-          description: The pro bono highlight.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required:
-                  - data
-                properties:
-                  data: *a28
-              examples:
-                pro-bono:
-                  value:
-                    $ref: ../fixtures/responses/admin.pro-bono.detail.json
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /api/v1/admin/content/pro-bono/{id}/versions:
     parameters:
       - $ref: '#/components/parameters/ObjectId'
@@ -9076,14 +8504,8 @@ paths:
         - Admin content
       operationId: restoreProBonoHighlightVersion
       summary: Restore a published version of a pro bono highlight
-      description: "Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed."
+      description: 'Puts the version''s content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.'
       security: *a27
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           description: The pro bono highlight, with the version restored.
@@ -9567,25 +8989,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/v1/admin/settings/schedule:
-    delete:
-      tags: [Admin singletons]
-      operationId: cancelSettingsSchedule
-      summary: Cancel a scheduled publish
-      description: Keeps the draft; it simply no longer goes live by itself.
-      security:
-        - bearerAuth: []
-      responses:
-        '200':
-          $ref: '#/components/responses/AdminSettings'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /api/v1/admin/pages/{key}/sections/{section}:
     parameters:
       - $ref: '#/components/parameters/PageKey'
@@ -9659,27 +9062,6 @@ paths:
       operationId: discardPageDraft
       summary: Discard the page draft
       description: Drops the unpublished changes, and any schedule with them. The live version is unchanged.
-      security:
-        - bearerAuth: []
-      responses:
-        '200':
-          $ref: '#/components/responses/AdminPage'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /api/v1/admin/pages/{key}/schedule:
-    parameters:
-      - $ref: '#/components/parameters/PageKey'
-    delete:
-      tags: [Admin singletons]
-      operationId: cancelPageSchedule
-      summary: Cancel a scheduled publish
-      description: Keeps the draft; it simply no longer goes live by itself.
       security:
         - bearerAuth: []
       responses:
@@ -9921,27 +9303,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/v1/admin/legal/{key}/schedule:
-    parameters:
-      - $ref: '#/components/parameters/LegalKey'
-    delete:
-      tags: [Admin singletons]
-      operationId: cancelLegalPageSchedule
-      summary: Cancel a scheduled publish
-      description: Keeps the draft; it simply no longer goes live by itself.
-      security:
-        - bearerAuth: []
-      responses:
-        '200':
-          $ref: '#/components/responses/AdminLegalPage'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /api/v1/admin/legal/{key}:
     parameters:
       - $ref: '#/components/parameters/LegalKey'
@@ -10083,17 +9444,11 @@ paths:
       operationId: restorePageVersion
       summary: Restore a published version of a page
       description: |
-        Saves the version's content as the draft, through the same validation as an
-        edit, over whatever draft there was (ADR-076). With `publish: true` the draft
-        is then published, which adds a new version. History is never changed.
+        Puts the version's content back through the same validation as an edit and publishes
+        it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the
+        design offers only Restore and publish). History is never changed.
       security:
         - bearerAuth: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           $ref: '#/components/responses/AdminPage'
@@ -10181,17 +9536,11 @@ paths:
       operationId: restoreSettingsVersion
       summary: Restore a published version of the site settings
       description: |
-        Saves the version's content as the draft, through the same validation as an
-        edit, over whatever draft there was (ADR-076). With `publish: true` the draft
-        is then published, which adds a new version. History is never changed.
+        Puts the version's content back through the same validation as an edit and publishes
+        it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the
+        design offers only Restore and publish). History is never changed.
       security:
         - bearerAuth: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           $ref: '#/components/responses/AdminSettings'
@@ -10283,17 +9632,11 @@ paths:
       operationId: restoreLegalPageVersion
       summary: Restore a published version of a legal page
       description: |
-        Saves the version's content as the draft, through the same validation as an
-        edit, over whatever draft there was (ADR-076). With `publish: true` the draft
-        is then published, which adds a new version. History is never changed.
+        Puts the version's content back through the same validation as an edit and publishes
+        it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the
+        design offers only Restore and publish). History is never changed.
       security:
         - bearerAuth: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VersionRestoreRequest'
       responses:
         '200':
           $ref: '#/components/responses/AdminLegalPage'
@@ -10353,21 +9696,47 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /api/v1/admin/trash/{id}:
+  /api/v1/admin/trash/{id}/restore-preview:
     parameters:
       - $ref: '#/components/parameters/ObjectId'
-    delete:
+    get:
       tags: [Admin trash]
-      operationId: purgeTrashItem
-      summary: Delete a Trash item for good
+      operationId: previewTrashRestore
+      summary: What a restore brings back
       description: |
-        Removes it now rather than when its 30 days are up, with a media file's stored
-        file. Administrators only. Cannot be undone.
+        "Comes back with" (T6-2, ADR-135): for a practice area, its sections, its key
+        contacts and the posts still tagged with it, each as a label and a value to show.
+        Other items list nothing. Requires `edit_pages`.
       security:
         - bearerAuth: []
       responses:
-        '204':
-          description: Removed for good.
+        '200':
+          description: The lines to show.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [comesBackWith]
+                    properties:
+                      comesBackWith:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required: [label, value]
+                          properties:
+                            label: { type: string }
+                            value: { type: string }
+              examples:
+                preview:
+                  value:
+                    $ref: '../fixtures/responses/admin.trash.restore-preview.json'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -10653,8 +10022,9 @@ paths:
         The replacement must be the same kind: an image for an image, a PDF for
         a document. The id and alt text stay, so every page using this media updates at
         once. The new file gets a new URL, so no cache can serve the old one;
-        the old file is deleted after the swap succeeds, every referencing
-        entity is invalidated, and the action is audit-logged (ADR-013).
+        after the swap succeeds the old file goes to Trash for 30 days (unless
+        `keepOld` is `false`, when it is deleted), every referencing entity is
+        invalidated, and the action is audit-logged (ADR-013, ADR-135).
       security:
         - bearerAuth: []
       parameters:
@@ -10915,7 +10285,8 @@ paths:
       summary: Point a broken link at a library file or a page, everywhere
       description: |
         Replaces `url` with the library file's address (`mediaId`) or with `to` (a site path
-        or an http(s) URL, as the link picker gives it) in every live record and draft that
+        or an http(s) URL, as the link picker gives it), or with `remove: true` takes the link
+        out (ADR-135), in every live record and draft that
         holds it, and clears those pages' caches (ADR-097). With `redirect: true`, an old
         site address such as `/wp-content/uploads/…` also gets a redirect to the new one, for
         links in old emails and on other sites; an outside URL cannot be redirected (400).
@@ -11791,9 +11162,9 @@ paths:
       operationId: getNotificationPreferences
       summary: My "Notify me about" choices
       description: |
-        For each kind of alert, whether it reaches the caller in the bell and by email. Everything
-        is on until the user turns it off. Who is told about what in the first place is set in
-        Site settings (`notifications`); these choices only narrow it for one person.
+        My account's four ticks, each on until the user turns it off. Who is told about what in
+        the first place is set in Site settings (`/admin/settings/notifications`); these choices
+        only narrow it for one person.
       security:
         - bearerAuth: []
       responses:
@@ -11809,7 +11180,7 @@ paths:
       tags: [Admin notifications]
       operationId: replaceNotificationPreferences
       summary: Save my "Notify me about" choices
-      description: The whole set, every kind of alert. Applies at once; there is no draft.
+      description: All four ticks. Applies at once; there is no draft.
       security:
         - bearerAuth: []
       requestBody:
@@ -11827,6 +11198,56 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/settings/notifications:
+    get:
+      tags: [Admin notifications]
+      operationId: getNotificationRouting
+      summary: Who hears about bookings, messages and reviews
+      description: |
+        Site settings → Notifications (T1-2), as it is live. Requires `users_roles_settings`.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/SettingsNotifications'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Admin notifications]
+      operationId: replaceNotificationRouting
+      summary: Save the notification routing, live at once
+      description: |
+        The whole routing. It applies at once, with no draft or publish step, as the design's
+        Save does (ADR-131); it is not part of the settings draft. Audited as
+        `settings.notifications.update`. Requires `users_roles_settings`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsNotifications'
+      responses:
+        '200':
+          $ref: '#/components/responses/SettingsNotifications'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -11934,11 +11355,6 @@ paths:
           required: false
           description: Part of the old or new link, case-insensitive.
           schema: { type: string, maxLength: 200 }
-        - name: source
-          in: query
-          required: false
-          description: Only redirects added by hand, or only those created automatically.
-          schema: { $ref: '#/components/schemas/RedirectSource' }
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
       responses:
@@ -12200,57 +11616,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
-  /api/v1/admin/guest-authors/{id}:
-    parameters:
-      - $ref: '#/components/parameters/ObjectId'
-    patch:
-      tags: [Admin people]
-      operationId: updateGuestAuthor
-      summary: Change a guest author
-      description: A new `name` also renames the byline on every post that carries it.
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/GuestAuthorUpdate' }
-      responses:
-        '200':
-          $ref: '#/components/responses/GuestAuthor'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/InternalError'
-    delete:
-      tags: [Admin people]
-      operationId: deleteGuestAuthor
-      summary: Remove a guest author
-      description: Posts keep the byline as plain text.
-      security:
-        - bearerAuth: []
-      responses:
-        '204':
-          description: Removed.
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -13915,6 +13280,21 @@ components:
       required: false
       description: Stories only. Stories that started in this year.
       schema: { type: integer, minimum: 1967, maximum: 2200 }
+    AdminInsightScheduled:
+      name: scheduled
+      in: query
+      required: false
+      description: Insights only. `true` for posts whose publish is scheduled (I1's Scheduled, ADR-133).
+      schema:
+        type: string
+        enum: ['true']
+    AdminInsightPracticeArea:
+      name: practiceArea
+      in: query
+      required: false
+      description: Insights only. Posts tagged with this practice area id (P1's Tagged posts, ADR-133).
+      schema:
+        $ref: '#/components/schemas/ObjectId'
     AdminSearch:
       name: q
       in: query
@@ -14095,6 +13475,21 @@ components:
             preferences:
               value:
                 $ref: '../fixtures/responses/admin.notification-preferences.json'
+    SettingsNotifications:
+      description: The notification routing, as it is live.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [data]
+            properties:
+              data:
+                $ref: '#/components/schemas/SettingsNotifications'
+          examples:
+            routing:
+              value:
+                $ref: '../fixtures/responses/admin.settings-notifications.json'
     InsightReviewed:
       description: The post in its editable shape, with its `review`.
       content:
@@ -14777,6 +14172,7 @@ components:
         - note
         - message
         - sentBackAt
+        - openedAt
         - previous
         - approvedBy
         - approvedAt
@@ -14793,6 +14189,12 @@ components:
         message:
           { type: [string, 'null'], description: The reviewer's message when sending it back. }
         sentBackAt: { type: [string, 'null'], format: date-time }
+        openedAt:
+          type: [string, 'null']
+          format: date-time
+          description: |
+            When the reviewer first opened the post in this round. From then the author can no
+            longer edit it until it comes back (I6, ADR-133).
         previous:
           description: |
             The title and body the reviewer saw when sending it back, so the dashboard can
@@ -14865,8 +14267,12 @@ components:
           type: [string, 'null']
           format: date-time
           description: A future time schedules the publish; absent or past publishes now.
-        note: { type: [string, 'null'], maxLength: 200, description: The version's change note. }
         notifyAuthor: { type: boolean, default: true }
+        showOnHome:
+          type: boolean
+          description: |
+            "Show on Home in Recent Publications" (I4-3, ADR-133): sets the post's `showOnHome`
+            with the approval, so it goes live with the post. Omit to leave it as it is.
 
     InsightBulkRequest:
       type: object
@@ -15114,7 +14520,7 @@ components:
 
     EmploymentType:
       type: string
-      enum: [full_time, part_time, contract, internship, nysc]
+      enum: [full_time, part_time, contract, internship, nysc, one_year]
 
     WorkMode:
       type: string
@@ -16023,6 +15429,18 @@ components:
           $ref: '#/components/schemas/NullableImage'
         directory:
           $ref: '#/components/schemas/RecognitionDirectoryLink'
+        awardedTo:
+          description: |
+            "Awarded to" (A8, ADR-134): the person, with their profile slug, or null for the
+            firm. A ranking for a person whose profile is not live also reads null.
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [name, slug]
+              properties:
+                name: { type: string }
+                slug: { type: string }
+            - type: 'null'
 
     RecognitionsOverview:
       type: object
@@ -16178,6 +15596,10 @@ components:
         email:
           type: [string, 'null']
           format: email
+          description: |
+            The role's own address, or, when it has none and is applied to by email, the
+            careers page's HR email (C4, ADR-134), so changing that one address changes every
+            such role.
         subject:
           type: [string, 'null']
         url:
@@ -16629,6 +16051,7 @@ components:
         - hero
         - aboutFirm
         - eventFeature
+        - upcomingEvent
         - videoShowcase
         - recognitionSection
         - practiceSection
@@ -16663,6 +16086,14 @@ components:
           oneOf:
             - $ref: '#/components/schemas/HomeEventFeature'
             - type: 'null'
+        upcomingEvent:
+          description: |
+            The next event post ticked "Show in Events on Home" that has not started (I7,
+            ADR-133), or null. Home's Upcoming event section shows `eventFeature`, the card
+            made by hand (H5), while it is set and not past its date, and this otherwise.
+          oneOf:
+            - $ref: '#/components/schemas/InsightCard'
+            - type: 'null'
         videoShowcase:
           $ref: '#/components/schemas/HomeVideoShowcase'
         recognitionSection:
@@ -16696,7 +16127,8 @@ components:
           maxItems: 6
           description: |
             Recent Publications (ADR-084): the latest posts, optionally of chosen categories
-            and as many as the editor set, or the posts the editor pinned, in order.
+            and as many as the editor set, or the posts the editor pinned, in order. Posts
+            ticked "Show on Home" come first (ADR-133).
           items:
             $ref: '#/components/schemas/InsightCard'
         seo:
@@ -18303,7 +17735,7 @@ components:
           username,
           name,
           email,
-          roles,
+          role,
           permissions,
           person,
           status,
@@ -18331,15 +17763,12 @@ components:
           description: |
             Where this role's notifications go. Null until the holder sets it
             from the dashboard; it is not a credential.
-        roles:
-          type: array
-          minItems: 1
-          items:
-            $ref: '#/components/schemas/UserRole'
+        role:
+          $ref: '#/components/schemas/UserRole'
         permissions:
           type: array
           description: |
-            The union of the roles' permissions, for the dashboard to decide
+            The role's permissions, for the dashboard to decide
             what to show. The API enforces the same set.
           items:
             $ref: '#/components/schemas/Permission'
@@ -18374,7 +17803,7 @@ components:
           username,
           name,
           email,
-          roles,
+          role,
           permissions,
           person,
           status,
@@ -18389,9 +17818,7 @@ components:
         username: { type: string }
         name: { type: string }
         email: { type: [string, 'null'] }
-        roles:
-          type: array
-          items: { $ref: '#/components/schemas/UserRole' }
+        role: { $ref: '#/components/schemas/UserRole' }
         permissions:
           type: array
           items: { $ref: '#/components/schemas/Permission' }
@@ -18567,7 +17994,7 @@ components:
     InviteUserRequest:
       type: object
       additionalProperties: false
-      required: [email, name, roles]
+      required: [email, name, role]
       properties:
         email:
           type: string
@@ -18583,10 +18010,7 @@ components:
           maxLength: 40
           pattern: '^[a-z][a-z0-9._-]*$'
           description: Optional; taken from the email when absent.
-        roles:
-          type: array
-          minItems: 1
-          items: { $ref: '#/components/schemas/UserRole' }
+        role: { $ref: '#/components/schemas/UserRole' }
         person:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'
@@ -18917,6 +18341,12 @@ components:
           items: { $ref: '#/components/schemas/ObjectId' }
         featuredOnHome: { type: boolean }
         homeOrder: { type: [integer, 'null'] }
+        taggedPosts:
+          type: integer
+          minimum: 0
+          description: |
+            Read-only, on lists and the edit screen: how many posts are tagged with this practice
+            area (P1, ADR-133). Insights lists filter by it with `?practiceArea=`.
         showInFooter: { type: boolean }
         seo: { $ref: '#/components/schemas/SeoWrite' }
         _expanded: { $ref: '#/components/schemas/Expanded' }
@@ -19015,18 +18445,6 @@ components:
       type: object
       additionalProperties: false
       required: [name]
-      properties:
-        name: { type: string, minLength: 1, maxLength: 120 }
-        organisation: { type: [string, 'null'], maxLength: 160 }
-        photo:
-          oneOf:
-            - $ref: '#/components/schemas/ObjectId'
-            - type: 'null'
-
-    GuestAuthorUpdate:
-      type: object
-      additionalProperties: false
-      minProperties: 1
       properties:
         name: { type: string, minLength: 1, maxLength: 120 }
         organisation: { type: [string, 'null'], maxLength: 160 }
@@ -19348,6 +18766,7 @@ components:
         - externalUrl
         - document
         - featured
+        - showOnHome
         - legacy
         - _expanded
         - draftState
@@ -19451,6 +18870,11 @@ components:
             - type: 'null'
           description: An uploaded PDF (a document in the media library) that "Read Article" opens.
         featured: { type: boolean }
+        showOnHome:
+          type: boolean
+          description: |
+            "Show on Home" (I4, I7, ADR-133). An article comes first in Home's Recent
+            Publications; an event post can be Home's upcoming event.
         legacy:
           oneOf:
             - $ref: '#/components/schemas/LegacyImport'
@@ -19598,6 +19022,7 @@ components:
         - year
         - badge
         - featuredOnHome
+        - awardedTo
         - _expanded
         - draftState
       properties:
@@ -19622,6 +19047,11 @@ components:
         featuredOnHome:
           type: boolean
           description: Shown as a badge in the Home Recognition band and the Achievements tab.
+        awardedTo:
+          description: '"Awarded to: A person" (A8, ADR-134): a People profile, or null for the firm.'
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
         _expanded: { $ref: '#/components/schemas/Expanded' }
 
     IndustryAdmin:
@@ -20396,6 +19826,11 @@ components:
           description: An uploaded PDF (a document in the media library) that "Read Article" opens.
         featured:
           type: boolean
+        showOnHome:
+          type: boolean
+          description: |
+            "Show on Home" (I4, I7, ADR-133). An article comes first in Home's Recent
+            Publications; an event post can be Home's upcoming event.
         publishedAt:
           type:
             - string
@@ -20591,6 +20026,11 @@ components:
         featuredOnHome:
           type: boolean
           description: Shown as a badge in the Home Recognition band and the Achievements tab.
+        awardedTo:
+          description: '"Awarded to: A person" (A8, ADR-134): a People profile, or null for the firm.'
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
     AwardUpdate:
       type: object
       additionalProperties: false
@@ -21333,7 +20773,11 @@ components:
       type: array
       description: |
         The sections the page shows, in order (ADR-078). Render from this: a hidden
-        section is left out here, though its content is still in the payload.
+        section is left out here, though its content is still in the payload. It also
+        places the shared `faqs` (the FAQs ticked for this page) and `closingBanner`
+        (ADR-136); every page but the FAQ page has both. Ignore a name you do not know.
+        Give each section's element its name in kebab case as its id (`why-choose-us`), the
+        anchor the link picker offers; About keeps its own anchors (ADR-085).
       items:
         type: string
       examples:
@@ -21346,7 +20790,10 @@ components:
       properties:
         section:
           type: string
-          description: A section of this page key, such as `hero` or `whyChooseUs`.
+          description: |
+            A section of this page key, such as `hero` or `whyChooseUs`, or a shared card:
+            `faqs` (not on the FAQ page) and `closingBanner`, which can be moved and hidden
+            but not deleted (ADR-136).
         hidden:
           type: boolean
           description: Hidden sections stay editable but are not shown on the site.
@@ -21450,16 +20897,14 @@ components:
           description: Null for a publish nobody signed in made, or when the account is gone.
         note:
           type: [string, 'null']
-          description: The note sent with the publish, if any.
-
-    VersionRestoreRequest:
-      type: object
-      additionalProperties: false
-      description: Omit `publish`, or send false, to restore as a draft to check first.
-      properties:
-        publish:
-          type: boolean
-          default: false
+          description: |
+            The note sent with the publish or, without one, a label of what changed since the
+            version before, such as "Hero intro changed" or "First published" (E3, ADR-136).
+            Null when nothing changed.
+        sectionCount:
+          type: integer
+          minimum: 0
+          description: 'Legal pages only, in the list: how many sections the version has (L4, ADR-137).'
 
     PageVersion:
       type: object
@@ -21531,7 +20976,6 @@ components:
         - unsubscribePage
         - searchPage
         - mandatePage
-        - notifications
         - draftState
       properties:
         draftState: { $ref: '#/components/schemas/DraftState' }
@@ -21567,7 +21011,6 @@ components:
           description: The footer's Terms of Service and Privacy Policy links.
           items: { $ref: '#/components/schemas/Link' }
         newsletter: { $ref: '#/components/schemas/SiteNewsletter' }
-        notifications: { $ref: '#/components/schemas/SettingsNotifications' }
         menu:
           oneOf:
             - $ref: '#/components/schemas/SiteMenu'
@@ -21681,11 +21124,6 @@ components:
             - $ref: '#/components/schemas/MandatePageText'
             - type: 'null'
         newsletter: { $ref: '#/components/schemas/SiteNewsletter' }
-        notifications:
-          $ref: '#/components/schemas/SettingsNotifications'
-          description: |
-            Optional: leaving it out keeps the stored routing. Like every settings edit it is a
-            draft until published (ADR-075).
 
     SettingsPatch:
       type: object
@@ -21895,6 +21333,19 @@ components:
         key: { $ref: '#/components/schemas/LegalPageKey' }
         title: { type: string, minLength: 1, maxLength: 200 }
         template: { $ref: '#/components/schemas/LegalTemplate' }
+        copy:
+          type: object
+          additionalProperties: false
+          required: [from, section, into]
+          description: |
+            "Copy the text of 13. Cookies from the Privacy Policy into section 2" (L5, ADR-137):
+            the blocks of section `section` (its id) of the live legal page `from` replace those
+            of the new page's section number `into`. Cross-references in the copied text become
+            plain numbers, as they read on that page.
+          properties:
+            from: { $ref: '#/components/schemas/LegalPageKey' }
+            section: { type: string, pattern: '^[a-z0-9]{1,24}$' }
+            into: { type: integer, minimum: 1 }
 
     LegalPageListItem:
       type: object
@@ -22446,7 +21897,7 @@ components:
       type: object
       additionalProperties: false
       required: [url]
-      description: Exactly one of `mediaId` and `to`.
+      description: Exactly one of `mediaId`, `to` and `remove`.
       properties:
         url: { type: string, minLength: 1, maxLength: 2048 }
         mediaId: { $ref: '#/components/schemas/ObjectId' }
@@ -22454,6 +21905,12 @@ components:
           type: string
           maxLength: 2048
           description: A site path starting with `/`, or an http(s) URL.
+        remove:
+          type: boolean
+          enum: [true]
+          description: |
+            "Remove the link from all N places" (D4, ADR-135): a field holding only the address
+            is cleared, an anchor in rich text keeps its words. Cannot go with `redirect`.
         redirect:
           type: boolean
           default: false
@@ -22464,7 +21921,9 @@ components:
       required: [url, replacedWith, places, redirectFrom]
       properties:
         url: { type: string }
-        replacedWith: { type: string }
+        replacedWith:
+          type: [string, 'null']
+          description: Null when the link was removed.
         places:
           type: integer
           minimum: 1
@@ -22481,6 +21940,13 @@ components:
         file:
           type: string
           format: binary
+        keepOld:
+          type: string
+          enum: ['true', 'false']
+          default: 'true'
+          description: |
+            "Keep the old file in Trash for 30 days" (D2-3, ADR-135). Kept, the old file is a
+            Trash item that restores as a library file of its own; `false` deletes it at once.
 
     MediaPatch:
       type: object
@@ -22551,35 +22017,20 @@ components:
           type: integer
           minimum: 0
           description: Every unread notification the user has, whatever the filter or page.
-    NotificationChannelChoice:
-      type: object
-      additionalProperties: false
-      required: [bell, email]
-      properties:
-        bell: { type: boolean }
-        email: { type: boolean }
     NotificationPreferences:
       type: object
       additionalProperties: false
-      description: One bell-and-email choice per kind of alert.
-      required:
-        - new_booking
-        - new_message
-        - new_application
-        - review_requested
-        - comment_mention
-        - ai_unanswered
-        - upload_failed
-        - legal_approval
+      description: |
+        My account's four "Notify me about" ticks (ADR-131): new bookings for my office, posts
+        waiting for my review, mentions in comments and failed uploads. Off stops that kind
+        reaching me in the bell and by email. Every other kind (messages, applications, legal
+        approvals) always reaches whoever it is routed to.
+      required: [new_booking, review_requested, comment_mention, upload_failed]
       properties:
-        new_booking: { $ref: '#/components/schemas/NotificationChannelChoice' }
-        new_message: { $ref: '#/components/schemas/NotificationChannelChoice' }
-        new_application: { $ref: '#/components/schemas/NotificationChannelChoice' }
-        review_requested: { $ref: '#/components/schemas/NotificationChannelChoice' }
-        comment_mention: { $ref: '#/components/schemas/NotificationChannelChoice' }
-        ai_unanswered: { $ref: '#/components/schemas/NotificationChannelChoice' }
-        upload_failed: { $ref: '#/components/schemas/NotificationChannelChoice' }
-        legal_approval: { $ref: '#/components/schemas/NotificationChannelChoice' }
+        new_booking: { type: boolean }
+        review_requested: { type: boolean }
+        comment_mention: { type: boolean }
+        upload_failed: { type: boolean }
     NotificationRoute:
       type: object
       additionalProperties: false
@@ -22680,16 +22131,40 @@ components:
     AdminSearchResults:
       type: object
       additionalProperties: false
-      required: [people, practiceAreas, insights, jobs, faqs, pageSections]
+      required: [people, practiceAreas, insights, jobs, faqs, pageSections, placements]
       properties:
         people: { type: array, items: { $ref: '#/components/schemas/AdminSearchResult' } }
         practiceAreas: { type: array, items: { $ref: '#/components/schemas/AdminSearchResult' } }
-        insights: { type: array, items: { $ref: '#/components/schemas/AdminSearchResult' } }
+        insights:
+          type: array
+          description: |
+            Posts whose words match, then posts a found person wrote, with "Author" or
+            "Co-author" as the subtitle (E5, ADR-136).
+          items: { $ref: '#/components/schemas/AdminSearchResult' }
         jobs: { type: array, items: { $ref: '#/components/schemas/AdminSearchResult' } }
         faqs: { type: array, items: { $ref: '#/components/schemas/AdminSearchResult' } }
         pageSections:
           type: array
           items: { $ref: '#/components/schemas/AdminSearchSectionResult' }
+        placements:
+          type: array
+          description: |
+            Where the found people and practice areas show, listed under Sections with the
+            page sections (E5, ADR-136): Home's Our People and practice tabs, and practice
+            areas' contacts.
+          items: { $ref: '#/components/schemas/AdminSearchPlacement' }
+    AdminSearchPlacement:
+      type: object
+      additionalProperties: false
+      required: [title, subtitle, path]
+      properties:
+        title: { type: string, description: 'Where it shows, such as "Home → Our People".' }
+        subtitle:
+          type: string
+          description: 'What shows there, such as "Shows Dr. Kolawole Mayomi" or "Lead partner".'
+        path:
+          type: string
+          description: Where it opens in the dashboard, with the section as the fragment.
     LinkTarget:
       type: object
       additionalProperties: false
@@ -22714,7 +22189,10 @@ components:
         pages: { type: array, items: { $ref: '#/components/schemas/LinkTarget' } }
         sections:
           type: array
-          description: The About page's sections, as anchors from the About menu.
+          description: |
+            The About page's sections, as anchors from the About menu, then the other pages'
+            sections as "Page → Section" with the section's name in kebab case as the anchor,
+            such as `/#why-choose-us` (ADR-136). The site gives each section that id.
           items: { $ref: '#/components/schemas/LinkTarget' }
         practiceAreas: { type: array, items: { $ref: '#/components/schemas/LinkTarget' } }
         people: { type: array, items: { $ref: '#/components/schemas/LinkTarget' } }
@@ -22730,14 +22208,13 @@ components:
     RedirectAdmin:
       type: object
       additionalProperties: false
-      required: [id, from, to, type, source, note, hitsLast30Days, createdAt, updatedAt]
+      required: [id, from, to, type, source, hitsLast30Days, createdAt, updatedAt]
       properties:
         id: { $ref: '#/components/schemas/ObjectId' }
         from: { type: string, description: 'The old path, normalised.' }
         to: { type: string, description: A path on the site or an http(s) URL. }
         type: { $ref: '#/components/schemas/RedirectType' }
         source: { $ref: '#/components/schemas/RedirectSource' }
-        note: { type: [string, 'null'] }
         hitsLast30Days: { type: integer, minimum: 0 }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
@@ -22751,7 +22228,6 @@ components:
         type:
           $ref: '#/components/schemas/RedirectType'
           description: Defaults to 301.
-        note: { type: [string, 'null'], maxLength: 300 }
     RedirectPatch:
       type: object
       additionalProperties: false
@@ -22760,7 +22236,6 @@ components:
         from: { type: string, minLength: 1, maxLength: 2048 }
         to: { type: string, minLength: 1, maxLength: 2048 }
         type: { $ref: '#/components/schemas/RedirectType' }
-        note: { type: [string, 'null'], maxLength: 300 }
     RedirectResolution:
       type: object
       additionalProperties: false

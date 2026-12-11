@@ -45,6 +45,8 @@ const READ_ONLY = [
   'closed',
   // The review workflow's state, changed only by its own actions (ADR-093).
   'review',
+  // Counted on read (ADR-133).
+  'taggedPosts',
   'draftState',
   '_expanded',
 ] as const;
@@ -189,7 +191,12 @@ const COLLECTIONS: readonly CollectionSpec[] = [
     label: 'insight',
     plural: 'insights',
     requiredOnCreate: ['title', 'categories'],
-    listParams: ['InsightCategory', 'AdminInsightReview'],
+    listParams: [
+      'InsightCategory',
+      'AdminInsightReview',
+      'AdminInsightScheduled',
+      'AdminInsightPracticeArea',
+    ],
     note:
       "A null `author` means the firm wrote it. `type` decides the post's fields and sets " +
       '`format` (ADR-091); without `type`, `format` alone gives an article or a video. ' +
@@ -221,6 +228,7 @@ const COLLECTIONS: readonly CollectionSpec[] = [
       externalUrl: null,
       document: null,
       featured: false,
+      showOnHome: false,
       legacy: null,
     },
     expanded: MEDIA_PREVIEW,
@@ -278,13 +286,16 @@ const COLLECTIONS: readonly CollectionSpec[] = [
     label: 'award',
     plural: 'awards',
     requiredOnCreate: ['directory', 'title', 'year'],
-    note: '`featuredOnHome` puts the badge in the Home Recognition band.',
+    note:
+      '`featuredOnHome` puts the badge in the Home Recognition band. `awardedTo` is a ' +
+      'person, or null for the firm (ADR-134).',
     sample: {
       directory: DIRECTORY_ID,
       title: 'IFLR1000: Recommended Firm',
       year: 2024,
       badge: MEDIA_ID,
       featuredOnHome: true,
+      awardedTo: null,
     },
     expanded: MEDIA_PREVIEW,
   },
@@ -680,20 +691,27 @@ function pathsFor(collection: CollectionSpec): Json {
       },
     },
 
-    [`/api/v1/admin/content/${slug}/{id}/schedule`]: {
-      delete: {
-        tags: [tag],
-        operationId: `cancel${name}Schedule`,
-        summary: `Cancel a ${label}'s scheduled publish`,
-        description: 'Keeps the saved changes; they simply no longer go live by themselves.',
-        security,
-        parameters: [paramRef('ObjectId')],
-        responses: {
-          '200': itemResponse(`The ${label}.`),
-          ...errors('400', '401', '403', '404'),
-        },
-      },
-    },
+    // Only a post's schedule can be cancelled (I4-3, ADR-132).
+    ...(slug === 'insights'
+      ? {
+          [`/api/v1/admin/content/${slug}/{id}/schedule`]: {
+            delete: {
+              tags: [tag],
+              operationId: `cancel${name}Schedule`,
+              summary: `Cancel a ${label}'s scheduled publish`,
+              description:
+                'Keeps the saved changes; they simply no longer go live by themselves. ' +
+                'Publishing again with another `at` changes the time.',
+              security,
+              parameters: [paramRef('ObjectId')],
+              responses: {
+                '200': itemResponse(`The ${label}.`),
+                ...errors('400', '401', '403', '404'),
+              },
+            },
+          },
+        }
+      : {}),
 
     // Version history (ADR-076).
     [`/api/v1/admin/content/${slug}/{id}/versions`]: {
@@ -746,12 +764,11 @@ function pathsFor(collection: CollectionSpec): Json {
         operationId: `restore${name}Version`,
         summary: `Restore a published version of a ${label}`,
         description:
-          "Saves the version's content as the draft, through the same validation as an " +
-          'edit (ADR-076). The slug and the date are kept as they are now. With ' +
-          '`publish: true` the draft is then published, which adds a new version. ' +
-          'History is never changed.',
+          "Puts the version's content back through the same validation as an edit and " +
+          'publishes it at once, which adds a new version noted "Restored version N" ' +
+          '(ADR-076, ADR-132: the design offers only Restore and publish). The slug and ' +
+          'the date are kept as they are now. History is never changed.',
         security,
-        requestBody: { required: false, ...jsonBody(ref('VersionRestoreRequest')) },
         responses: {
           '200': itemResponse(`The ${label}, with the version restored.`),
           ...errors('400', '401', '403', '404', '409'),

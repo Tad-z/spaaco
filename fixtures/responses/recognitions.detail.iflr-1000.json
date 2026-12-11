@@ -75,7 +75,8 @@
         "directory": {
           "name": "IFLR 1000",
           "slug": "iflr-1000"
-        }
+        },
+        "awardedTo": null
       },
       {
         "id": "665f00000000000000001022",
@@ -99,7 +100,8 @@
         "directory": {
           "name": "IFLR 1000",
           "slug": "iflr-1000"
-        }
+        },
+        "awardedTo": null
       },
       {
         "id": "665f00000000000000001011",
@@ -123,7 +125,8 @@
         "directory": {
           "name": "IFLR 1000",
           "slug": "iflr-1000"
-        }
+        },
+        "awardedTo": null
       },
       {
         "id": "665f00000000000000001012",
@@ -147,7 +150,8 @@
         "directory": {
           "name": "IFLR 1000",
           "slug": "iflr-1000"
-        }
+        },
+        "awardedTo": null
       }
     ]
   }

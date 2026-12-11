@@ -168,7 +168,6 @@ export type NewsletterSubscriberAdmin = Schemas['NewsletterSubscriberAdmin'];
 export type NotificationType = Schemas['NotificationType'];
 export type Notification = Schemas['Notification'];
 export type NotificationListMeta = Schemas['NotificationListMeta'];
-export type NotificationChannelChoice = Schemas['NotificationChannelChoice'];
 export type NotificationPreferences = Schemas['NotificationPreferences'];
 export type NotificationRoute = Schemas['NotificationRoute'];
 export type OfficeNotificationRoute = Schemas['OfficeNotificationRoute'];
@@ -176,6 +175,7 @@ export type SettingsNotifications = Schemas['SettingsNotifications'];
 
 // --- admin search, link picker and redirects (ADR-082, ADR-083) ---
 export type AdminSearchResult = Schemas['AdminSearchResult'];
+export type AdminSearchPlacement = Schemas['AdminSearchPlacement'];
 export type AdminSearchSectionResult = Schemas['AdminSearchSectionResult'];
 export type AdminSearchResults = Schemas['AdminSearchResults'];
 export type LinkTarget = Schemas['LinkTarget'];

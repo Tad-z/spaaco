@@ -936,32 +936,11 @@ export interface paths {
         head?: never;
         /**
          * Rename a user or change their profile link
-         * @description Requires `users_roles_settings`. Roles change through
+         * @description Requires `users_roles_settings`. The role changes through
          *     `POST /users/{id}/role`, with a note; activation through
          *     `/deactivate` and `/reactivate` (ADR-080).
          */
         patch: operations["updateAdminUser"];
-        trace?: never;
-    };
-    "/api/v1/admin/users/{id}/invite": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Send the invitation again
-         * @description A new 7-day link; earlier ones stop working. Only for an account still
-         *     `invited` (409 otherwise). Audited as `user.invite`.
-         */
-        post: operations["resendInvitation"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/users/{id}/role": {
@@ -975,8 +954,8 @@ export interface paths {
         put?: never;
         /**
          * Change a user role, with a note
-         * @description Replaces the user's roles with `role`. The note is saved in the audit
-         *     entry (`user.role.change`, with the old and new roles), which the
+         * @description Sets the user's one role (ADR-131). The note is saved in the audit
+         *     entry (`user.role.change`, with the old and new role), which the
          *     activity list shows. Removing the last active `super_admin` is a 409.
          */
         post: operations["changeUserRole"];
@@ -1217,26 +1196,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/practice-areas/{id}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a practice area's scheduled publish
-         * @description Keeps the saved changes; they simply no longer go live by themselves.
-         */
-        delete: operations["cancelPracticeAreaSchedule"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/content/practice-areas/{id}/versions": {
         parameters: {
             query?: never;
@@ -1301,7 +1260,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a practice area
-         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.
          */
         post: operations["restorePracticeAreaVersion"];
         delete?: never;
@@ -1451,26 +1410,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/people/{id}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a attorney's scheduled publish
-         * @description Keeps the saved changes; they simply no longer go live by themselves.
-         */
-        delete: operations["cancelPersonSchedule"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/content/people/{id}/versions": {
         parameters: {
             query?: never;
@@ -1535,7 +1474,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a attorney
-         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.
          */
         post: operations["restorePersonVersion"];
         delete?: never;
@@ -1697,7 +1636,7 @@ export interface paths {
         post?: never;
         /**
          * Cancel a insight's scheduled publish
-         * @description Keeps the saved changes; they simply no longer go live by themselves.
+         * @description Keeps the saved changes; they simply no longer go live by themselves. Publishing again with another `at` changes the time.
          */
         delete: operations["cancelInsightSchedule"];
         options?: never;
@@ -1769,7 +1708,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a insight
-         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.
          */
         post: operations["restoreInsightVersion"];
         delete?: never;
@@ -1919,26 +1858,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/offices/{id}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a office's scheduled publish
-         * @description Keeps the saved changes; they simply no longer go live by themselves.
-         */
-        delete: operations["cancelOfficeSchedule"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/content/offices/{id}/versions": {
         parameters: {
             query?: never;
@@ -2003,7 +1922,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a office
-         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.
          */
         post: operations["restoreOfficeVersion"];
         delete?: never;
@@ -2153,26 +2072,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/recognition-directories/{id}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a recognition directory's scheduled publish
-         * @description Keeps the saved changes; they simply no longer go live by themselves.
-         */
-        delete: operations["cancelRecognitionDirectorySchedule"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/content/recognition-directories/{id}/versions": {
         parameters: {
             query?: never;
@@ -2237,7 +2136,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a recognition directory
-         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.
          */
         post: operations["restoreRecognitionDirectoryVersion"];
         delete?: never;
@@ -2277,7 +2176,7 @@ export interface paths {
          * List awards
          * @description Every status, not just published.
          *
-         *     `featuredOnHome` puts the badge in the Home Recognition band.
+         *     `featuredOnHome` puts the badge in the Home Recognition band. `awardedTo` is a person, or null for the firm (ADR-134).
          */
         get: operations["listAwardAdmin"];
         put?: never;
@@ -2285,7 +2184,7 @@ export interface paths {
          * Create a award
          * @description A slug is generated when none is given.
          *
-         *     `featuredOnHome` puts the badge in the Home Recognition band.
+         *     `featuredOnHome` puts the badge in the Home Recognition band. `awardedTo` is a person, or null for the firm (ADR-134).
          */
         post: operations["createAward"];
         delete?: never;
@@ -2328,7 +2227,7 @@ export interface paths {
          * Get one award in its editable shape
          * @description References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
          *
-         *     `featuredOnHome` puts the badge in the Home Recognition band.
+         *     `featuredOnHome` puts the badge in the Home Recognition band. `awardedTo` is a person, or null for the firm (ADR-134).
          */
         get: operations["getAwardAdmin"];
         put?: never;
@@ -2382,26 +2281,6 @@ export interface paths {
          * @description Drops the saved changes, and any schedule with them. The live version is unchanged.
          */
         delete: operations["discardAwardDraft"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/content/awards/{id}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a award's scheduled publish
-         * @description Keeps the saved changes; they simply no longer go live by themselves.
-         */
-        delete: operations["cancelAwardSchedule"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2471,7 +2350,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a award
-         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.
          */
         post: operations["restoreAwardVersion"];
         delete?: never;
@@ -2621,26 +2500,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/industries/{id}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a industry's scheduled publish
-         * @description Keeps the saved changes; they simply no longer go live by themselves.
-         */
-        delete: operations["cancelIndustrySchedule"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/content/industries/{id}/versions": {
         parameters: {
             query?: never;
@@ -2705,7 +2564,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a industry
-         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.
          */
         post: operations["restoreIndustryVersion"];
         delete?: never;
@@ -2855,26 +2714,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/faqs/{id}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a FAQ's scheduled publish
-         * @description Keeps the saved changes; they simply no longer go live by themselves.
-         */
-        delete: operations["cancelFaqSchedule"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/content/faqs/{id}/versions": {
         parameters: {
             query?: never;
@@ -2939,7 +2778,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a FAQ
-         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.
          */
         post: operations["restoreFaqVersion"];
         delete?: never;
@@ -3089,26 +2928,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/jobs/{id}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a job's scheduled publish
-         * @description Keeps the saved changes; they simply no longer go live by themselves.
-         */
-        delete: operations["cancelJobSchedule"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/content/jobs/{id}/versions": {
         parameters: {
             query?: never;
@@ -3173,7 +2992,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a job
-         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.
          */
         post: operations["restoreJobVersion"];
         delete?: never;
@@ -3323,26 +3142,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/custom-pages/{id}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a custom page's scheduled publish
-         * @description Keeps the saved changes; they simply no longer go live by themselves.
-         */
-        delete: operations["cancelCustomPageSchedule"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/content/custom-pages/{id}/versions": {
         parameters: {
             query?: never;
@@ -3407,7 +3206,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a custom page
-         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.
          */
         post: operations["restoreCustomPageVersion"];
         delete?: never;
@@ -3557,26 +3356,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/stories/{id}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a story's scheduled publish
-         * @description Keeps the saved changes; they simply no longer go live by themselves.
-         */
-        delete: operations["cancelStorySchedule"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/content/stories/{id}/versions": {
         parameters: {
             query?: never;
@@ -3641,7 +3420,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a story
-         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.
          */
         post: operations["restoreStoryVersion"];
         delete?: never;
@@ -3791,26 +3570,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/causes/{id}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a cause's scheduled publish
-         * @description Keeps the saved changes; they simply no longer go live by themselves.
-         */
-        delete: operations["cancelCauseSchedule"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/content/causes/{id}/versions": {
         parameters: {
             query?: never;
@@ -3875,7 +3634,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a cause
-         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.
          */
         post: operations["restoreCauseVersion"];
         delete?: never;
@@ -4025,26 +3784,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/partners/{id}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a partner's scheduled publish
-         * @description Keeps the saved changes; they simply no longer go live by themselves.
-         */
-        delete: operations["cancelPartnerSchedule"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/content/partners/{id}/versions": {
         parameters: {
             query?: never;
@@ -4109,7 +3848,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a partner
-         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.
          */
         post: operations["restorePartnerVersion"];
         delete?: never;
@@ -4259,26 +3998,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/content/pro-bono/{id}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a pro bono highlight's scheduled publish
-         * @description Keeps the saved changes; they simply no longer go live by themselves.
-         */
-        delete: operations["cancelProBonoHighlightSchedule"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/content/pro-bono/{id}/versions": {
         parameters: {
             query?: never;
@@ -4343,7 +4062,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a pro bono highlight
-         * @description Saves the version's content as the draft, through the same validation as an edit (ADR-076). The slug and the date are kept as they are now. With `publish: true` the draft is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the design offers only Restore and publish). The slug and the date are kept as they are now. History is never changed.
          */
         post: operations["restoreProBonoHighlightVersion"];
         delete?: never;
@@ -4553,26 +4272,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/settings/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a scheduled publish
-         * @description Keeps the draft; it simply no longer goes live by itself.
-         */
-        delete: operations["cancelSettingsSchedule"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/pages/{key}/sections/{section}": {
         parameters: {
             query?: never;
@@ -4645,29 +4344,6 @@ export interface paths {
          * @description Drops the unpublished changes, and any schedule with them. The live version is unchanged.
          */
         delete: operations["discardPageDraft"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/pages/{key}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Which page to compose. */
-                key: components["parameters"]["PageKey"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a scheduled publish
-         * @description Keeps the draft; it simply no longer goes live by itself.
-         */
-        delete: operations["cancelPageSchedule"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4837,32 +4513,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/legal/{key}/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /**
-                 * @description Which legal page. A key that names no page is a 404.
-                 * @example terms
-                 */
-                key: components["parameters"]["LegalKey"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Cancel a scheduled publish
-         * @description Keeps the draft; it simply no longer goes live by itself.
-         */
-        delete: operations["cancelLegalPageSchedule"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/legal/{key}": {
         parameters: {
             query?: never;
@@ -4962,9 +4612,9 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a page
-         * @description Saves the version's content as the draft, through the same validation as an
-         *     edit, over whatever draft there was (ADR-076). With `publish: true` the draft
-         *     is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes
+         *     it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the
+         *     design offers only Restore and publish). History is never changed.
          */
         post: operations["restorePageVersion"];
         delete?: never;
@@ -5032,9 +4682,9 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of the site settings
-         * @description Saves the version's content as the draft, through the same validation as an
-         *     edit, over whatever draft there was (ADR-076). With `publish: true` the draft
-         *     is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes
+         *     it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the
+         *     design offers only Restore and publish). History is never changed.
          */
         post: operations["restoreSettingsVersion"];
         delete?: never;
@@ -5118,9 +4768,9 @@ export interface paths {
         put?: never;
         /**
          * Restore a published version of a legal page
-         * @description Saves the version's content as the draft, through the same validation as an
-         *     edit, over whatever draft there was (ADR-076). With `publish: true` the draft
-         *     is then published, which adds a new version. History is never changed.
+         * @description Puts the version's content back through the same validation as an edit and publishes
+         *     it at once, which adds a new version noted "Restored version N" (ADR-076, ADR-132: the
+         *     design offers only Restore and publish). History is never changed.
          */
         post: operations["restoreLegalPageVersion"];
         delete?: never;
@@ -5151,7 +4801,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/trash/{id}": {
+    "/api/v1/admin/trash/{id}/restore-preview": {
         parameters: {
             query?: never;
             header?: never;
@@ -5161,15 +4811,16 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /**
+         * What a restore brings back
+         * @description "Comes back with" (T6-2, ADR-135): for a practice area, its sections, its key
+         *     contacts and the posts still tagged with it, each as a label and a value to show.
+         *     Other items list nothing. Requires `edit_pages`.
+         */
+        get: operations["previewTrashRestore"];
         put?: never;
         post?: never;
-        /**
-         * Delete a Trash item for good
-         * @description Removes it now rather than when its 30 days are up, with a media file's stored
-         *     file. Administrators only. Cannot be undone.
-         */
-        delete: operations["purgeTrashItem"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5284,8 +4935,9 @@ export interface paths {
          * @description The replacement must be the same kind: an image for an image, a PDF for
          *     a document. The id and alt text stay, so every page using this media updates at
          *     once. The new file gets a new URL, so no cache can serve the old one;
-         *     the old file is deleted after the swap succeeds, every referencing
-         *     entity is invalidated, and the action is audit-logged (ADR-013).
+         *     after the swap succeeds the old file goes to Trash for 30 days (unless
+         *     `keepOld` is `false`, when it is deleted), every referencing entity is
+         *     invalidated, and the action is audit-logged (ADR-013, ADR-135).
          */
         put: operations["replaceMediaFile"];
         post?: never;
@@ -5410,7 +5062,8 @@ export interface paths {
         /**
          * Point a broken link at a library file or a page, everywhere
          * @description Replaces `url` with the library file's address (`mediaId`) or with `to` (a site path
-         *     or an http(s) URL, as the link picker gives it) in every live record and draft that
+         *     or an http(s) URL, as the link picker gives it), or with `remove: true` takes the link
+         *     out (ADR-135), in every live record and draft that
          *     holds it, and clears those pages' caches (ADR-097). With `redirect: true`, an old
          *     site address such as `/wp-content/uploads/…` also gets a redirect to the new one, for
          *     links in old emails and on other sites; an outside URL cannot be redirected (400).
@@ -5840,16 +5493,42 @@ export interface paths {
         };
         /**
          * My "Notify me about" choices
-         * @description For each kind of alert, whether it reaches the caller in the bell and by email. Everything
-         *     is on until the user turns it off. Who is told about what in the first place is set in
-         *     Site settings (`notifications`); these choices only narrow it for one person.
+         * @description My account's four ticks, each on until the user turns it off. Who is told about what in
+         *     the first place is set in Site settings (`/admin/settings/notifications`); these choices
+         *     only narrow it for one person.
          */
         get: operations["getNotificationPreferences"];
         /**
          * Save my "Notify me about" choices
-         * @description The whole set, every kind of alert. Applies at once; there is no draft.
+         * @description All four ticks. Applies at once; there is no draft.
          */
         put: operations["replaceNotificationPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who hears about bookings, messages and reviews
+         * @description Site settings → Notifications (T1-2), as it is live. Requires `users_roles_settings`.
+         */
+        get: operations["getNotificationRouting"];
+        /**
+         * Save the notification routing, live at once
+         * @description The whole routing. It applies at once, with no draft or publish step, as the design's
+         *     Save does (ADR-131); it is not part of the settings draft. Audited as
+         *     `settings.notifications.update`. Requires `users_roles_settings`.
+         */
+        put: operations["replaceNotificationRouting"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6017,33 +5696,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/guest-authors/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Remove a guest author
-         * @description Posts keep the byline as plain text.
-         */
-        delete: operations["deleteGuestAuthor"];
-        options?: never;
-        head?: never;
-        /**
-         * Change a guest author
-         * @description A new `name` also renames the byline on every post that carries it.
-         */
-        patch: operations["updateGuestAuthor"];
         trace?: never;
     };
     "/api/v1/admin/guest-authors/{id}/link": {
@@ -7098,6 +6750,12 @@ export interface components {
             /** Format: date-time */
             sentBackAt: string | null;
             /**
+             * Format: date-time
+             * @description When the reviewer first opened the post in this round. From then the author can no
+             *     longer edit it until it comes back (I6, ADR-133).
+             */
+            openedAt: string | null;
+            /**
              * @description The title and body the reviewer saw when sending it back, so the dashboard can
              *     highlight what changed since. Null before the first send-back.
              */
@@ -7136,10 +6794,13 @@ export interface components {
              * @description A future time schedules the publish; absent or past publishes now.
              */
             at?: string | null;
-            /** @description The version's change note. */
-            note?: string | null;
             /** @default true */
             notifyAuthor: boolean;
+            /**
+             * @description "Show on Home in Recent Publications" (I4-3, ADR-133): sets the post's `showOnHome`
+             *     with the approval, so it goes live with the post. Omit to leave it as it is.
+             */
+            showOnHome?: boolean;
         };
         /**
          * @description `practiceArea` goes with `add_practice_area` and `remove_practice_area`, `category` with
@@ -7311,7 +6972,7 @@ export interface components {
             type: components["schemas"]["InsightType"];
         };
         /** @enum {string} */
-        EmploymentType: "full_time" | "part_time" | "contract" | "internship" | "nysc";
+        EmploymentType: "full_time" | "part_time" | "contract" | "internship" | "nysc" | "one_year";
         /** @enum {string} */
         WorkMode: "onsite" | "hybrid" | "remote";
         /** @enum {string} */
@@ -7731,6 +7392,14 @@ export interface components {
             year: number;
             badge: components["schemas"]["NullableImage"];
             directory: components["schemas"]["RecognitionDirectoryLink"];
+            /**
+             * @description "Awarded to" (A8, ADR-134): the person, with their profile slug, or null for the
+             *     firm. A ranking for a person whose profile is not live also reads null.
+             */
+            awardedTo?: {
+                name: string;
+                slug: string;
+            } | null;
         };
         /** @description The two tabs of the recognition component. */
         RecognitionsOverview: {
@@ -7797,7 +7466,12 @@ export interface components {
         /** @description How to apply (ADR-088). `email` and `subject` go with `email`, `url` with `form`. */
         JobApply: {
             by: components["schemas"]["JobApplyBy"];
-            /** Format: email */
+            /**
+             * Format: email
+             * @description The role's own address, or, when it has none and is applied to by email, the
+             *     careers page's HR email (C4, ADR-134), so changing that one address changes every
+             *     such role.
+             */
             email: string | null;
             subject: string | null;
             /** Format: uri */
@@ -8032,6 +7706,12 @@ export interface components {
             hero: components["schemas"]["HomeHero"];
             aboutFirm: components["schemas"]["HomeAboutFirm"];
             eventFeature: components["schemas"]["HomeEventFeature"] | null;
+            /**
+             * @description The next event post ticked "Show in Events on Home" that has not started (I7,
+             *     ADR-133), or null. Home's Upcoming event section shows `eventFeature`, the card
+             *     made by hand (H5), while it is set and not past its date, and this otherwise.
+             */
+            upcomingEvent: components["schemas"]["InsightCard"] | null;
             videoShowcase: components["schemas"]["HomeVideoShowcase"];
             recognitionSection: components["schemas"]["HomeRecognitionSection"];
             practiceSection: components["schemas"]["SectionHeader"];
@@ -8052,7 +7732,8 @@ export interface components {
             insightsSection: components["schemas"]["SectionHeader"];
             /**
              * @description Recent Publications (ADR-084): the latest posts, optionally of chosen categories
-             *     and as many as the editor set, or the posts the editor pinned, in order.
+             *     and as many as the editor set, or the posts the editor pinned, in order. Posts
+             *     ticked "Show on Home" come first (ADR-133).
              */
             latestInsights: components["schemas"]["InsightCard"][];
             seo: components["schemas"]["Seo"];
@@ -8959,9 +8640,9 @@ export interface components {
              *     from the dashboard; it is not a credential.
              */
             email: string | null;
-            roles: components["schemas"]["UserRole"][];
+            role: components["schemas"]["UserRole"];
             /**
-             * @description The union of the roles' permissions, for the dashboard to decide
+             * @description The role's permissions, for the dashboard to decide
              *     what to show. The API enforces the same set.
              */
             permissions: components["schemas"]["Permission"][];
@@ -8988,7 +8669,7 @@ export interface components {
             username: string;
             name: string;
             email: string | null;
-            roles: components["schemas"]["UserRole"][];
+            role: components["schemas"]["UserRole"];
             permissions: components["schemas"]["Permission"][];
             person: components["schemas"]["ObjectId"] | null;
             /** @enum {string} */
@@ -9075,7 +8756,7 @@ export interface components {
             name: string;
             /** @description Optional; taken from the email when absent. */
             username?: string;
-            roles: components["schemas"]["UserRole"][];
+            role: components["schemas"]["UserRole"];
             person?: components["schemas"]["ObjectId"] | null;
         };
         RoleChangeRequest: {
@@ -9259,6 +8940,11 @@ export interface components {
             pinnedPublications: components["schemas"]["ObjectId"][];
             featuredOnHome: boolean;
             homeOrder: number | null;
+            /**
+             * @description Read-only, on lists and the edit screen: how many posts are tagged with this practice
+             *     area (P1, ADR-133). Insights lists filter by it with `?practiceArea=`.
+             */
+            taggedPosts?: number;
             showInFooter: boolean;
             seo: components["schemas"]["SeoWrite"];
             _expanded: components["schemas"]["Expanded"];
@@ -9328,11 +9014,6 @@ export interface components {
         };
         GuestAuthorCreate: {
             name: string;
-            organisation?: string | null;
-            photo?: components["schemas"]["ObjectId"] | null;
-        };
-        GuestAuthorUpdate: {
-            name?: string;
             organisation?: string | null;
             photo?: components["schemas"]["ObjectId"] | null;
         };
@@ -9559,6 +9240,11 @@ export interface components {
             /** @description An uploaded PDF (a document in the media library) that "Read Article" opens. */
             document: components["schemas"]["ObjectId"] | null;
             featured: boolean;
+            /**
+             * @description "Show on Home" (I4, I7, ADR-133). An article comes first in Home's Recent
+             *     Publications; an event post can be Home's upcoming event.
+             */
+            showOnHome: boolean;
             /** @description Set when the record came from a content import. Null for hand-made content. */
             legacy: components["schemas"]["LegacyImport"] | null;
             _expanded: components["schemas"]["Expanded"];
@@ -9642,6 +9328,8 @@ export interface components {
             badge: components["schemas"]["ObjectId"] | null;
             /** @description Shown as a badge in the Home Recognition band and the Achievements tab. */
             featuredOnHome: boolean;
+            /** @description "Awarded to: A person" (A8, ADR-134): a People profile, or null for the firm. */
+            awardedTo: components["schemas"]["ObjectId"] | null;
             _expanded: components["schemas"]["Expanded"];
         };
         IndustryAdmin: {
@@ -10092,6 +9780,11 @@ export interface components {
             document?: components["schemas"]["ObjectId"] | null;
             featured?: boolean;
             /**
+             * @description "Show on Home" (I4, I7, ADR-133). An article comes first in Home's Recent
+             *     Publications; an event post can be Home's upcoming event.
+             */
+            showOnHome?: boolean;
+            /**
              * Format: date-time
              * @description The date the insight shows, such as the day a story happened (ADR-073). Only an administrator may change it; another role may send it back unchanged, as a GET returned it, but a different value is a 403. Publishing keeps a date set here. Null is accepted only where the stored date is already null: a date cannot be cleared.
              */
@@ -10147,6 +9840,11 @@ export interface components {
             /** @description An uploaded PDF (a document in the media library) that "Read Article" opens. */
             document?: components["schemas"]["ObjectId"] | null;
             featured?: boolean;
+            /**
+             * @description "Show on Home" (I4, I7, ADR-133). An article comes first in Home's Recent
+             *     Publications; an event post can be Home's upcoming event.
+             */
+            showOnHome?: boolean;
             /**
              * Format: date-time
              * @description The date the insight shows, such as the day a story happened (ADR-073). Only an administrator may change it; another role may send it back unchanged, as a GET returned it, but a different value is a 403. Publishing keeps a date set here. Null is accepted only where the stored date is already null: a date cannot be cleared.
@@ -10237,6 +9935,8 @@ export interface components {
             badge?: components["schemas"]["ObjectId"] | null;
             /** @description Shown as a badge in the Home Recognition band and the Achievements tab. */
             featuredOnHome?: boolean;
+            /** @description "Awarded to: A person" (A8, ADR-134): a People profile, or null for the firm. */
+            awardedTo?: components["schemas"]["ObjectId"] | null;
         };
         /** @description Any subset of the award fields. Requires `If-Match`. */
         AwardUpdate: {
@@ -10248,6 +9948,8 @@ export interface components {
             badge?: components["schemas"]["ObjectId"] | null;
             /** @description Shown as a badge in the Home Recognition band and the Achievements tab. */
             featuredOnHome?: boolean;
+            /** @description "Awarded to: A person" (A8, ADR-134): a People profile, or null for the firm. */
+            awardedTo?: components["schemas"]["ObjectId"] | null;
         };
         /** @description One publish of a award, with its content as published (ADR-076). */
         AwardVersion: {
@@ -10677,7 +10379,11 @@ export interface components {
         };
         /**
          * @description The sections the page shows, in order (ADR-078). Render from this: a hidden
-         *     section is left out here, though its content is still in the payload.
+         *     section is left out here, though its content is still in the payload. It also
+         *     places the shared `faqs` (the FAQs ticked for this page) and `closingBanner`
+         *     (ADR-136); every page but the FAQ page has both. Ignore a name you do not know.
+         *     Give each section's element its name in kebab case as its id (`why-choose-us`), the
+         *     anchor the link picker offers; About keeps its own anchors (ADR-085).
          * @example [
          *       "hero",
          *       "aboutFirm",
@@ -10687,7 +10393,11 @@ export interface components {
          */
         PageLayout: string[];
         PageLayoutItem: {
-            /** @description A section of this page key, such as `hero` or `whyChooseUs`. */
+            /**
+             * @description A section of this page key, such as `hero` or `whyChooseUs`, or a shared card:
+             *     `faqs` (not on the FAQ page) and `closingBanner`, which can be moved and hidden
+             *     but not deleted (ADR-136).
+             */
             section: string;
             /** @description Hidden sections stay editable but are not shown on the site. */
             hidden: boolean;
@@ -10748,13 +10458,14 @@ export interface components {
             publishedAt: string;
             /** @description Null for a publish nobody signed in made, or when the account is gone. */
             publishedBy: components["schemas"]["AuditActor"] | null;
-            /** @description The note sent with the publish, if any. */
+            /**
+             * @description The note sent with the publish or, without one, a label of what changed since the
+             *     version before, such as "Hero intro changed" or "First published" (E3, ADR-136).
+             *     Null when nothing changed.
+             */
             note: string | null;
-        };
-        /** @description Omit `publish`, or send false, to restore as a draft to check first. */
-        VersionRestoreRequest: {
-            /** @default false */
-            publish: boolean;
+            /** @description Legal pages only, in the list: how many sections the version has (L4, ADR-137). */
+            sectionCount?: number;
         };
         PageVersion: {
             number: number;
@@ -10805,7 +10516,6 @@ export interface components {
             /** @description The footer's Terms of Service and Privacy Policy links. */
             legalLinks: components["schemas"]["Link"][];
             newsletter: components["schemas"]["SiteNewsletter"];
-            notifications: components["schemas"]["SettingsNotifications"];
             menu: components["schemas"]["SiteMenu"] | null;
             announcement: components["schemas"]["AnnouncementSettings"] | null;
             /**
@@ -10851,11 +10561,6 @@ export interface components {
             searchPage?: components["schemas"]["SearchPageText"] | null;
             mandatePage?: components["schemas"]["MandatePageText"] | null;
             newsletter: components["schemas"]["SiteNewsletter"];
-            /**
-             * @description Optional: leaving it out keeps the stored routing. Like every settings edit it is a
-             *     draft until published (ADR-075).
-             */
-            notifications?: components["schemas"]["SettingsNotifications"];
         };
         /**
          * @description Any subset of the settings sections. Each key given replaces that
@@ -11008,6 +10713,17 @@ export interface components {
             key: components["schemas"]["LegalPageKey"];
             title: string;
             template: components["schemas"]["LegalTemplate"];
+            /**
+             * @description "Copy the text of 13. Cookies from the Privacy Policy into section 2" (L5, ADR-137):
+             *     the blocks of section `section` (its id) of the live legal page `from` replace those
+             *     of the new page's section number `into`. Cross-references in the copied text become
+             *     plain numbers, as they read on that page.
+             */
+            copy?: {
+                from: components["schemas"]["LegalPageKey"];
+                section: string;
+                into: number;
+            };
         };
         LegalPageListItem: {
             key: components["schemas"]["LegalPageKey"];
@@ -11314,18 +11030,25 @@ export interface components {
                 items: components["schemas"]["MediaAdmin"][];
             };
         };
-        /** @description Exactly one of `mediaId` and `to`. */
+        /** @description Exactly one of `mediaId`, `to` and `remove`. */
         BrokenLinkFix: {
             url: string;
             mediaId?: components["schemas"]["ObjectId"];
             /** @description A site path starting with `/`, or an http(s) URL. */
             to?: string;
+            /**
+             * @description "Remove the link from all N places" (D4, ADR-135): a field holding only the address
+             *     is cleared, an anchor in rich text keeps its words. Cannot go with `redirect`.
+             * @enum {boolean}
+             */
+            remove?: true;
             /** @default false */
             redirect: boolean;
         };
         BrokenLinkFixResult: {
             url: string;
-            replacedWith: string;
+            /** @description Null when the link was removed. */
+            replacedWith: string | null;
             /** @description Records and drafts changed. */
             places: number;
             /** @description The old path now redirected, or null when no redirect was asked for. */
@@ -11334,6 +11057,13 @@ export interface components {
         MediaReplaceRequest: {
             /** Format: binary */
             file: string;
+            /**
+             * @description "Keep the old file in Trash for 30 days" (D2-3, ADR-135). Kept, the old file is a
+             *     Trash item that restores as a library file of its own; `false` deletes it at once.
+             * @default true
+             * @enum {string}
+             */
+            keepOld: "true" | "false";
         };
         /**
          * @description `alt` and `focalPoint` apply to images only; sending them for a document is a 400. A
@@ -11378,20 +11108,17 @@ export interface components {
             /** @description Every unread notification the user has, whatever the filter or page. */
             unreadCount: number;
         };
-        NotificationChannelChoice: {
-            bell: boolean;
-            email: boolean;
-        };
-        /** @description One bell-and-email choice per kind of alert. */
+        /**
+         * @description My account's four "Notify me about" ticks (ADR-131): new bookings for my office, posts
+         *     waiting for my review, mentions in comments and failed uploads. Off stops that kind
+         *     reaching me in the bell and by email. Every other kind (messages, applications, legal
+         *     approvals) always reaches whoever it is routed to.
+         */
         NotificationPreferences: {
-            new_booking: components["schemas"]["NotificationChannelChoice"];
-            new_message: components["schemas"]["NotificationChannelChoice"];
-            new_application: components["schemas"]["NotificationChannelChoice"];
-            review_requested: components["schemas"]["NotificationChannelChoice"];
-            comment_mention: components["schemas"]["NotificationChannelChoice"];
-            ai_unanswered: components["schemas"]["NotificationChannelChoice"];
-            upload_failed: components["schemas"]["NotificationChannelChoice"];
-            legal_approval: components["schemas"]["NotificationChannelChoice"];
+            new_booking: boolean;
+            review_requested: boolean;
+            comment_mention: boolean;
+            upload_failed: boolean;
         };
         /**
          * @description Who is told, and how. `users` are admin accounts (they get the bell and, if they have an
@@ -11455,10 +11182,28 @@ export interface components {
         AdminSearchResults: {
             people: components["schemas"]["AdminSearchResult"][];
             practiceAreas: components["schemas"]["AdminSearchResult"][];
+            /**
+             * @description Posts whose words match, then posts a found person wrote, with "Author" or
+             *     "Co-author" as the subtitle (E5, ADR-136).
+             */
             insights: components["schemas"]["AdminSearchResult"][];
             jobs: components["schemas"]["AdminSearchResult"][];
             faqs: components["schemas"]["AdminSearchResult"][];
             pageSections: components["schemas"]["AdminSearchSectionResult"][];
+            /**
+             * @description Where the found people and practice areas show, listed under Sections with the
+             *     page sections (E5, ADR-136): Home's Our People and practice tabs, and practice
+             *     areas' contacts.
+             */
+            placements: components["schemas"]["AdminSearchPlacement"][];
+        };
+        AdminSearchPlacement: {
+            /** @description Where it shows, such as "Home → Our People". */
+            title: string;
+            /** @description What shows there, such as "Shows Dr. Kolawole Mayomi" or "Lead partner". */
+            subtitle: string;
+            /** @description Where it opens in the dashboard, with the section as the fragment. */
+            path: string;
         };
         LinkTarget: {
             title: string;
@@ -11474,7 +11219,11 @@ export interface components {
         };
         LinkTargets: {
             pages: components["schemas"]["LinkTarget"][];
-            /** @description The About page's sections, as anchors from the About menu. */
+            /**
+             * @description The About page's sections, as anchors from the About menu, then the other pages'
+             *     sections as "Page → Section" with the section's name in kebab case as the anchor,
+             *     such as `/#why-choose-us` (ADR-136). The site gives each section that id.
+             */
             sections: components["schemas"]["LinkTarget"][];
             practiceAreas: components["schemas"]["LinkTarget"][];
             people: components["schemas"]["LinkTarget"][];
@@ -11498,7 +11247,6 @@ export interface components {
             to: string;
             type: components["schemas"]["RedirectType"];
             source: components["schemas"]["RedirectSource"];
-            note: string | null;
             hitsLast30Days: number;
             /** Format: date-time */
             createdAt: string;
@@ -11510,13 +11258,11 @@ export interface components {
             to: string;
             /** @description Defaults to 301. */
             type?: components["schemas"]["RedirectType"];
-            note?: string | null;
         };
         RedirectPatch: {
             from?: string;
             to?: string;
             type?: components["schemas"]["RedirectType"];
-            note?: string | null;
         };
         RedirectResolution: {
             to: string;
@@ -12003,6 +11749,17 @@ export interface components {
                 };
             };
         };
+        /** @description The notification routing, as it is live. */
+        SettingsNotifications: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["SettingsNotifications"];
+                };
+            };
+        };
         /** @description The post in its editable shape, with its `review`. */
         InsightReviewed: {
             headers: {
@@ -12275,6 +12032,10 @@ export interface components {
         AdminStoryPartner: components["schemas"]["ObjectId"];
         /** @description Stories only. Stories that started in this year. */
         AdminStoryYear: number;
+        /** @description Insights only. `true` for posts whose publish is scheduled (I1's Scheduled, ADR-133). */
+        AdminInsightScheduled: "true";
+        /** @description Insights only. Posts tagged with this practice area id (P1's Tagged posts, ADR-133). */
+        AdminInsightPracticeArea: components["schemas"]["ObjectId"];
         /** @description Free-text filter over the collection's searchable fields. */
         AdminSearch: string;
         /** @description Filter by status. Omit for every status. */
@@ -13239,9 +13000,7 @@ export interface operations {
                      *           "username": "ada",
                      *           "name": "Ada Nwosu",
                      *           "email": "ada@spaajibade.com",
-                     *           "roles": [
-                     *             "comms_editor"
-                     *           ],
+                     *           "role": "comms_editor",
                      *           "permissions": [
                      *             "edit_pages",
                      *             "publish_pages",
@@ -13433,9 +13192,7 @@ export interface operations {
                      *           "username": "editor",
                      *           "name": "Ada Nwosu",
                      *           "email": "editor@spaajibade.com",
-                     *           "roles": [
-                     *             "comms_editor"
-                     *           ],
+                     *           "role": "comms_editor",
                      *           "permissions": [
                      *             "edit_pages",
                      *             "publish_pages",
@@ -13507,9 +13264,7 @@ export interface operations {
                      *         "username": "editor",
                      *         "name": "Ada Nwosu",
                      *         "email": "editor@spaajibade.com",
-                     *         "roles": [
-                     *           "comms_editor"
-                     *         ],
+                     *         "role": "comms_editor",
                      *         "permissions": [
                      *           "edit_pages",
                      *           "publish_pages",
@@ -13568,9 +13323,7 @@ export interface operations {
                      *         "username": "business_dev",
                      *         "name": "Chinelo Okafor",
                      *         "email": "chinelo@spaajibade.com",
-                     *         "roles": [
-                     *           "intake"
-                     *         ],
+                     *         "role": "intake",
                      *         "permissions": [
                      *           "edit_own_profile",
                      *           "bookings_messages"
@@ -13799,9 +13552,7 @@ export interface operations {
                      *           "username": "editor",
                      *           "name": "Ada Nwosu",
                      *           "email": "editor@spaajibade.com",
-                     *           "roles": [
-                     *             "comms_editor"
-                     *           ],
+                     *           "role": "comms_editor",
                      *           "permissions": [
                      *             "edit_pages",
                      *             "publish_pages",
@@ -13852,9 +13603,7 @@ export interface operations {
                  * @example {
                  *       "email": "new.associate@spaajibade.com",
                  *       "name": "New Associate",
-                 *       "roles": [
-                 *         "author"
-                 *       ],
+                 *       "role": "author",
                  *       "person": "665f1a2b3c4d5e6f70819299"
                  *     }
                  */
@@ -13875,9 +13624,7 @@ export interface operations {
                      *         "username": "new.associate",
                      *         "name": "New Associate",
                      *         "email": "new.associate@spaajibade.com",
-                     *         "roles": [
-                     *           "author"
-                     *         ],
+                     *         "role": "author",
                      *         "permissions": [
                      *           "write_insights",
                      *           "edit_own_profile",
@@ -13928,9 +13675,7 @@ export interface operations {
                      *         "username": "ada",
                      *         "name": "Ada Nwosu",
                      *         "email": "ada@spaajibade.com",
-                     *         "roles": [
-                     *           "comms_editor"
-                     *         ],
+                     *         "role": "comms_editor",
                      *         "permissions": [
                      *           "edit_pages",
                      *           "publish_pages",
@@ -13996,9 +13741,7 @@ export interface operations {
                      *         "username": "ada",
                      *         "name": "Ada Nwosu",
                      *         "email": "ada@spaajibade.com",
-                     *         "roles": [
-                     *           "comms_editor"
-                     *         ],
+                     *         "role": "comms_editor",
                      *         "permissions": [
                      *           "edit_pages",
                      *           "publish_pages",
@@ -14021,33 +13764,6 @@ export interface operations {
                         data: components["schemas"]["AdminUser"];
                     };
                 };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    resendInvitation: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Done. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
@@ -14092,9 +13808,7 @@ export interface operations {
                      *         "username": "ada",
                      *         "name": "Ada Nwosu",
                      *         "email": "ada@spaajibade.com",
-                     *         "roles": [
-                     *           "comms_editor"
-                     *         ],
+                     *         "role": "comms_editor",
                      *         "permissions": [
                      *           "edit_pages",
                      *           "publish_pages",
@@ -14188,9 +13902,7 @@ export interface operations {
                      *           "username": "ada",
                      *           "name": "Ada Nwosu",
                      *           "email": "ada@spaajibade.com",
-                     *           "roles": [
-                     *             "comms_editor"
-                     *           ],
+                     *           "role": "comms_editor",
                      *           "permissions": [
                      *             "edit_pages",
                      *             "publish_pages",
@@ -14249,9 +13961,7 @@ export interface operations {
                      *         "username": "ada",
                      *         "name": "Ada Nwosu",
                      *         "email": "ada@spaajibade.com",
-                     *         "roles": [
-                     *           "comms_editor"
-                     *         ],
+                     *         "role": "comms_editor",
                      *         "permissions": [
                      *           "edit_pages",
                      *           "publish_pages",
@@ -14666,36 +14376,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    cancelPracticeAreaSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The practice area. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["PracticeAreaAdmin"];
-                    };
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     listPracticeAreaVersions: {
         parameters: {
             query?: {
@@ -14765,11 +14445,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The practice area, with the version restored. */
             200: {
@@ -15078,36 +14754,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    cancelPersonSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The attorney. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["PersonAdmin"];
-                    };
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     listPersonVersions: {
         parameters: {
             query?: {
@@ -15177,11 +14823,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The attorney, with the version restored. */
             200: {
@@ -15241,6 +14883,10 @@ export interface operations {
                 category?: components["parameters"]["InsightCategory"];
                 /** @description Insights only. Posts at this stage of review (ADR-093). */
                 review?: components["parameters"]["AdminInsightReview"];
+                /** @description Insights only. `true` for posts whose publish is scheduled (I1's Scheduled, ADR-133). */
+                scheduled?: components["parameters"]["AdminInsightScheduled"];
+                /** @description Insights only. Posts tagged with this practice area id (P1's Tagged posts, ADR-133). */
+                practiceArea?: components["parameters"]["AdminInsightPracticeArea"];
                 /** @description Free-text filter over the collection's searchable fields. */
                 q?: components["parameters"]["AdminSearch"];
                 /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
@@ -15593,11 +15239,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The insight, with the version restored. */
             200: {
@@ -15906,36 +15548,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    cancelOfficeSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The office. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["OfficeAdmin"];
-                    };
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     listOfficeVersions: {
         parameters: {
             query?: {
@@ -16005,11 +15617,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The office, with the version restored. */
             200: {
@@ -16318,36 +15926,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    cancelRecognitionDirectorySchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The recognition directory. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["RecognitionDirectoryAdmin"];
-                    };
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     listRecognitionDirectoryVersions: {
         parameters: {
             query?: {
@@ -16417,11 +15995,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The recognition directory, with the version restored. */
             200: {
@@ -16730,36 +16304,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    cancelAwardSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The award. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AwardAdmin"];
-                    };
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     listAwardVersions: {
         parameters: {
             query?: {
@@ -16829,11 +16373,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The award, with the version restored. */
             200: {
@@ -17142,36 +16682,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    cancelIndustrySchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The industry. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["IndustryAdmin"];
-                    };
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     listIndustryVersions: {
         parameters: {
             query?: {
@@ -17241,11 +16751,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The industry, with the version restored. */
             200: {
@@ -17554,36 +17060,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    cancelFaqSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The FAQ. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["FaqAdmin"];
-                    };
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     listFaqVersions: {
         parameters: {
             query?: {
@@ -17653,11 +17129,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The FAQ, with the version restored. */
             200: {
@@ -17966,36 +17438,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    cancelJobSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The job. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["JobAdmin"];
-                    };
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     listJobVersions: {
         parameters: {
             query?: {
@@ -18065,11 +17507,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The job, with the version restored. */
             200: {
@@ -18378,36 +17816,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    cancelCustomPageSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The custom page. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["CustomPageAdmin"];
-                    };
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     listCustomPageVersions: {
         parameters: {
             query?: {
@@ -18477,11 +17885,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The custom page, with the version restored. */
             200: {
@@ -18799,36 +18203,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    cancelStorySchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The story. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["StoryAdmin"];
-                    };
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     listStoryVersions: {
         parameters: {
             query?: {
@@ -18898,11 +18272,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The story, with the version restored. */
             200: {
@@ -19211,36 +18581,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    cancelCauseSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The cause. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["CauseAdmin"];
-                    };
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     listCauseVersions: {
         parameters: {
             query?: {
@@ -19310,11 +18650,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The cause, with the version restored. */
             200: {
@@ -19623,36 +18959,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    cancelPartnerSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The partner. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["PartnerAdmin"];
-                    };
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     listPartnerVersions: {
         parameters: {
             query?: {
@@ -19722,11 +19028,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The partner, with the version restored. */
             200: {
@@ -20035,36 +19337,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    cancelProBonoHighlightSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The pro bono highlight. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["ProBonoHighlightAdmin"];
-                    };
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     listProBonoHighlightVersions: {
         parameters: {
             query?: {
@@ -20134,11 +19406,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The pro bono highlight, with the version restored. */
             200: {
@@ -20528,22 +19796,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    cancelSettingsSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["AdminSettings"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     deletePageSection: {
         parameters: {
             query?: never;
@@ -20593,25 +19845,6 @@ export interface operations {
         };
     };
     discardPageDraft: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Which page to compose. */
-                key: components["parameters"]["PageKey"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["AdminPage"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    cancelPageSchedule: {
         parameters: {
             query?: never;
             header?: never;
@@ -20838,28 +20071,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    cancelLegalPageSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /**
-                 * @description Which legal page. A key that names no page is a 404.
-                 * @example terms
-                 */
-                key: components["parameters"]["LegalKey"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["AdminLegalPage"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     getAdminLegalPage: {
         parameters: {
             query?: never;
@@ -20994,11 +20205,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: components["responses"]["AdminPage"];
             400: components["responses"]["ValidationError"];
@@ -21071,11 +20278,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: components["responses"]["AdminSettings"];
             400: components["responses"]["ValidationError"];
@@ -21164,11 +20367,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["VersionRestoreRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: components["responses"]["AdminLegalPage"];
             400: components["responses"]["ValidationError"];
@@ -21211,7 +20410,7 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    purgeTrashItem: {
+    previewTrashRestore: {
         parameters: {
             query?: never;
             header?: never;
@@ -21223,12 +20422,21 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Removed for good. */
-            204: {
+            /** @description The lines to show. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            comesBackWith: {
+                                label: string;
+                                value: string;
+                            }[];
+                        };
+                    };
+                };
             };
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
@@ -22472,6 +21680,43 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    getNotificationRouting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["SettingsNotifications"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    replaceNotificationRouting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsNotifications"];
+            };
+        };
+        responses: {
+            200: components["responses"]["SettingsNotifications"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     adminSearch: {
         parameters: {
             query: {
@@ -22540,8 +21785,6 @@ export interface operations {
             query?: {
                 /** @description Part of the old or new link, case-insensitive. */
                 q?: string;
-                /** @description Only redirects added by hand, or only those created automatically. */
-                source?: components["schemas"]["RedirectSource"];
                 /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
                 page?: components["parameters"]["Page"];
                 /** @description Items per page. */
@@ -22771,57 +22014,6 @@ export interface operations {
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    deleteGuestAuthor: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Removed. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    updateGuestAuthor: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GuestAuthorUpdate"];
-            };
-        };
-        responses: {
-            200: components["responses"]["GuestAuthor"];
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
         };
