@@ -25,6 +25,7 @@
     "db:migrate-roles": "tsx --env-file-if-exists=.env scripts/migrate-roles.ts",
     "db:migrate-categories": "tsx --env-file-if-exists=.env scripts/migrate-insight-categories.ts",
     "db:move-csr-insights": "tsx --env-file-if-exists=.env scripts/move-csr-insights.ts",
+    "db:migrate-messages": "tsx --env-file-if-exists=.env scripts/migrate-message-statuses.ts",
     "load-launch-content": "tsx --env-file-if-exists=.env scripts/load-launch-content.ts",
     "publish-all": "tsx --env-file-if-exists=.env scripts/publish-all.ts",
     "upload-images": "tsx --env-file-if-exists=.env scripts/upload-images.ts",

@@ -236,6 +236,9 @@ Stories as their own pages with ten sections (header, write-up with pull quotes,
 
 Messages (reply from the admin, forward to an office, statuses), subscribers (filters, export, removal with a fingerprint, logged requests), and Site settings (general, search defaults, notifications by office, contact email directory, privacy tool to find, export or erase one person's data, retention, backup and export).
 
+- [x] **A6.1 Messages: statuses, reply and forward (ADR-141).** M1's statuses, search and new count; reply by email kept on the message; forward to an office with a note, optionally telling the sender.
+  - **Accept:** a reply is kept only if it was sent; the office's forward email carries no personal data.
+
 ### Phase A7: Bookings
 
 Discuss a Mandate as real scheduling: bookable lawyers from Our People, weekly hours, time off, public holidays, meeting rules, a public free-slots API, the pipeline (new, confirmed, met, engaged, declined, cancelled, on hold), reschedule, reassign, a manual conflict flag, notes, editable emails with placeholders and reminders, and calendar views. Calendar sync, Teams links and the practice-management conflict search wait for the integrations phase.

@@ -1,5 +1,6 @@
 import type { Types } from 'mongoose';
 import { config } from '../config/env.js';
+import { DEFAULT_MESSAGE_OFFICE_SLUG } from '../config/constants.js';
 import {
   FileRejectedError,
   NotFoundError,
@@ -66,7 +67,7 @@ export const isBot = (website: string | undefined): boolean =>
  * an email signed with a stale name is exactly the sort of small wrongness
  * nobody notices until a client does.
  */
-async function firmName(): Promise<string> {
+export async function firmName(): Promise<string> {
   const settings = await Settings.findOne({ key: 'site' })
     .select('firmName')
     .lean<{ firmName: string } | null>();
@@ -209,6 +210,11 @@ export async function submitMessage(
 
   await requireHuman(body.turnstileToken, context.ip);
 
+  // Messages go to the Lagos office until forwarded (M1, ADR-141).
+  const office = await Office.findOne({ slug: DEFAULT_MESSAGE_OFFICE_SLUG })
+    .select('_id')
+    .lean<{ _id: Types.ObjectId } | null>();
+
   const created = await createWithReference('MSG', (reference) =>
     Message.create({
       ...envelope(reference, body, context),
@@ -217,6 +223,8 @@ export async function submitMessage(
       phone: body.phone ?? null,
       subject: body.subject ?? null,
       message: body.message,
+      sentFrom: body.sentFrom ?? null,
+      office: office?._id ?? null,
     })
   );
 

@@ -281,6 +281,12 @@ export const SUBMISSION_STATUSES = {
   labels: { new: 'New', in_review: 'In review', closed: 'Closed' },
 } as const satisfies { values: readonly string[]; labels: Record<string, string> };
 
+/** A message to the firm, as M1's tabs show it (ADR-141). */
+export const MESSAGE_STATUSES = {
+  values: ['new', 'replied', 'forwarded', 'handled'],
+  labels: { new: 'New', replied: 'Replied', forwarded: 'Forwarded', handled: 'Handled' },
+} as const satisfies { values: readonly string[]; labels: Record<string, string> };
+
 export const APPLICATION_STATUSES = {
   values: ['new', 'shortlisted', 'rejected', 'hired'],
   labels: { new: 'New', shortlisted: 'Shortlisted', rejected: 'Rejected', hired: 'Hired' },

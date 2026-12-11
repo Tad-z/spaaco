@@ -1,7 +1,7 @@
 import type { Types } from 'mongoose';
 import type { IApplication } from './application.interface.js';
 import type { IEnquiry } from './enquiry.interface.js';
-import type { IMessage } from './message.interface.js';
+import type { IMessage, IMessageForward } from './message.interface.js';
 
 /**
  * Submissions as they come back from the admin service, with their references
@@ -43,9 +43,11 @@ export type PopulatedEnquiry = Omit<IEnquiry, 'practiceArea' | 'preferredOffice'
   assignedTo?: UserRefDoc | null;
 };
 
-export type PopulatedMessage = Omit<IMessage, 'assignedTo'> & {
+export type PopulatedMessage = Omit<IMessage, 'assignedTo' | 'office' | 'forwards'> & {
   _id: Types.ObjectId;
   assignedTo?: UserRefDoc | null;
+  office?: OfficeRefDoc | null;
+  forwards?: (Omit<IMessageForward, 'office'> & { office?: OfficeRefDoc | null })[];
 };
 
 export type PopulatedApplication = Omit<IApplication, 'job'> & {

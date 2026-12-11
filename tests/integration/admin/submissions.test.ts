@@ -16,6 +16,8 @@ import {
   PracticeArea,
 } from '../../../src/models/index.js';
 import { captureLogs } from '../../support/logs.js';
+import { setMailer } from '../../../src/services/notify.service.js';
+import type { SentMail } from '../../../src/interfaces/integrations/mailer.interface.js';
 
 /**
  * Reading submissions in the dashboard.
@@ -233,14 +235,123 @@ describe('messages', () => {
     expect(await AuditLog.countDocuments({ action: 'message.view' })).toBe(1);
   });
 
-  it('updates the status', async () => {
+  it('marks one handled', async () => {
     const res = await request(app)
       .patch(`/api/v1/admin/messages/${messageId}`)
       .set('Authorization', as('super_admin'))
-      .send({ status: 'closed' });
+      .send({ status: 'handled' });
 
     expect(res.status).toBe(200);
     expectToMatchContract(res, 'patch', '/api/v1/admin/messages/{id}');
+    expect(res.body.data.status).toBe('handled');
+  });
+
+  it('searches, filters by status and counts the new ones', async () => {
+    const found = await request(app)
+      .get('/api/v1/admin/messages?q=trademark&status=new')
+      .set('Authorization', as('intake'));
+    expect(found.body.data).toHaveLength(1);
+    expect(found.body.meta.newCount).toBe(1);
+
+    const none = await request(app)
+      .get('/api/v1/admin/messages?q=probate')
+      .set('Authorization', as('intake'));
+    expect(none.body.data).toHaveLength(0);
+
+    const entry = await AuditLog.findOne({ action: 'message.list' }).sort({ _id: -1 }).lean();
+    expect(entry?.meta).toMatchObject({ searched: true });
+    expect(JSON.stringify(entry?.meta)).not.toContain('probate');
+  });
+});
+
+describe('replying to and forwarding a message', () => {
+  const sent: SentMail[] = [];
+
+  beforeEach(() => {
+    sent.length = 0;
+    setMailer({
+      name: 'test',
+      send: (mail: SentMail) => {
+        sent.push(mail);
+        return Promise.resolve();
+      },
+    });
+  });
+
+  const post = (path: string, body: object): request.Test =>
+    request(app)
+      .post(`/api/v1/admin/messages/${path}`)
+      .set('Authorization', as('intake'))
+      .send(body);
+
+  it('emails the reply from the office address and keeps it on the message', async () => {
+    await Office.updateOne({ slug: 'lagos' }, { $set: { email: 'lagosoffice@spaajibade.com' } });
+    const lagos = await Office.findOne({ slug: 'lagos' }).lean();
+    await Message.updateOne({ _id: messageId }, { $set: { office: lagos?._id } });
+
+    const res = await post(`${messageId}/reply`, { text: 'Dear Ibrahim, our IP team has it.' });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expectToMatchContract(res, 'post', '/api/v1/admin/messages/{id}/reply');
+    expect(res.body.data.status).toBe('replied');
+    expect(res.body.data.replies[0]).toMatchObject({
+      text: 'Dear Ibrahim, our IP team has it.',
+      from: 'lagosoffice@spaajibade.com',
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.to).toBe('ibrahim.danladi@example.com');
+    expect(sent[0]?.from).toContain('<lagosoffice@spaajibade.com>');
+  });
+
+  it('keeps nothing when the reply cannot be sent', async () => {
+    setMailer({ name: 'down', send: () => Promise.reject(new Error('provider down')) });
+
+    const res = await post(`${messageId}/reply`, { text: 'Dear Ibrahim.' });
+
+    expect(res.status).toBe(500);
+    const stored = await Message.findById(messageId).lean();
+    expect(stored?.replies).toHaveLength(0);
+    expect(stored?.status).toBe('new');
+  });
+
+  it('refuses an empty reply, and a reply to no message', async () => {
+    expect((await post(`${messageId}/reply`, { text: '' })).status).toBe(400);
+    expect(
+      (await post(`${new mongoose.Types.ObjectId().toString()}/reply`, { text: 'Hi' })).status
+    ).toBe(404);
+  });
+
+  it('forwards to an office with a note, telling the office but not what the sender wrote', async () => {
+    await Office.updateOne({ slug: 'abuja' }, { $set: { email: 'abujaoffice@spaajibade.com' } });
+    const abuja = await Office.findOne({ slug: 'abuja' }).lean();
+
+    const res = await post(`${messageId}/forward`, {
+      office: abuja?._id.toString(),
+      note: 'Can someone in Abuja pick this up?',
+      tellSender: true,
+    });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expectToMatchContract(res, 'post', '/api/v1/admin/messages/{id}/forward');
+    expect(res.body.data).toMatchObject({ status: 'forwarded', office: { slug: 'abuja' } });
+    expect(res.body.data.forwards[0]).toMatchObject({
+      toldSender: true,
+      office: { slug: 'abuja' },
+    });
+
+    const toOffice = sent.find((mail) => mail.to === 'abujaoffice@spaajibade.com');
+    expect(toOffice?.text).toContain('Can someone in Abuja pick this up?');
+    expect(toOffice?.text).not.toContain('trademark');
+    expect(toOffice?.text).not.toContain('Ibrahim');
+    expect(sent.find((mail) => mail.to === 'ibrahim.danladi@example.com')?.text).toContain('Abuja');
+  });
+
+  it('refuses a bad office id and an unknown office', async () => {
+    expect((await post(`${messageId}/forward`, { office: 'abuja' })).status).toBe(400);
+    const unknown = await post(`${messageId}/forward`, {
+      office: new mongoose.Types.ObjectId().toString(),
+    });
+    expect(unknown.status).toBe(404);
   });
 });
 

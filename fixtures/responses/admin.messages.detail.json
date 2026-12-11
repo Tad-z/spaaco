@@ -7,12 +7,28 @@
     "phone": null,
     "subject": "Question about an existing matter",
     "message": "Could someone confirm who is handling our trademark renewal this quarter?",
+    "sentFrom": "/practice-areas/ · FAQ block",
     "consent": {
       "given": true,
       "textVersion": "2026-01",
       "at": "2026-06-02T11:02:00.000Z"
     },
-    "status": "in_review",
+    "status": "replied",
+    "office": {
+      "id": "665f1a2b3c4d5e6f70819401",
+      "slug": "lagos",
+      "name": "Lagos"
+    },
+    "replies": [
+      {
+        "id": "665f1a2b3c4d5e6f70819601",
+        "text": "Dear Ibrahim, thank you for your message. Our IP team is handling the renewal.",
+        "from": "lagosoffice@spaajibade.com",
+        "byName": "Chinelo Okafor",
+        "at": "2026-06-02T12:00:00.000Z"
+      }
+    ],
+    "forwards": [],
     "assignedTo": {
       "id": "665f1a2b3c4d5e6f70819111",
       "name": "Chinelo Okafor"

@@ -10434,11 +10434,21 @@ paths:
       operationId: listMessages
       summary: Messages to the firm
       description: |
-        Personal data. Reading one record is audit-logged; the list is not.
+        Personal data; every read is audit-logged, with whether a search was used but never its
+        text. `meta.newCount` is M1's "5 new" badge (ADR-141).
       security:
         - bearerAuth: []
       parameters:
-        - $ref: '#/components/parameters/SubmissionStatusFilter'
+        - name: status
+          in: query
+          required: false
+          description: Filter by status (M1's tabs). Omit for All.
+          schema: { $ref: '#/components/schemas/MessageStatus' }
+        - name: q
+          in: query
+          required: false
+          description: Search messages; matches the name, email, subject or text, case-insensitive.
+          schema: { type: string, minLength: 1, maxLength: 200 }
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
       responses:
@@ -10454,7 +10464,7 @@ paths:
                   data:
                     type: array
                     items: { $ref: '#/components/schemas/MessageAdmin' }
-                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+                  meta: { $ref: '#/components/schemas/MessageListMeta' }
               examples:
                 messages:
                   value:
@@ -10496,16 +10506,88 @@ paths:
       operationId: updateMessage
       summary: Change the status or who it is assigned to
       description: |
-        The only editable fields. What the sender wrote is never altered.
+        The only editable fields; "Mark handled" sends `status: handled`. What the sender wrote is
+        never altered.
       security:
         - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/SubmissionPatch' }
+            schema: { $ref: '#/components/schemas/MessagePatch' }
             example:
-              status: closed
+              status: handled
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminMessage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/messages/{id}/reply:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    post:
+      tags: [Admin submissions]
+      operationId: replyToMessage
+      summary: Reply to the sender by email
+      description: |
+        M1: emails the reply to the sender from the message's office address (the default sender
+        when the office has none), keeps it on the message and sets the status to `replied`
+        (ADR-141). A 500 when the email cannot be sent, and nothing is kept.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageReplyCreate' }
+            example:
+              text: Dear Adebola, thank you for your message.
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminMessage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/messages/{id}/forward:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    post:
+      tags: [Admin submissions]
+      operationId: forwardMessage
+      summary: Forward to an office with a note
+      description: |
+        M2: moves the message to the office and sets the status to `forwarded` (ADR-141). The
+        office's email gets the reference, the note and a dashboard link, never what the sender
+        wrote. With `tellSender`, the sender is told which office has it. A 404 for an unknown
+        message or office.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageForwardCreate' }
+            example:
+              office: 665f1a2b3c4d5e6f70819402
+              note: Land in Lugbe. Can someone do the title search and reply to him?
+              tellSender: true
       responses:
         '200':
           $ref: '#/components/responses/AdminMessage'
@@ -17588,6 +17670,12 @@ components:
           type: string
           minLength: 10
           maxLength: 2000
+        sentFrom:
+          type: string
+          maxLength: 200
+          description: |
+            Where on the site it was sent from, shown to the firm with the message (M1, ADR-141),
+            for example `/practice-areas/ · FAQ block`. Optional.
         consent:
           const: true
         consentTextVersion:
@@ -21492,6 +21580,10 @@ components:
             - $ref: '#/components/schemas/SubmissionActor'
             - type: 'null'
         createdAt: { type: string, format: date-time }
+    MessageStatus:
+      type: string
+      enum: [new, replied, forwarded, handled]
+      description: M1's tabs (ADR-141).
     MessageAdmin:
       type: object
       additionalProperties: false
@@ -21503,8 +21595,12 @@ components:
         - phone
         - subject
         - message
+        - sentFrom
         - consent
         - status
+        - office
+        - replies
+        - forwards
         - assignedTo
         - createdAt
       properties:
@@ -21515,13 +21611,91 @@ components:
         phone: { type: [string, 'null'] }
         subject: { type: [string, 'null'] }
         message: { type: string }
+        sentFrom:
+          type: [string, 'null']
+          description: Where on the site it was sent from.
         consent: { $ref: '#/components/schemas/SubmissionConsent' }
-        status: { $ref: '#/components/schemas/SubmissionStatus' }
+        status: { $ref: '#/components/schemas/MessageStatus' }
+        office:
+          description: The office handling it; Lagos until forwarded.
+          oneOf:
+            - $ref: '#/components/schemas/OfficeRef'
+            - type: 'null'
+        replies:
+          type: array
+          description: Replies sent from the admin, oldest first.
+          items: { $ref: '#/components/schemas/MessageReply' }
+        forwards:
+          type: array
+          description: Forwards to another office, oldest first.
+          items: { $ref: '#/components/schemas/MessageForward' }
         assignedTo:
           oneOf:
             - $ref: '#/components/schemas/SubmissionActor'
             - type: 'null'
         createdAt: { type: string, format: date-time }
+    MessageReply:
+      type: object
+      additionalProperties: false
+      required: [id, text, from, byName, at]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        text: { type: string }
+        from: { type: string, description: 'The address it was sent from.' }
+        byName: { type: [string, 'null'] }
+        at: { type: string, format: date-time }
+    MessageForward:
+      type: object
+      additionalProperties: false
+      required: [id, office, note, toldSender, byName, at]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        office:
+          description: Null if the office has since been deleted.
+          oneOf:
+            - $ref: '#/components/schemas/OfficeRef'
+            - type: 'null'
+        note: { type: [string, 'null'] }
+        toldSender: { type: boolean }
+        byName: { type: [string, 'null'] }
+        at: { type: string, format: date-time }
+    MessageListMeta:
+      type: object
+      additionalProperties: false
+      required: [page, pageSize, total, totalPages, newCount]
+      properties:
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1 }
+        total: { type: integer, minimum: 0 }
+        totalPages: { type: integer, minimum: 0 }
+        newCount: { type: integer, minimum: 0, description: 'Messages waiting in New, unfiltered.' }
+    MessagePatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        status: { $ref: '#/components/schemas/MessageStatus' }
+        assignedTo:
+          oneOf:
+            - $ref: '#/components/schemas/ObjectId'
+            - type: 'null'
+    MessageReplyCreate:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 10000 }
+    MessageForwardCreate:
+      type: object
+      additionalProperties: false
+      required: [office]
+      properties:
+        office: { $ref: '#/components/schemas/ObjectId' }
+        note: { type: string, minLength: 1, maxLength: 2000 }
+        tellSender:
+          type: boolean
+          default: false
+          description: Tell the sender which office has their message.
     ApplicationCv:
       type: object
       additionalProperties: false

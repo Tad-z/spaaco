@@ -8,12 +8,33 @@
       "phone": null,
       "subject": "Question about an existing matter",
       "message": "Could someone confirm who is handling our trademark renewal this quarter?",
+      "sentFrom": "/practice-areas/ · FAQ block",
       "consent": {
         "given": true,
         "textVersion": "2026-01",
         "at": "2026-06-02T11:02:00.000Z"
       },
-      "status": "in_review",
+      "status": "forwarded",
+      "office": {
+        "id": "665f1a2b3c4d5e6f70819402",
+        "slug": "abuja",
+        "name": "Abuja"
+      },
+      "replies": [],
+      "forwards": [
+        {
+          "id": "665f1a2b3c4d5e6f70819501",
+          "office": {
+            "id": "665f1a2b3c4d5e6f70819402",
+            "slug": "abuja",
+            "name": "Abuja"
+          },
+          "note": "Can someone in Abuja pick this up?",
+          "toldSender": true,
+          "byName": "Chinelo Okafor",
+          "at": "2026-06-02T12:00:00.000Z"
+        }
+      ],
       "assignedTo": {
         "id": "665f1a2b3c4d5e6f70819111",
         "name": "Chinelo Okafor"
@@ -25,6 +46,7 @@
     "page": 1,
     "pageSize": 20,
     "total": 1,
-    "totalPages": 1
+    "totalPages": 1,
+    "newCount": 0
   }
 }

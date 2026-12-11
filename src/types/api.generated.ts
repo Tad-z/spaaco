@@ -5134,7 +5134,8 @@ export interface paths {
         };
         /**
          * Messages to the firm
-         * @description Personal data. Reading one record is audit-logged; the list is not.
+         * @description Personal data; every read is audit-logged, with whether a search was used but never its
+         *     text. `meta.newCount` is M1's "5 new" badge (ADR-141).
          */
         get: operations["listMessages"];
         put?: never;
@@ -5167,9 +5168,61 @@ export interface paths {
         head?: never;
         /**
          * Change the status or who it is assigned to
-         * @description The only editable fields. What the sender wrote is never altered.
+         * @description The only editable fields; "Mark handled" sends `status: handled`. What the sender wrote is
+         *     never altered.
          */
         patch: operations["updateMessage"];
+        trace?: never;
+    };
+    "/api/v1/admin/messages/{id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply to the sender by email
+         * @description M1: emails the reply to the sender from the message's office address (the default sender
+         *     when the office has none), keeps it on the message and sets the status to `replied`
+         *     (ADR-141). A 500 when the email cannot be sent, and nothing is kept.
+         */
+        post: operations["replyToMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/messages/{id}/forward": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forward to an office with a note
+         * @description M2: moves the message to the office and sets the status to `forwarded` (ADR-141). The
+         *     office's email gets the reference, the note and a dashboard link, never what the sender
+         *     wrote. With `tellSender`, the sender is told which office has it. A 404 for an unknown
+         *     message or office.
+         */
+        post: operations["forwardMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/applications": {
@@ -8555,6 +8608,11 @@ export interface components {
             phone?: string;
             subject?: string;
             message: string;
+            /**
+             * @description Where on the site it was sent from, shown to the firm with the message (M1, ADR-141),
+             *     for example `/practice-areas/ · FAQ block`. Optional.
+             */
+            sentFrom?: string;
             /** @constant */
             consent: true;
             consentTextVersion: string;
@@ -10815,6 +10873,11 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /**
+         * @description M1's tabs (ADR-141).
+         * @enum {string}
+         */
+        MessageStatus: "new" | "replied" | "forwarded" | "handled";
         MessageAdmin: {
             id: components["schemas"]["ObjectId"];
             reference: string;
@@ -10823,11 +10886,62 @@ export interface components {
             phone: string | null;
             subject: string | null;
             message: string;
+            /** @description Where on the site it was sent from. */
+            sentFrom: string | null;
             consent: components["schemas"]["SubmissionConsent"];
-            status: components["schemas"]["SubmissionStatus"];
+            status: components["schemas"]["MessageStatus"];
+            /** @description The office handling it; Lagos until forwarded. */
+            office: components["schemas"]["OfficeRef"] | null;
+            /** @description Replies sent from the admin, oldest first. */
+            replies: components["schemas"]["MessageReply"][];
+            /** @description Forwards to another office, oldest first. */
+            forwards: components["schemas"]["MessageForward"][];
             assignedTo: components["schemas"]["SubmissionActor"] | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        MessageReply: {
+            id: components["schemas"]["ObjectId"];
+            text: string;
+            /** @description The address it was sent from. */
+            from: string;
+            byName: string | null;
+            /** Format: date-time */
+            at: string;
+        };
+        MessageForward: {
+            id: components["schemas"]["ObjectId"];
+            /** @description Null if the office has since been deleted. */
+            office: components["schemas"]["OfficeRef"] | null;
+            note: string | null;
+            toldSender: boolean;
+            byName: string | null;
+            /** Format: date-time */
+            at: string;
+        };
+        MessageListMeta: {
+            page: number;
+            pageSize: number;
+            total: number;
+            totalPages: number;
+            /** @description Messages waiting in New, unfiltered. */
+            newCount: number;
+        };
+        MessagePatch: {
+            status?: components["schemas"]["MessageStatus"];
+            assignedTo?: components["schemas"]["ObjectId"] | null;
+        };
+        MessageReplyCreate: {
+            text: string;
+        };
+        MessageForwardCreate: {
+            office: components["schemas"]["ObjectId"];
+            note?: string;
+            /**
+             * @description Tell the sender which office has their message.
+             * @default false
+             */
+            tellSender: boolean;
         };
         /**
          * @description Describes the file without locating it: the storage key is absent, so
@@ -20986,8 +21100,10 @@ export interface operations {
     listMessages: {
         parameters: {
             query?: {
-                /** @description Filter by status. Omit for every status. */
-                status?: components["parameters"]["SubmissionStatusFilter"];
+                /** @description Filter by status (M1's tabs). Omit for All. */
+                status?: components["schemas"]["MessageStatus"];
+                /** @description Search messages; matches the name, email, subject or text, case-insensitive. */
+                q?: string;
                 /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
                 page?: components["parameters"]["Page"];
                 /** @description Items per page. */
@@ -21007,7 +21123,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["MessageAdmin"][];
-                        meta: components["schemas"]["PaginationMeta"];
+                        meta: components["schemas"]["MessageListMeta"];
                     };
                 };
             };
@@ -21051,10 +21167,70 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "status": "closed"
+                 *       "status": "handled"
                  *     }
                  */
-                "application/json": components["schemas"]["SubmissionPatch"];
+                "application/json": components["schemas"]["MessagePatch"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AdminMessage"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    replyToMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "text": "Dear Adebola, thank you for your message."
+                 *     }
+                 */
+                "application/json": components["schemas"]["MessageReplyCreate"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AdminMessage"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    forwardMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "office": "665f1a2b3c4d5e6f70819402",
+                 *       "note": "Land in Lugbe. Can someone do the title search and reply to him?",
+                 *       "tellSender": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["MessageForwardCreate"];
             };
         };
         responses: {

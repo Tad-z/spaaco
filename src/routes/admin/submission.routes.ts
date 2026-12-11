@@ -10,6 +10,8 @@ import {
   updateApplicationHandler,
   updateEnquiryHandler,
   updateMessageHandler,
+  replyToMessageHandler,
+  forwardMessageHandler,
 } from '../../controllers/admin/submission.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
 import { requirePermission } from '../../middlewares/require-permission.middleware.js';
@@ -22,6 +24,12 @@ import {
   listSubmissionsQuery,
   submissionPatch,
 } from '../../validators/submission.validator.js';
+import {
+  listMessagesQuery,
+  messageForwardBody,
+  messagePatch,
+  messageReplyBody,
+} from '../../validators/message.validator.js';
 
 /**
  * Submissions, split by who the firm says should handle them.
@@ -59,7 +67,7 @@ adminSubmissionRoutes.patch(
 adminSubmissionRoutes.get(
   '/messages',
   ...clientFacing,
-  validate({ query: listSubmissionsQuery }),
+  validate({ query: listMessagesQuery }),
   listMessagesHandler
 );
 
@@ -73,8 +81,23 @@ adminSubmissionRoutes.get(
 adminSubmissionRoutes.patch(
   '/messages/:id',
   ...clientFacing,
-  validate({ params: idParams, body: submissionPatch }),
+  validate({ params: idParams, body: messagePatch }),
   updateMessageHandler
+);
+
+// Reply by email and forward to an office (M1–M2, ADR-141).
+adminSubmissionRoutes.post(
+  '/messages/:id/reply',
+  ...clientFacing,
+  validate({ params: idParams, body: messageReplyBody }),
+  replyToMessageHandler
+);
+
+adminSubmissionRoutes.post(
+  '/messages/:id/forward',
+  ...clientFacing,
+  validate({ params: idParams, body: messageForwardBody }),
+  forwardMessageHandler
 );
 
 adminSubmissionRoutes.get(

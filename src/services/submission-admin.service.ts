@@ -5,7 +5,12 @@ import { toSkip } from '../helpers/pagination.helper.js';
 import { Application, Enquiry, Message } from '../models/index.js';
 import { privateStorage } from '../integrations/storage/private/index.js';
 import { record, recordOrThrow } from './audit.service.js';
-import type { ApplicationStatus, SignedFileUrl, SubmissionStatus } from '../types/api.js';
+import type {
+  ApplicationStatus,
+  MessageStatus,
+  SignedFileUrl,
+  SubmissionStatus,
+} from '../types/api.js';
 import type {
   PopulatedApplication,
   PopulatedEnquiry,
@@ -43,6 +48,8 @@ export interface ActorContext {
 export interface ListOptions {
   readonly status?: string;
   readonly job?: string;
+  /** Messages only: part of the name, email, subject or text (ADR-141). */
+  readonly q?: string;
   readonly page: number;
   readonly pageSize: number;
 }
@@ -54,7 +61,11 @@ const POPULATE = {
     { path: 'preferredOffice', select: 'slug name' },
     { path: 'assignedTo', select: 'name' },
   ],
-  message: [{ path: 'assignedTo', select: 'name' }],
+  message: [
+    { path: 'assignedTo', select: 'name' },
+    { path: 'office', select: 'slug name' },
+    { path: 'forwards.office', select: 'slug name' },
+  ],
   application: [{ path: 'job', select: 'title' }],
 } as const;
 
@@ -70,6 +81,8 @@ const LABELS: Record<Kind, string> = {
   application: 'Application',
 };
 
+const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 export async function listSubmissions<K extends Kind>(
   kind: K,
   options: ListOptions,
@@ -78,6 +91,12 @@ export async function listSubmissions<K extends Kind>(
   const filter: Record<string, unknown> = {};
   if (options.status !== undefined) filter.status = options.status;
   if (options.job !== undefined) filter.job = options.job;
+  if (options.q !== undefined) {
+    const pattern = new RegExp(escapeRegex(options.q), 'i');
+    filter.$or = ['fullName', 'email', 'subject', 'message'].map((field) => ({
+      [field]: pattern,
+    }));
+  }
 
   const model = MODELS[kind];
 
@@ -104,6 +123,8 @@ export async function listSubmissions<K extends Kind>(
       page: options.page,
       pageSize: options.pageSize,
       status: options.status ?? 'any',
+      // Whether a search was used, never its text: it is part of someone's name.
+      searched: options.q !== undefined,
       returned: items.length,
     },
   });
@@ -143,7 +164,7 @@ export async function getSubmission<K extends Kind>(
 }
 
 export interface SubmissionPatch {
-  readonly status?: SubmissionStatus | ApplicationStatus;
+  readonly status?: SubmissionStatus | ApplicationStatus | MessageStatus;
   readonly assignedTo?: string | null;
 }
 

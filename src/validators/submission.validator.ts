@@ -70,6 +70,8 @@ export const messageBody = z
     phone,
     subject: z.string().trim().max(160).optional(),
     message: z.string().trim().min(10).max(2000),
+    // Where on the site it was sent from (M1, ADR-141).
+    sentFrom: z.string().trim().min(1).max(200).optional(),
     consent,
     consentTextVersion,
     turnstileToken,

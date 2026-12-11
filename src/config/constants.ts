@@ -196,3 +196,6 @@ export const BOOKINGS = {
 
 /** How long a deleted item stays in Trash before the daily job removes it (ADR-077). */
 export const TRASH_RETENTION_DAYS = 30;
+
+/** Messages go to this office until forwarded (M1, ADR-141). */
+export const DEFAULT_MESSAGE_OFFICE_SLUG = 'lagos';

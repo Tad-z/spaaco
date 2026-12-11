@@ -21,6 +21,17 @@ import {
   listSubmissionsQuery,
   submissionPatch,
 } from '../../validators/submission.validator.js';
+import {
+  listMessagesQuery,
+  messageForwardBody,
+  messagePatch,
+  messageReplyBody,
+} from '../../validators/message.validator.js';
+import {
+  forwardMessage,
+  listMessages,
+  replyToMessage,
+} from '../../services/message-admin.service.js';
 
 /** requireAuth guarantees this, but the type does not, so it is checked once. */
 const actorContext = (req: Request): { actorId: Types.ObjectId } => {
@@ -51,10 +62,13 @@ export async function updateEnquiryHandler(req: Request, res: Response): Promise
 }
 
 export async function listMessagesHandler(req: Request, res: Response): Promise<void> {
-  const query = readQuery(req, listSubmissionsQuery);
-  const { items, total } = await listSubmissions('message', query, actorContext(req));
+  const query = readQuery(req, listMessagesQuery);
+  const { items, total, newCount } = await listMessages(query, actorContext(req));
 
-  res.json({ data: items.map(toMessageAdmin), meta: toMeta(query.page, query.pageSize, total) });
+  res.json({
+    data: items.map(toMessageAdmin),
+    meta: { ...toMeta(query.page, query.pageSize, total), newCount },
+  });
 }
 
 export async function getMessageHandler(req: Request, res: Response): Promise<void> {
@@ -65,11 +79,25 @@ export async function getMessageHandler(req: Request, res: Response): Promise<vo
 
 export async function updateMessageHandler(req: Request, res: Response): Promise<void> {
   const { id } = readParams(req, idParams);
-  const patch = readBody(req, submissionPatch);
+  const patch = readBody(req, messagePatch);
 
   res.json({
     data: toMessageAdmin(await updateSubmission('message', id, patch, actorContext(req))),
   });
+}
+
+export async function replyToMessageHandler(req: Request, res: Response): Promise<void> {
+  const { id } = readParams(req, idParams);
+  const body = readBody(req, messageReplyBody);
+
+  res.json({ data: toMessageAdmin(await replyToMessage(id, body, actorContext(req))) });
+}
+
+export async function forwardMessageHandler(req: Request, res: Response): Promise<void> {
+  const { id } = readParams(req, idParams);
+  const body = readBody(req, messageForwardBody);
+
+  res.json({ data: toMessageAdmin(await forwardMessage(id, body, actorContext(req))) });
 }
 
 export async function listApplicationsHandler(req: Request, res: Response): Promise<void> {

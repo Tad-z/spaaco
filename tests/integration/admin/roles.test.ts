@@ -106,6 +106,8 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/enquiries/:id': ['bookings_messages'],
   '/api/v1/admin/messages': ['bookings_messages'],
   '/api/v1/admin/messages/:id': ['bookings_messages'],
+  '/api/v1/admin/messages/:id/reply': ['bookings_messages'],
+  '/api/v1/admin/messages/:id/forward': ['bookings_messages'],
   '/api/v1/admin/newsletter/subscribers': ['bookings_messages'],
   '/api/v1/admin/newsletter/subscribers/export': ['bookings_messages'],
   '/api/v1/admin/newsletter/subscribers/:id': ['bookings_messages'],
