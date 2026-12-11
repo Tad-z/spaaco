@@ -287,6 +287,12 @@ export const MESSAGE_STATUSES = {
   labels: { new: 'New', replied: 'Replied', forwarded: 'Forwarded', handled: 'Handled' },
 } as const satisfies { values: readonly string[]; labels: Record<string, string> };
 
+/** A subscriber is kept when they leave, so N1's Unsubscribed tab can list them (ADR-142). */
+export const SUBSCRIBER_STATUSES = ['subscribed', 'unsubscribed'] as const;
+
+/** What the privacy requests log records (ADR-142, ADR-143). */
+export const PRIVACY_REQUEST_KINDS = ['subscriber_removal', 'export', 'erasure'] as const;
+
 export const APPLICATION_STATUSES = {
   values: ['new', 'shortlisted', 'rejected', 'hired'],
   labels: { new: 'New', shortlisted: 'Shortlisted', rejected: 'Rejected', hired: 'Hired' },

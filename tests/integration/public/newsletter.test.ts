@@ -5,7 +5,9 @@ import { buildTestApp } from '../../support/build-app.js';
 import { setupTestDb } from '../../support/setup-db.js';
 import { expectToMatchContract } from '../../support/contract.js';
 import { captureLogs } from '../../support/logs.js';
-import { NewsletterSubscriber } from '../../../src/models/index.js';
+import { NewsletterSubscriber, PrivacyRequest } from '../../../src/models/index.js';
+import { fingerprintEmail } from '../../../src/helpers/hash.helper.js';
+import { config } from '../../../src/config/env.js';
 import { setCaptcha } from '../../../src/services/captcha.service.js';
 
 /**
@@ -80,10 +82,23 @@ describe('subscribing', () => {
     expect(stored).toHaveLength(1);
     expect(stored[0]?.consent.textVersion).toBe('2026-11');
   });
+
+  it('never adds back an address the firm removed, and answers the same', async () => {
+    await PrivacyRequest.create({
+      kind: 'subscriber_removal',
+      records: { bookings: 0, messages: 0, enquiries: 0, subscribers: 1 },
+      emailHash: fingerprintEmail(EMAIL, config.IP_HASH_SALT),
+    });
+
+    const res = await subscribe({ email: 'Adaeze.Nwosu@example.com' });
+
+    expect(res.status).toBe(201);
+    expect(await NewsletterSubscriber.countDocuments()).toBe(0);
+  });
 });
 
 describe('unsubscribing', () => {
-  it('removes the address from the list', async () => {
+  it('marks the address unsubscribed', async () => {
     await subscribe();
 
     const res = await request(app)
@@ -92,7 +107,9 @@ describe('unsubscribing', () => {
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expectToMatchContract(res, 'post', '/api/v1/newsletter/unsubscribe');
-    expect(await NewsletterSubscriber.countDocuments()).toBe(0);
+    const stored = await NewsletterSubscriber.findOne({ email: EMAIL }).lean();
+    expect(stored?.status).toBe('unsubscribed');
+    expect(stored?.unsubscribedAt).toBeInstanceOf(Date);
   });
 
   it('answers the same for an address that was never on the list', async () => {

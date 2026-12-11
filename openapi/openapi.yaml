@@ -1104,7 +1104,9 @@ paths:
         Nothing is emailed. Rate limited to 5 requests per 10 minutes per IP.
 
         Subscribing an address that is already on the list succeeds and changes nothing but its
-        consent record, so the response is the same for every address. A non-empty `website`
+        consent record (and brings back one that had unsubscribed), so the response is the same for
+        every address. An address the firm removed (N2) is never added back, with the same response
+        (ADR-142). A non-empty `website`
         honeypot also receives a 201, and nothing is stored.
       requestBody:
         required: true
@@ -1147,7 +1149,8 @@ paths:
       summary: Remove an email address from the newsletter list
       description: |
         Backs an "unsubscribe" form where the visitor types their address. The address is
-        deleted from the list. Rate limited to 5 requests per 10 minutes per IP.
+        marked unsubscribed and no longer exported as subscribed (ADR-142). Rate limited to 5
+        requests per 10 minutes per IP.
 
         Always a 200 for a valid address, including one that was never on the list, so the
         endpoint cannot be used to find out who is subscribed.
@@ -11020,8 +11023,9 @@ paths:
       operationId: listNewsletterSubscribers
       summary: The mailing list
       description: |
-        Every address on the list, newest first. Personal data, so each read is audit-logged
-        with the page and whether a search was used, never the addresses or the search text.
+        Every address, newest first. Personal data, so each read is audit-logged with the page and
+        whether a search was used, never the addresses or the search text. `meta.counts` are N1's
+        tab badges and N1-2's "Who" counts (ADR-142).
       security:
         - bearerAuth: []
       parameters:
@@ -11032,6 +11036,13 @@ paths:
           schema:
             type: string
             maxLength: 254
+        - name: filter
+          in: query
+          required: false
+          description: N1's tabs. Omit for everyone.
+          schema:
+            type: string
+            enum: [subscribed, unsubscribed, joined_this_month]
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
       responses:
@@ -11047,7 +11058,7 @@ paths:
                   data:
                     type: array
                     items: { $ref: '#/components/schemas/NewsletterSubscriberAdmin' }
-                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+                  meta: { $ref: '#/components/schemas/NewsletterSubscriberListMeta' }
               examples:
                 subscribers:
                   value:
@@ -11067,11 +11078,23 @@ paths:
       operationId: exportNewsletterSubscribers
       summary: Download the list as CSV
       description: |
-        Everybody on the list, oldest first, for importing into the tool the newsletter is sent
-        from. The columns are `email` and `subscribedAt` (ISO 8601). Every export is
-        audit-logged with the number of rows, and is refused if that entry cannot be written.
+        N1-2: for importing into the email platform, oldest first. The columns are `email`,
+        `joined` (ISO 8601) and `signedUpOn`, plus `status` for `who=everyone`. Every export is
+        audit-logged with the number of rows, and is refused if that entry cannot be written;
+        the latest one is what `since_last_export` counts from (ADR-142).
       security:
         - bearerAuth: []
+      parameters:
+        - name: who
+          in: query
+          required: false
+          description: |
+            `subscribed` (default), `since_last_export` (subscribed and joined since the last
+            export: N1-2's "Joined since the last send"), or `everyone` with their status.
+          schema:
+            type: string
+            enum: [subscribed, since_last_export, everyone]
+            default: subscribed
       responses:
         '200':
           description: A UTF-8 CSV file with a header row.
@@ -11084,8 +11107,10 @@ paths:
               schema:
                 type: string
               example: |
-                email,subscribedAt
-                adaeze.nwosu@example.com,2026-10-01T09:30:00.000Z
+                email,joined,signedUpOn
+                adaeze.nwosu@example.com,2026-10-01T09:30:00.000Z,Home · footer
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -11097,14 +11122,22 @@ paths:
     delete:
       tags: [Admin newsletter]
       operationId: deleteNewsletterSubscriber
-      summary: Erase a subscriber
+      summary: Remove a subscriber
       description: |
-        Removes the address and its consent record entirely: for someone who asked the firm
-        directly, or an erasure request under the NDPA. Audit-logged.
+        N2: deletes the address and its consent record. A one-way fingerprint is kept so the
+        address is never added back, and the request is logged in the privacy requests log with
+        the optional note (ADR-142). The body may be left out. Audit-logged.
       security:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewsletterSubscriberRemove' }
+            example:
+              note: Asked by email to be removed and to have their data deleted.
       responses:
         '204':
           description: Erased.
@@ -21496,6 +21529,12 @@ components:
           type: string
           maxLength: 200
           description: Honeypot; leave empty.
+        signedUpOn:
+          type: string
+          maxLength: 120
+          description: |
+            Where they signed up, for N1's "Signed up on" column (ADR-142), for example
+            `Home · footer` or `Insights · NDPC article`. Optional; kept from the first subscribe.
     NewsletterUnsubscribeRequest:
       type: object
       additionalProperties: false
@@ -21518,13 +21557,49 @@ components:
     NewsletterSubscriberAdmin:
       type: object
       additionalProperties: false
-      required: [id, email, consent, subscribedAt]
+      required: [id, email, status, signedUpOn, consent, subscribedAt, unsubscribedAt]
       description: One address on the list. The IP hash is never returned.
       properties:
         id: { $ref: '#/components/schemas/ObjectId' }
         email: { type: string }
+        status: { type: string, enum: [subscribed, unsubscribed] }
+        signedUpOn: { type: [string, 'null'], description: 'N1''s "Signed up on".' }
         consent: { $ref: '#/components/schemas/SubmissionConsent' }
-        subscribedAt: { type: string, format: date-time }
+        subscribedAt: { type: string, format: date-time, description: 'When they joined.' }
+        unsubscribedAt: { type: [string, 'null'], format: date-time }
+    NewsletterSubscriberListMeta:
+      type: object
+      additionalProperties: false
+      required: [page, pageSize, total, totalPages, counts, lastExportAt]
+      properties:
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1 }
+        total: { type: integer, minimum: 0 }
+        totalPages: { type: integer, minimum: 0 }
+        counts:
+          type: object
+          additionalProperties: false
+          required: [subscribed, unsubscribed, joinedThisMonth, joinedSinceLastExport]
+          description: Unfiltered.
+          properties:
+            subscribed: { type: integer, minimum: 0 }
+            unsubscribed: { type: integer, minimum: 0 }
+            joinedThisMonth:
+              { type: integer, minimum: 0, description: 'Subscribed, in Lagos time.' }
+            joinedSinceLastExport: { type: integer, minimum: 0 }
+        lastExportAt:
+          type: [string, 'null']
+          format: date-time
+          description: N1-2's "since …"; null before the first export.
+    NewsletterSubscriberRemove:
+      type: object
+      additionalProperties: false
+      properties:
+        note:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: N2's request note, kept in the privacy requests log.
     SubmissionActor:
       type: object
       additionalProperties: false

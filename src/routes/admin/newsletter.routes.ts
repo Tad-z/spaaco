@@ -9,7 +9,11 @@ import { requirePermission } from '../../middlewares/require-permission.middlewa
 import { validate } from '../../middlewares/validate.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
 import { idParams } from '../../validators/common.validator.js';
-import { listNewsletterSubscribersQuery } from '../../validators/newsletter.validator.js';
+import {
+  exportNewsletterSubscribersQuery,
+  listNewsletterSubscribersQuery,
+  removeNewsletterSubscriberBody,
+} from '../../validators/newsletter.validator.js';
 
 /**
  * The mailing list belongs with the firm's other outward contact (ADR-065):
@@ -26,11 +30,16 @@ adminNewsletterRoutes.get(
   listSubscribersHandler
 );
 
-adminNewsletterRoutes.get('/newsletter/subscribers/export', ...guarded, exportSubscribersHandler);
+adminNewsletterRoutes.get(
+  '/newsletter/subscribers/export',
+  ...guarded,
+  validate({ query: exportNewsletterSubscribersQuery }),
+  exportSubscribersHandler
+);
 
 adminNewsletterRoutes.delete(
   '/newsletter/subscribers/:id',
   ...guarded,
-  validate({ params: idParams }),
+  validate({ params: idParams, body: removeNewsletterSubscriberBody }),
   deleteSubscriberHandler
 );

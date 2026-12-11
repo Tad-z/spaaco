@@ -13,6 +13,13 @@ export const sha256 = (value: string): string => createHash('sha256').update(val
 /** Salted, so the same address does not hash alike across deployments. */
 export const hashIp = (ip: string, salt: string): string => sha256(`${ip}:${salt}`);
 
+/**
+ * A removed subscriber's one-way fingerprint (ADR-142): enough to recognise
+ * the address if it is offered again, never to recover it.
+ */
+export const fingerprintEmail = (email: string, salt: string): string =>
+  sha256(`email:${email.trim().toLowerCase()}:${salt}`);
+
 /** A 256-bit URL-safe token. */
 export const randomToken = (): string => randomBytes(32).toString('base64url');
 

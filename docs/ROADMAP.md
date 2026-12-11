@@ -238,6 +238,8 @@ Messages (reply from the admin, forward to an office, statuses), subscribers (fi
 
 - [x] **A6.1 Messages: statuses, reply and forward (ADR-141).** M1's statuses, search and new count; reply by email kept on the message; forward to an office with a note, optionally telling the sender.
   - **Accept:** a reply is kept only if it was sent; the office's forward email carries no personal data.
+- [x] **A6.2 Subscribers: status, filters, export and removal (ADR-142).** N1's tabs and counts, the export by who, removal with a one-way fingerprint and a logged privacy request.
+  - **Accept:** a removed address is never added back; nothing in the log names the person.
 
 ### Phase A7: Bookings
 

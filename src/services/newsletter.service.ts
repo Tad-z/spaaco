@@ -2,23 +2,26 @@ import type { FilterQuery, Types } from 'mongoose';
 import { config } from '../config/env.js';
 import { NotFoundError } from '../core/errors.js';
 import { logger } from '../core/logger.js';
-import { hashIp } from '../helpers/hash.helper.js';
+import { fingerprintEmail, hashIp } from '../helpers/hash.helper.js';
 import { toSkip } from '../helpers/pagination.helper.js';
-import { NewsletterSubscriber } from '../models/index.js';
+import { startOfLagosMonth } from '../helpers/lagos-month.helper.js';
+import { AuditLog, NewsletterSubscriber, PrivacyRequest, User } from '../models/index.js';
 import { record, recordOrThrow } from './audit.service.js';
 import { isBot, requireHuman, USER_AGENT_MAX } from './submission.service.js';
 import type { RequestContext } from './submission.service.js';
 import type { INewsletterSubscriber } from '../interfaces/newsletter-subscriber.interface.js';
 import type {
+  ExportNewsletterSubscribersQuery,
   ListNewsletterSubscribersQuery,
   NewsletterSubscribeBody,
+  RemoveNewsletterSubscriberBody,
 } from '../validators/newsletter.validator.js';
 
 /**
  * The newsletter mailing list (ADR-067).
  *
  * Deliberately simple: submitting an address puts it on the list, and asking
- * to leave takes it off. Nothing is emailed. Both answers are the same for
+ * to leave marks it unsubscribed (ADR-142). Nothing is emailed. Both answers are the same for
  * every address, so neither endpoint says who is subscribed.
  *
  * Personal data throughout: nothing here logs an address, and the audit
@@ -26,6 +29,12 @@ import type {
  */
 
 export type LeanSubscriber = INewsletterSubscriber & { _id: Types.ObjectId };
+
+/** Whether the firm removed this address before (N2): it is never added back. */
+async function isRemoved(email: string): Promise<boolean> {
+  const hash = fingerprintEmail(email, config.IP_HASH_SALT);
+  return (await PrivacyRequest.exists({ emailHash: hash })) !== null;
+}
 
 export async function subscribe(
   body: NewsletterSubscribeBody,
@@ -38,17 +47,26 @@ export async function subscribe(
 
   await requireHuman(body.turnstileToken, context.ip);
 
+  // The same answer as a new address, so the form says nothing about who was removed.
+  if (await isRemoved(body.email)) {
+    logger.info({ form: 'newsletter', outcome: 'removed_before' }, 'submission discarded');
+    return;
+  }
+
   // An upsert, so subscribing twice is not an error. A repeat refreshes the
-  // consent record, which then shows the wording agreed to most recently.
+  // consent record, which then shows the wording agreed to most recently, and
+  // brings back an address that had unsubscribed.
   await NewsletterSubscriber.updateOne(
     { email: body.email },
     {
       $set: {
+        status: 'subscribed',
+        unsubscribedAt: null,
         consent: { given: true, textVersion: body.consentTextVersion, at: new Date() },
         ipHash: hashIp(context.ip, config.IP_HASH_SALT),
         userAgent: context.userAgent?.slice(0, USER_AGENT_MAX) ?? null,
       },
-      $setOnInsert: { email: body.email },
+      $setOnInsert: { email: body.email, signedUpOn: body.signedUpOn ?? null },
     },
     { upsert: true, runValidators: true }
   );
@@ -56,12 +74,15 @@ export async function subscribe(
   logger.info({ form: 'newsletter', outcome: 'subscribed' }, 'submission received');
 }
 
-/** Deleting, not flagging: an address nobody may write to has no purpose here. */
+/** Kept as unsubscribed, for N1's tab and the "Everyone, with status" export (ADR-142). */
 export async function unsubscribe(email: string): Promise<void> {
-  const result = await NewsletterSubscriber.deleteOne({ email });
+  const result = await NewsletterSubscriber.updateOne(
+    { email, status: 'subscribed' },
+    { $set: { status: 'unsubscribed', unsubscribedAt: new Date() } }
+  );
 
   logger.info(
-    { form: 'newsletter', outcome: result.deletedCount === 1 ? 'unsubscribed' : 'not_listed' },
+    { form: 'newsletter', outcome: result.modifiedCount === 1 ? 'unsubscribed' : 'not_listed' },
     'unsubscribe requested'
   );
 }
@@ -72,21 +93,66 @@ export interface ActorContext {
   readonly actorId: Types.ObjectId;
 }
 
+export interface SubscriberCounts {
+  readonly subscribed: number;
+  readonly unsubscribed: number;
+  readonly joinedThisMonth: number;
+  readonly joinedSinceLastExport: number;
+  readonly lastExportAt: Date | null;
+}
+
+/** When the list was last downloaded: N1's "since the last send". */
+async function lastExportAt(): Promise<Date | null> {
+  const entry = await AuditLog.findOne({ action: 'newsletter.export' })
+    .sort({ at: -1 })
+    .select('at')
+    .lean<{ at: Date } | null>();
+  return entry?.at ?? null;
+}
+
+const joinedSince = (since: Date | null): FilterQuery<INewsletterSubscriber> => ({
+  status: 'subscribed',
+  ...(since === null ? {} : { createdAt: { $gt: since } }),
+});
+
+/** N1's badges and N1-2's "Who" counts. */
+export async function subscriberCounts(now: Date = new Date()): Promise<SubscriberCounts> {
+  const since = await lastExportAt();
+  const [subscribed, unsubscribed, joinedThisMonth, joinedSinceLastExport] = await Promise.all([
+    NewsletterSubscriber.countDocuments({ status: 'subscribed' }),
+    NewsletterSubscriber.countDocuments({ status: 'unsubscribed' }),
+    NewsletterSubscriber.countDocuments({
+      status: 'subscribed',
+      createdAt: { $gte: startOfLagosMonth(now) },
+    }),
+    NewsletterSubscriber.countDocuments(joinedSince(since)),
+  ]);
+  return { subscribed, unsubscribed, joinedThisMonth, joinedSinceLastExport, lastExportAt: since };
+}
+
 export async function listSubscribers(
   options: ListNewsletterSubscribersQuery,
   context: ActorContext
-): Promise<{ items: LeanSubscriber[]; total: number }> {
+): Promise<{ items: LeanSubscriber[]; total: number; counts: SubscriberCounts }> {
   const filter: FilterQuery<INewsletterSubscriber> = {};
   if (options.q !== undefined) filter.email = new RegExp(escapeRegex(options.q), 'i');
+  if (options.filter === 'subscribed' || options.filter === 'unsubscribed') {
+    filter.status = options.filter;
+  }
+  if (options.filter === 'joined_this_month') {
+    filter.status = 'subscribed';
+    filter.createdAt = { $gte: startOfLagosMonth(new Date()) };
+  }
 
-  const [items, total] = await Promise.all([
+  const [items, total, counts] = await Promise.all([
     NewsletterSubscriber.find(filter)
-      .select('email consent createdAt')
+      .select('email status signedUpOn unsubscribedAt consent createdAt')
       .sort({ createdAt: -1, _id: -1 })
       .skip(toSkip(options.page, options.pageSize))
       .limit(options.pageSize)
       .lean<LeanSubscriber[]>(),
     NewsletterSubscriber.countDocuments(filter),
+    subscriberCounts(),
   ]);
 
   // As with submissions: the rows are personal data, so reading them is
@@ -99,23 +165,36 @@ export async function listSubscribers(
     meta: {
       page: options.page,
       pageSize: options.pageSize,
+      filter: options.filter ?? 'all',
       searched: options.q !== undefined,
       returned: items.length,
     },
   });
 
-  return { items, total };
+  return { items, total, counts };
 }
 
 /**
- * The whole list, to send a newsletter to.
+ * The list to import into the email platform (N1-2): subscribed only, those
+ * joined since the last export, or everyone with their status.
  *
  * The one read here that must be audited or not happen: it hands over every
- * address at once, outside anything this API can see afterwards.
+ * address at once, outside anything this API can see afterwards. That entry
+ * is also what "since the last export" counts from.
  */
-export async function exportSubscribers(context: ActorContext): Promise<LeanSubscriber[]> {
-  const subscribers = await NewsletterSubscriber.find()
-    .select('email createdAt')
+export async function exportSubscribers(
+  query: ExportNewsletterSubscribersQuery,
+  context: ActorContext
+): Promise<LeanSubscriber[]> {
+  const filter: FilterQuery<INewsletterSubscriber> =
+    query.who === 'everyone'
+      ? {}
+      : query.who === 'subscribed'
+        ? { status: 'subscribed' }
+        : joinedSince(await lastExportAt());
+
+  const subscribers = await NewsletterSubscriber.find(filter)
+    .select('email status signedUpOn createdAt')
     .sort({ createdAt: 1, _id: 1 })
     .lean<LeanSubscriber[]>();
 
@@ -123,19 +202,38 @@ export async function exportSubscribers(context: ActorContext): Promise<LeanSubs
     action: 'newsletter.export',
     entity: 'newsletter',
     actor: context.actorId,
-    meta: { rows: subscribers.length },
+    meta: { who: query.who, rows: subscribers.length },
   });
 
   return subscribers;
 }
 
-/** Erasure (NDPA): the record goes entirely, and the audit entry keeps only the id. */
-export async function deleteSubscriber(id: string, context: ActorContext): Promise<void> {
+/**
+ * Removal (N2, NDPA erasure): the record goes, a one-way fingerprint is kept
+ * in the privacy log so the address is never added back, and the request is
+ * logged with the firm's note. Nothing kept names the person.
+ */
+export async function deleteSubscriber(
+  id: string,
+  body: RemoveNewsletterSubscriberBody,
+  context: ActorContext
+): Promise<void> {
   const deleted = await NewsletterSubscriber.findByIdAndDelete(id)
-    .select('_id')
-    .lean<{ _id: Types.ObjectId } | null>();
+    .select('_id email')
+    .lean<{ _id: Types.ObjectId; email: string } | null>();
 
   if (!deleted) throw new NotFoundError('Subscriber');
+
+  const user = await User.findById(context.actorId).select('name').lean<{ name: string } | null>();
+
+  await PrivacyRequest.create({
+    kind: 'subscriber_removal',
+    note: body.note ?? null,
+    records: { bookings: 0, messages: 0, enquiries: 0, subscribers: 1 },
+    emailHash: fingerprintEmail(deleted.email, config.IP_HASH_SALT),
+    by: context.actorId,
+    byName: user?.name ?? null,
+  });
 
   await record({
     action: 'newsletter.delete',

@@ -5,7 +5,9 @@ import { buildTestApp } from '../../support/build-app.js';
 import { setupTestDb } from '../../support/setup-db.js';
 import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
-import { AuditLog, NewsletterSubscriber } from '../../../src/models/index.js';
+import { AuditLog, NewsletterSubscriber, PrivacyRequest } from '../../../src/models/index.js';
+import { fingerprintEmail } from '../../../src/helpers/hash.helper.js';
+import { config } from '../../../src/config/env.js';
 
 /**
  * The mailing list in the dashboard (ADR-067). Role enforcement lives in
@@ -35,6 +37,15 @@ beforeEach(async () => {
   });
   await NewsletterSubscriber.create({
     email: 'ibrahim.danladi@example.com',
+    signedUpOn: 'Home · footer',
+    consent,
+    ipHash: 'a'.repeat(64),
+  });
+  await NewsletterSubscriber.create({
+    email: 'o.ade@example.com',
+    status: 'unsubscribed',
+    unsubscribedAt: new Date(),
+    createdAt: new Date('2026-01-05T10:00:00Z'),
     consent,
     ipHash: 'a'.repeat(64),
   });
@@ -53,10 +64,28 @@ describe('listing subscribers', () => {
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expectToMatchContract(res, 'get', '/api/v1/admin/newsletter/subscribers');
-    expect(emails(res)).toEqual(['ibrahim.danladi@example.com', 'adaeze.nwosu@example.com']);
+    expect(emails(res)).toEqual([
+      'ibrahim.danladi@example.com',
+      'adaeze.nwosu@example.com',
+      'o.ade@example.com',
+    ]);
+    expect(res.body.meta.counts).toEqual({
+      subscribed: 2,
+      unsubscribed: 1,
+      joinedThisMonth: 2,
+      joinedSinceLastExport: 2,
+    });
 
     const audit = await AuditLog.findOne({ action: 'newsletter.list' }).lean();
-    expect(audit?.meta).toMatchObject({ returned: 2, searched: false });
+    expect(audit?.meta).toMatchObject({ returned: 3, searched: false });
+  });
+
+  it('filters by N1 tab', async () => {
+    const gone = await get('/api/v1/admin/newsletter/subscribers?filter=unsubscribed');
+    expect(emails(gone)).toEqual(['o.ade@example.com']);
+
+    const recent = await get('/api/v1/admin/newsletter/subscribers?filter=joined_this_month');
+    expect(emails(recent)).toHaveLength(2);
   });
 
   it('searches by part of an address', async () => {
@@ -73,7 +102,7 @@ describe('listing subscribers', () => {
 });
 
 describe('exporting the list', () => {
-  it('downloads every address oldest first, and audits it', async () => {
+  it('downloads the subscribed addresses oldest first, and audits it', async () => {
     const res = await get('/api/v1/admin/newsletter/subscribers/export');
 
     expect(res.status).toBe(200);
@@ -84,26 +113,47 @@ describe('exporting the list', () => {
     );
 
     const lines = res.text.trimEnd().split('\r\n');
-    expect(lines[0]).toBe('email,subscribedAt');
+    expect(lines[0]).toBe('email,joined,signedUpOn');
     expect(lines.slice(1).map((line) => line.split(',')[0])).toEqual([
       'adaeze.nwosu@example.com',
       'ibrahim.danladi@example.com',
     ]);
 
     const audit = await AuditLog.findOne({ action: 'newsletter.export' }).lean();
-    expect(audit?.meta).toEqual({ rows: 2 });
+    expect(audit?.meta).toEqual({ who: 'subscribed', rows: 2 });
+
+    // Nobody has joined since, so the next "since the last export" is empty.
+    const since = await get('/api/v1/admin/newsletter/subscribers/export?who=since_last_export');
+    expect(since.text.trimEnd().split('\r\n')).toHaveLength(1);
+  });
+
+  it('adds the status for everyone, and refuses an unknown choice', async () => {
+    const res = await get('/api/v1/admin/newsletter/subscribers/export?who=everyone');
+    const lines = res.text.trimEnd().split('\r\n');
+    expect(lines[0]).toBe('email,joined,signedUpOn,status');
+    expect(lines).toHaveLength(4);
+
+    expect((await get('/api/v1/admin/newsletter/subscribers/export?who=all')).status).toBe(400);
   });
 });
 
 describe('erasing a subscriber', () => {
-  it('deletes the record and audits it by id', async () => {
+  it('deletes the record, keeps a fingerprint and logs the request', async () => {
     const res = await request(app)
       .delete(`/api/v1/admin/newsletter/subscribers/${firstId}`)
-      .set('Authorization', `Bearer ${token}`);
+      .set('Authorization', `Bearer ${token}`)
+      .send({ note: 'Asked by email to be removed and to have their data deleted.' });
 
     expect(res.status).toBe(204);
     expectToMatchContract(res, 'delete', '/api/v1/admin/newsletter/subscribers/{id}');
     expect(await NewsletterSubscriber.findById(firstId)).toBeNull();
+
+    const logged = await PrivacyRequest.findOne({ kind: 'subscriber_removal' }).lean();
+    expect(logged?.emailHash).toBe(
+      fingerprintEmail('adaeze.nwosu@example.com', config.IP_HASH_SALT)
+    );
+    expect(logged?.note).toContain('Asked by email');
+    expect(JSON.stringify(logged)).not.toContain('adaeze');
 
     const audit = await AuditLog.findOne({ action: 'newsletter.delete' }).lean();
     expect(audit?.entityId?.toString()).toBe(firstId);

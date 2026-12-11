@@ -3,28 +3,41 @@
     {
       "id": "665f1a2b3c4d5e6f70819401",
       "email": "ibrahim.danladi@example.com",
+      "status": "subscribed",
+      "signedUpOn": "Home · footer",
       "consent": {
         "given": true,
         "textVersion": "2026-10",
         "at": "2026-10-06T14:12:00.000Z"
       },
-      "subscribedAt": "2026-10-06T14:12:00.000Z"
+      "subscribedAt": "2026-10-06T14:12:00.000Z",
+      "unsubscribedAt": null
     },
     {
       "id": "665f1a2b3c4d5e6f70819400",
       "email": "adaeze.nwosu@example.com",
+      "status": "unsubscribed",
+      "signedUpOn": "Insights · listing",
       "consent": {
         "given": true,
         "textVersion": "2026-10",
         "at": "2026-10-01T09:30:00.000Z"
       },
-      "subscribedAt": "2026-10-01T09:30:00.000Z"
+      "subscribedAt": "2026-10-01T09:30:00.000Z",
+      "unsubscribedAt": "2026-11-02T10:00:00.000Z"
     }
   ],
   "meta": {
     "page": 1,
     "pageSize": 20,
     "total": 2,
-    "totalPages": 1
+    "totalPages": 1,
+    "counts": {
+      "subscribed": 1,
+      "unsubscribed": 1,
+      "joinedThisMonth": 0,
+      "joinedSinceLastExport": 1
+    },
+    "lastExportAt": "2026-10-02T08:00:00.000Z"
   }
 }

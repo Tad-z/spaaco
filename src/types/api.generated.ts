@@ -542,7 +542,9 @@ export interface paths {
          *     Nothing is emailed. Rate limited to 5 requests per 10 minutes per IP.
          *
          *     Subscribing an address that is already on the list succeeds and changes nothing but its
-         *     consent record, so the response is the same for every address. A non-empty `website`
+         *     consent record (and brings back one that had unsubscribed), so the response is the same for
+         *     every address. An address the firm removed (N2) is never added back, with the same response
+         *     (ADR-142). A non-empty `website`
          *     honeypot also receives a 201, and nothing is stored.
          */
         post: operations["subscribeToNewsletter"];
@@ -564,7 +566,8 @@ export interface paths {
         /**
          * Remove an email address from the newsletter list
          * @description Backs an "unsubscribe" form where the visitor types their address. The address is
-         *     deleted from the list. Rate limited to 5 requests per 10 minutes per IP.
+         *     marked unsubscribed and no longer exported as subscribed (ADR-142). Rate limited to 5
+         *     requests per 10 minutes per IP.
          *
          *     Always a 200 for a valid address, including one that was never on the list, so the
          *     endpoint cannot be used to find out who is subscribed.
@@ -5418,8 +5421,9 @@ export interface paths {
         };
         /**
          * The mailing list
-         * @description Every address on the list, newest first. Personal data, so each read is audit-logged
-         *     with the page and whether a search was used, never the addresses or the search text.
+         * @description Every address, newest first. Personal data, so each read is audit-logged with the page and
+         *     whether a search was used, never the addresses or the search text. `meta.counts` are N1's
+         *     tab badges and N1-2's "Who" counts (ADR-142).
          */
         get: operations["listNewsletterSubscribers"];
         put?: never;
@@ -5439,9 +5443,10 @@ export interface paths {
         };
         /**
          * Download the list as CSV
-         * @description Everybody on the list, oldest first, for importing into the tool the newsletter is sent
-         *     from. The columns are `email` and `subscribedAt` (ISO 8601). Every export is
-         *     audit-logged with the number of rows, and is refused if that entry cannot be written.
+         * @description N1-2: for importing into the email platform, oldest first. The columns are `email`,
+         *     `joined` (ISO 8601) and `signedUpOn`, plus `status` for `who=everyone`. Every export is
+         *     audit-logged with the number of rows, and is refused if that entry cannot be written;
+         *     the latest one is what `since_last_export` counts from (ADR-142).
          */
         get: operations["exportNewsletterSubscribers"];
         put?: never;
@@ -5463,9 +5468,10 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Erase a subscriber
-         * @description Removes the address and its consent record entirely: for someone who asked the firm
-         *     directly, or an erasure request under the NDPA. Audit-logged.
+         * Remove a subscriber
+         * @description N2: deletes the address and its consent record. A one-way fingerprint is kept so the
+         *     address is never added back, and the request is logged in the privacy requests log with
+         *     the optional note (ADR-142). The body may be left out. Audit-logged.
          */
         delete: operations["deleteNewsletterSubscriber"];
         options?: never;
@@ -10827,6 +10833,11 @@ export interface components {
             turnstileToken: string;
             /** @description Honeypot; leave empty. */
             website?: string;
+            /**
+             * @description Where they signed up, for N1's "Signed up on" column (ADR-142), for example
+             *     `Home · footer` or `Insights · NDPC article`. Optional; kept from the first subscribe.
+             */
+            signedUpOn?: string;
         };
         NewsletterUnsubscribeRequest: {
             /** Format: email */
@@ -10841,9 +10852,41 @@ export interface components {
         NewsletterSubscriberAdmin: {
             id: components["schemas"]["ObjectId"];
             email: string;
+            /** @enum {string} */
+            status: "subscribed" | "unsubscribed";
+            /** @description N1's "Signed up on". */
+            signedUpOn: string | null;
             consent: components["schemas"]["SubmissionConsent"];
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When they joined.
+             */
             subscribedAt: string;
+            /** Format: date-time */
+            unsubscribedAt: string | null;
+        };
+        NewsletterSubscriberListMeta: {
+            page: number;
+            pageSize: number;
+            total: number;
+            totalPages: number;
+            /** @description Unfiltered. */
+            counts: {
+                subscribed: number;
+                unsubscribed: number;
+                /** @description Subscribed, in Lagos time. */
+                joinedThisMonth: number;
+                joinedSinceLastExport: number;
+            };
+            /**
+             * Format: date-time
+             * @description N1-2's "since …"; null before the first export.
+             */
+            lastExportAt: string | null;
+        };
+        NewsletterSubscriberRemove: {
+            /** @description N2's request note, kept in the privacy requests log. */
+            note?: string;
         };
         /** @description The admin user a submission is assigned to. */
         SubmissionActor: {
@@ -21639,6 +21682,8 @@ export interface operations {
             query?: {
                 /** @description Part of an email address, case-insensitive. */
                 q?: string;
+                /** @description N1's tabs. Omit for everyone. */
+                filter?: "subscribed" | "unsubscribed" | "joined_this_month";
                 /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
                 page?: components["parameters"]["Page"];
                 /** @description Items per page. */
@@ -21658,7 +21703,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["NewsletterSubscriberAdmin"][];
-                        meta: components["schemas"]["PaginationMeta"];
+                        meta: components["schemas"]["NewsletterSubscriberListMeta"];
                     };
                 };
             };
@@ -21670,7 +21715,13 @@ export interface operations {
     };
     exportNewsletterSubscribers: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description `subscribed` (default), `since_last_export` (subscribed and joined since the last
+                 *     export: N1-2's "Joined since the last send"), or `everyone` with their status.
+                 */
+                who?: "subscribed" | "since_last_export" | "everyone";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -21686,12 +21737,13 @@ export interface operations {
                 };
                 content: {
                     /**
-                     * @example email,subscribedAt
-                     *     adaeze.nwosu@example.com,2026-10-01T09:30:00.000Z
+                     * @example email,joined,signedUpOn
+                     *     adaeze.nwosu@example.com,2026-10-01T09:30:00.000Z,Home · footer
                      */
                     "text/csv": string;
                 };
             };
+            400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
@@ -21707,7 +21759,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "note": "Asked by email to be removed and to have their data deleted."
+                 *     }
+                 */
+                "application/json": components["schemas"]["NewsletterSubscriberRemove"];
+            };
+        };
         responses: {
             /** @description Erased. */
             204: {

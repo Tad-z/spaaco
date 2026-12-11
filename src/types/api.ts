@@ -163,6 +163,7 @@ export type NewsletterSubscribeRequest = Schemas['NewsletterSubscribeRequest'];
 export type NewsletterUnsubscribeRequest = Schemas['NewsletterUnsubscribeRequest'];
 export type NewsletterResult = Schemas['NewsletterResult'];
 export type NewsletterSubscriberAdmin = Schemas['NewsletterSubscriberAdmin'];
+export type NewsletterSubscriberListMeta = Schemas['NewsletterSubscriberListMeta'];
 
 // --- admin notifications (ADR-081) ---
 export type NotificationType = Schemas['NotificationType'];
