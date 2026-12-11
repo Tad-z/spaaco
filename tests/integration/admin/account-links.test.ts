@@ -41,11 +41,11 @@ const post = (path: string, body: Record<string, unknown>): request.Test =>
   request(app).post(`/api/v1/admin/auth/${path}`).send(body);
 
 async function invite(email: string): Promise<string> {
-  const { token } = await createTestUser({ roles: ['super_admin'] });
+  const { token } = await createTestUser({ role: 'super_admin' });
   await request(app)
     .post('/api/v1/admin/users')
     .set('Authorization', `Bearer ${token}`)
-    .send({ email, name: 'New Associate', roles: ['author'] });
+    .send({ email, name: 'New Associate', role: 'author' });
   return lastToken();
 }
 

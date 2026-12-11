@@ -62,7 +62,7 @@ export const twoFactorEnableBody = z
   .strict();
 
 /**
- * What the holder of an account may change about themselves. Not their roles
+ * What the holder of an account may change about themselves. Not their role
  * and not their activation: an account that could grant itself a role would
  * make the permission table decorative.
  */
@@ -86,7 +86,7 @@ export const inviteUserBody = z
     email,
     name: z.string().trim().min(2).max(120),
     username: username.optional(),
-    roles: z.array(roleKey).min(1),
+    role: roleKey,
     person: objectIdRef.optional(),
   })
   .strict();

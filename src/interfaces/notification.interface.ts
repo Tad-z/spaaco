@@ -1,5 +1,6 @@
 import type { Types } from 'mongoose';
 import type { NotificationType } from '../types/api.js';
+import type { NotificationPreference } from '../constants/enums.js';
 
 /**
  * One item in an admin user's bell (ADR-081).
@@ -20,13 +21,8 @@ export interface INotification {
   updatedAt: Date;
 }
 
-/** Whether one kind of alert reaches a user in the bell and by email. */
-export interface IChannelChoice {
-  bell: boolean;
-  email: boolean;
-}
-
-export type INotificationPreferences = Record<NotificationType, IChannelChoice>;
+/** My account's "Notify me about": on or off for each of four kinds (ADR-131). */
+export type INotificationPreferences = Record<NotificationPreference, boolean>;
 
 /** Who is told, and how (Site settings → Notifications). */
 export interface INotificationRoute {

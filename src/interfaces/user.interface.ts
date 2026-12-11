@@ -33,8 +33,8 @@ export interface IUser {
   backupCodes?: { hash: string; usedAt?: Date | null }[];
   devicesRevokedAt?: Date | null;
   deactivatedAt?: Date | null;
-  /** Built-in or custom role keys (ADR-079). */
-  roles: string[];
+  /** A built-in or custom role key (ADR-079); exactly one (ADR-131). */
+  role: string;
   /** The People profile this account belongs to, if any. */
   person?: Types.ObjectId | null;
   isActive: boolean;

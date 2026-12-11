@@ -18,7 +18,7 @@ const settingsPath = '/api/v1/admin/settings';
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['super_admin'] })).token;
+  token = (await createTestUser({ role: 'super_admin' })).token;
 });
 
 const patchSettings = async (

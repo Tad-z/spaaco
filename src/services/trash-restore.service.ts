@@ -5,7 +5,7 @@ import type { AdminCollection } from '../constants/content-collections.js';
 import { mediaRefsFor } from '../constants/media-refs.js';
 import { ConflictError } from '../core/errors.js';
 import { valuesAt } from '../helpers/path.helper.js';
-import { Draft, Media } from '../models/index.js';
+import { Draft, Insight, Media } from '../models/index.js';
 import { record } from './audit.service.js';
 import { invalidateEntity } from './cache.service.js';
 import { writeContentLive } from './content.service.js';
@@ -117,7 +117,7 @@ async function restoreContent(
     // Not live: nothing public can change, so the changes are folded in.
     await writeContentLive(collection, item.originalId, document.revision, draft.data, {
       actorId: context.actorId,
-      roles: ['super_admin'],
+      role: 'super_admin',
     });
   }
 
@@ -152,4 +152,48 @@ export async function restoreTrashItem(
   });
 
   return { entity: item.entity, originalId: item.originalId };
+}
+
+export interface RestorePreviewLine {
+  readonly label: string;
+  readonly value: string;
+}
+
+/** The parts of a practice area's page counted as its sections (P1: 8 sections). */
+const PRACTICE_AREA_SECTIONS = [
+  'heroIntro',
+  'keyContacts',
+  'overview',
+  'coreServices',
+  'approach',
+  'industries',
+  'pinnedPublications',
+  'image',
+] as const;
+
+const filled = (value: unknown): boolean =>
+  Array.isArray(value) ? value.length > 0 : value !== null && value !== undefined && value !== '';
+
+const count = (n: number, one: string, many: string): string =>
+  `${String(n)} ${n === 1 ? one : many}`;
+
+/**
+ * "Comes back with" (T6-2, ADR-135): what a restore brings back. The design
+ * shows it for a practice area (its sections, its key contacts and the posts
+ * still tagged with it); other items have nothing to list.
+ */
+export async function previewTrashRestore(id: string): Promise<RestorePreviewLine[]> {
+  const item = await getTrashItem(id);
+  if (item.entity !== 'practice-areas') return [];
+
+  const doc = (item.data.document ?? {}) as Record<string, unknown>;
+  const sections = PRACTICE_AREA_SECTIONS.filter((field) => filled(doc[field])).length;
+  const contacts = Array.isArray(doc.keyContacts) ? doc.keyContacts.length : 0;
+  const tagged = await Insight.countDocuments({ practiceAreas: item.originalId });
+
+  return [
+    { label: 'Sections', value: `${String(sections)}, as they were` },
+    { label: 'Contacts', value: count(contacts, 'person', 'people') },
+    { label: 'Insights tagged', value: count(tagged, 'post', 'posts') },
+  ];
 }

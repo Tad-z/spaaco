@@ -108,7 +108,7 @@ export async function ensureRoleAccounts(
       // due rather than failing the submission.
       email: null,
       passwordHash: await hashPassword(account.password),
-      roles: [account.role],
+      role: account.role,
     });
 
     created.push(account.username);

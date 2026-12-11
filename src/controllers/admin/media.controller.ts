@@ -110,7 +110,9 @@ export async function replaceMediaFileHandler(req: Request, res: Response): Prom
     expectedRevision(req),
     file.buffer,
     file.originalname,
-    actorContext(req)
+    actorContext(req),
+    // A multipart field, so a string; anything but "false" keeps it (ADR-135).
+    (req.body as { keepOld?: unknown } | undefined)?.keepOld !== 'false'
   );
 
   res.json({ data: toMediaAdmin(doc, await findUsages(id)) });

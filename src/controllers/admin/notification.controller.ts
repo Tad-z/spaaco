@@ -3,14 +3,17 @@ import type { Types } from 'mongoose';
 import { UnauthenticatedError } from '../../core/errors.js';
 import {
   getPreferences,
+  getRouting,
   listNotifications,
   markAllRead,
   markRead,
   savePreferences,
+  saveRouting,
 } from '../../services/notification-inbox.service.js';
 import {
   toNotification,
   toNotificationPreferences,
+  toSettingsNotifications,
 } from '../../serializers/notification.serializer.js';
 import { toMeta } from '../../helpers/pagination.helper.js';
 import { readBody, readParams, readQuery } from '../../middlewares/validate.middleware.js';
@@ -18,6 +21,7 @@ import { idParams } from '../../validators/common.validator.js';
 import {
   listNotificationsQuery,
   notificationPreferencesBody,
+  settingsNotifications,
 } from '../../validators/notification.validator.js';
 
 /** requireAuth guarantees this, but the type does not, so it is checked once. */
@@ -52,4 +56,13 @@ export async function getPreferencesHandler(req: Request, res: Response): Promis
 export async function savePreferencesHandler(req: Request, res: Response): Promise<void> {
   const body = readBody(req, notificationPreferencesBody);
   res.json({ data: toNotificationPreferences(await savePreferences(callerId(req), body)) });
+}
+
+export async function getRoutingHandler(_req: Request, res: Response): Promise<void> {
+  res.json({ data: toSettingsNotifications(await getRouting()) });
+}
+
+export async function saveRoutingHandler(req: Request, res: Response): Promise<void> {
+  const body = readBody(req, settingsNotifications);
+  res.json({ data: toSettingsNotifications(await saveRouting(body, callerId(req))) });
 }

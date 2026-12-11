@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { NOTIFICATION_TYPES } from '../constants/enums.js';
+import { NOTIFICATION_PREFERENCES } from '../constants/enums.js';
 import { NOTIFICATIONS } from '../config/constants.js';
 import { objectId, pagination } from './common.validator.js';
-import type { NotificationType } from '../types/api.js';
+import type { NotificationPreference } from '../constants/enums.js';
 
 /**
  * The bell, a user's own choices, and the routing section of settings
@@ -46,13 +46,12 @@ export const settingsNotifications = z
   })
   .strict();
 
-const channelChoice = z.object({ bell: z.boolean(), email: z.boolean() }).strict();
-
+/** My account's four "Notify me about" ticks (ADR-131). */
 export const notificationPreferencesBody = z
   .object(
-    Object.fromEntries(NOTIFICATION_TYPES.values.map((type) => [type, channelChoice])) as Record<
-      NotificationType,
-      typeof channelChoice
+    Object.fromEntries(NOTIFICATION_PREFERENCES.map((type) => [type, z.boolean()])) as Record<
+      NotificationPreference,
+      z.ZodBoolean
     >
   )
   .strict();
@@ -64,5 +63,6 @@ export const listNotificationsQuery = pagination.extend({
     .transform((value) => value === 'true'),
 });
 
+export type SettingsNotificationsBody = z.infer<typeof settingsNotifications>;
 export type NotificationPreferencesBody = z.infer<typeof notificationPreferencesBody>;
 export type ListNotificationsQuery = z.infer<typeof listNotificationsQuery>;

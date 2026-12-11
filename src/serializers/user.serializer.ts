@@ -21,7 +21,7 @@ export const toAdminUser = (user: UserWithPermissions): AdminUser => ({
   username: user.username,
   name: user.name,
   email: user.email ?? null,
-  roles: user.roles,
+  role: user.role,
   permissions: user.permissions,
   person: user.person?.toString() ?? null,
   status: !user.isActive ? 'deactivated' : user.invitePending === true ? 'invited' : 'active',

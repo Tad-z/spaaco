@@ -176,6 +176,7 @@ export const EMPLOYMENT_TYPES = {
     'contract',
     'internship',
     'nysc',
+    'one_year',
   ] as const satisfies readonly EmploymentType[],
   labels: {
     full_time: 'Full-time',
@@ -183,6 +184,8 @@ export const EMPLOYMENT_TYPES = {
     contract: 'Contract',
     internship: 'Internship',
     nysc: 'NYSC',
+    // C1's Trainee (NYSC) role (ADR-134).
+    one_year: 'One year',
   } satisfies Record<EmploymentType, string>,
 } as const;
 
@@ -311,6 +314,20 @@ export const NOTIFICATION_TYPES = {
     legal_approval: 'Legal pages waiting for approval',
   } satisfies Record<NotificationType, string>,
 } as const;
+
+/**
+ * The kinds of alert a user can turn off for themselves: My account's four
+ * "Notify me about" ticks (U4-1, ADR-131). Every other kind always reaches its
+ * routed recipients.
+ */
+export const NOTIFICATION_PREFERENCES = [
+  'new_booking',
+  'review_requested',
+  'comment_mention',
+  'upload_failed',
+] as const satisfies readonly NotificationType[];
+
+export type NotificationPreference = (typeof NOTIFICATION_PREFERENCES)[number];
 
 /** How a redirect came to exist (ADR-083). */
 export const REDIRECT_SOURCES = {

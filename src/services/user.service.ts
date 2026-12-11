@@ -47,12 +47,12 @@ export async function assertPersonLinkable(
  * with no way in? The only remedy then is a developer with database access.
  */
 export async function isLastSuperAdmin(id: string): Promise<boolean> {
-  const target = await User.findById(id).select('roles isActive').lean<IUser | null>();
-  if (!target?.roles.includes(SUPER_ADMIN) || !target.isActive) return false;
+  const target = await User.findById(id).select('role isActive').lean<IUser | null>();
+  if (target?.role !== SUPER_ADMIN || !target.isActive) return false;
 
   const others = await User.countDocuments({
     _id: { $ne: target._id },
-    roles: SUPER_ADMIN,
+    role: SUPER_ADMIN,
     isActive: true,
   });
   return others === 0;
@@ -61,7 +61,7 @@ export async function isLastSuperAdmin(id: string): Promise<boolean> {
 export const lastSuperAdminConflict = (): ConflictError =>
   new ConflictError(
     'This is the only active super admin. Promote another account before changing this one.',
-    [{ path: 'roles', message: 'the last super admin cannot be removed' }]
+    [{ path: 'role', message: 'the last super admin cannot be removed' }]
   );
 
 export interface ListUsersOptions {

@@ -19,7 +19,7 @@ import { PREVIEW_PERMISSIONS } from '../constants/permissions.js';
 
 export interface AccessTokenClaims {
   sub: string;
-  roles: string[];
+  role: string;
   /** Issued-at, in seconds, added by `jwt.sign`. Compared against
    * `credentialsChangedAt` so a password change invalidates tokens already
    * issued. */
@@ -32,7 +32,7 @@ const isClaims = (value: unknown): value is AccessTokenClaims =>
   typeof value === 'object' &&
   value !== null &&
   typeof (value as AccessTokenClaims).sub === 'string' &&
-  Array.isArray((value as AccessTokenClaims).roles);
+  typeof (value as AccessTokenClaims).role === 'string';
 
 /** Verify an access token, returning its claims or undefined. */
 export function verifyAccessToken(token: string): AccessTokenClaims | undefined {
@@ -95,7 +95,7 @@ export function optionalPreviewAuth(req: Request, _res: Response, next: NextFunc
 
   getUserById(new Types.ObjectId(claims.sub))
     .then(async (user) => {
-      const permissions = user ? await resolvePermissions(user.roles) : [];
+      const permissions = user ? await resolvePermissions(user.role) : [];
       const permitted =
         user !== null &&
         user.isActive &&

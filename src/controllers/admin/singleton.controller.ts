@@ -1,7 +1,6 @@
 import type { Request, Response } from 'express';
 import { UnauthenticatedError, ValidationError } from '../../core/errors.js';
 import {
-  cancelSingletonSchedule,
   discardSingletonDraft,
   getSingleton,
   legalPageConfig,
@@ -143,12 +142,6 @@ export async function discardAdminPageDraftHandler(req: Request, res: Response):
   await sendPage(res, await discardSingletonDraft(pageConfig(key), actor(req)));
 }
 
-export async function cancelAdminPageScheduleHandler(req: Request, res: Response): Promise<void> {
-  const { key } = readParams(req, pageKeyParams);
-
-  await sendPage(res, await cancelSingletonSchedule(pageConfig(key), actor(req)));
-}
-
 export async function publishAdminSettingsHandler(req: Request, res: Response): Promise<void> {
   const body = readBody(req, publishBody);
 
@@ -161,13 +154,6 @@ export async function publishAdminSettingsHandler(req: Request, res: Response): 
 
 export async function discardAdminSettingsDraftHandler(req: Request, res: Response): Promise<void> {
   res.json({ data: toAdminSettings(await discardSingletonDraft(settingsConfig(), actor(req))) });
-}
-
-export async function cancelAdminSettingsScheduleHandler(
-  req: Request,
-  res: Response
-): Promise<void> {
-  res.json({ data: toAdminSettings(await cancelSingletonSchedule(settingsConfig(), actor(req))) });
 }
 
 export async function publishAdminLegalPageHandler(req: Request, res: Response): Promise<void> {
@@ -192,18 +178,6 @@ export async function discardAdminLegalPageDraftHandler(
   });
 }
 
-export async function cancelAdminLegalPageScheduleHandler(
-  req: Request,
-  res: Response
-): Promise<void> {
-  const { key } = readParams(req, legalKeyParams);
-
-  res.json({
-    data: toAdminLegalPage(await cancelSingletonSchedule(legalPageConfig(key), actor(req))),
-  });
-}
-
-/** "Delete section": hidden in the draft, its content kept in Trash (ADR-078). */
 export async function deletePageSectionHandler(req: Request, res: Response): Promise<void> {
   const { key, section } = readParams(req, pageSectionParams);
 

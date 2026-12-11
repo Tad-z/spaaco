@@ -8,6 +8,7 @@ import { invalidateEntity } from './cache.service.js';
 import { record } from './audit.service.js';
 import { assertMediaKinds } from './media.service.js';
 import { deleteDraft, findDraft } from './draft.service.js';
+import { Draft } from '../models/index.js';
 import { contentLabel, moveToTrash } from './trash.service.js';
 import { clearAutoRedirectFrom, redirectOnRename } from './redirect.service.js';
 import { assertCategoriesExist } from './insight-category.service.js';
@@ -30,7 +31,7 @@ import type { ErrorDetail } from '../types/api.js';
 export interface ActorContext {
   readonly actorId?: Types.ObjectId;
   /** Role keys. The ADR-059/073 field rules are `super_admin` only (ADR-079). */
-  readonly roles?: readonly string[];
+  readonly role?: string;
 }
 
 export interface ListOptions {
@@ -43,6 +44,9 @@ export interface ListOptions {
   readonly cause?: string;
   readonly partner?: string;
   readonly year?: number;
+  /** Insights only: posts with a publish scheduled, or tagged with an area (ADR-133). */
+  readonly scheduled?: 'true';
+  readonly practiceArea?: string;
   readonly page: number;
   readonly pageSize: number;
 }
@@ -80,6 +84,13 @@ export async function listContent(
   if (collection === 'insights') {
     if (options.category !== undefined) filter.categories = options.category;
     if (options.review !== undefined) filter['review.state'] = options.review;
+    if (options.practiceArea !== undefined) filter.practiceAreas = options.practiceArea;
+    if (options.scheduled !== undefined) {
+      const scheduled = await Draft.find({ entity: 'insights', scheduledFor: { $type: 'date' } })
+        .select('key')
+        .lean<{ key: string }[]>();
+      filter._id = { $in: scheduled.map((draft) => draft.key) };
+    }
   }
 
   if (collection === 'stories') {
@@ -173,7 +184,7 @@ export async function applyPublishedAt(
     ]);
   }
 
-  if (!(context.roles ?? []).includes('super_admin')) {
+  if (context.role !== 'super_admin') {
     throw new ForbiddenError("Only an administrator can change an insight's date", [
       { path: 'publishedAt', message: 'requires the super_admin role' },
     ]);
@@ -216,7 +227,7 @@ function applyLegacyImport(
 ): { input: Record<string, unknown>; legacy?: LegacyImportInput } {
   if (input.legacyImport === undefined) return { input };
 
-  if (!(context.roles ?? []).includes('super_admin')) {
+  if (context.role !== 'super_admin') {
     throw new ForbiddenError('Only an administrator can import content', [
       { path: 'legacyImport', message: 'requires the super_admin role' },
     ]);

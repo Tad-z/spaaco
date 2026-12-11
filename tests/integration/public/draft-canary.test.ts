@@ -430,7 +430,7 @@ describe('the draft canary sweep', () => {
   it('does return the canary to a valid preview token, which proves it bites', async () => {
     // Without this the sweep above could pass because the canary was never in
     // the database at all. Preview is the one caller allowed to see it.
-    const { token } = await createTestUser({ roles: ['comms_editor'] });
+    const { token } = await createTestUser({ role: 'comms_editor' });
     const found: string[] = [];
 
     for (const url of await concreteUrls()) {

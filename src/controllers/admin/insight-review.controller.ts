@@ -38,7 +38,7 @@ import {
 
 const actorContext = (req: Request): ActorContext => {
   if (!req.user) throw new UnauthenticatedError();
-  return { actorId: req.user.id, roles: req.user.roles };
+  return { actorId: req.user.id, role: req.user.role };
 };
 
 async function toInsightAdmin(doc: ContentDoc): Promise<InsightAdmin> {
@@ -88,8 +88,8 @@ export async function approveHandler(req: Request, res: Response): Promise<void>
     id,
     {
       at: body.at ? new Date(body.at) : null,
-      note: body.note ?? null,
       notifyAuthor: body.notifyAuthor,
+      showOnHome: body.showOnHome,
     },
     actorContext(req)
   );

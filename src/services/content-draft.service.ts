@@ -27,6 +27,7 @@ import {
 import type { DraftDoc } from './draft.service.js';
 import { recordVersion } from './version.service.js';
 import { assertCategoriesExist } from './insight-category.service.js';
+import { permissionsFor } from './role.service.js';
 
 /**
  * Drafts for the nine content collections (ADR-075).
@@ -122,6 +123,24 @@ async function checkStagedEdit(
   return toPlainJson(input) as Record<string, unknown>;
 }
 
+/**
+ * "You can keep editing until they open it" (I1-5, ADR-133): once the chosen
+ * reviewer has opened a post in review, only they, or someone else who may
+ * approve posts, can change it until it is sent back or approved.
+ */
+async function assertAuthorMayEdit(post: ContentDoc, context: ActorContext): Promise<void> {
+  const review = post.review as
+    { state?: string; openedAt?: Date | null; reviewer?: { user?: unknown } } | null | undefined;
+  if (review?.state !== 'in_review' || !review.openedAt) return;
+  if (context.actorId !== undefined && String(review.reviewer?.user) === String(context.actorId)) {
+    return;
+  }
+  if ((await permissionsFor(context.role)).includes('approve_insights')) return;
+  throw new ConflictError('The reviewer has opened this post, so it cannot be changed now', [
+    { path: 'review', message: 'wait until it is sent back or approved' },
+  ]);
+}
+
 /** Save an edit: in place before an item is live, as a draft after (ADR-075). */
 export async function saveContent(
   collection: AdminCollection,
@@ -131,6 +150,7 @@ export async function saveContent(
   context: ActorContext = {}
 ): Promise<ContentDoc> {
   const live = await getContent(collection, id);
+  if (collection === 'insights') await assertAuthorMayEdit(live, context);
 
   if (live.status !== 'published') {
     await writeContentLive(collection, id, expectedRevision, input, context);
@@ -209,7 +229,7 @@ export async function applyDraftAndPublish(
   if (hasChanges(draft)) {
     await writeContentLive(collection, id, live.revision, draft.data, {
       actorId: context.actorId,
-      roles: ['super_admin'],
+      role: 'super_admin',
     });
   }
   await deleteDraft(collection, id);
@@ -295,7 +315,7 @@ export async function unpublishContent(
     const live = await getContent(collection, id);
     await writeContentLive(collection, id, live.revision, draft.data, {
       actorId: context.actorId,
-      roles: ['super_admin'],
+      role: 'super_admin',
     });
   }
   await deleteDraft(collection, id);

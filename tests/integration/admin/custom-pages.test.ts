@@ -17,7 +17,7 @@ const base = '/api/v1/admin/content/custom-pages';
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['super_admin'] })).token;
+  token = (await createTestUser({ role: 'super_admin' })).token;
 });
 
 const insightsMenu = async (): Promise<string[]> => {

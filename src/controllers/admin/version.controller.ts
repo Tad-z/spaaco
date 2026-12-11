@@ -25,7 +25,7 @@ import {
 } from '../../serializers/admin-content.serializer.js';
 import { toVersionDetail, toVersionSummary } from '../../serializers/version.serializer.js';
 import { toMeta } from '../../helpers/pagination.helper.js';
-import { readBody, readParams, readQuery } from '../../middlewares/validate.middleware.js';
+import { readParams, readQuery } from '../../middlewares/validate.middleware.js';
 import { pageKeyParams } from '../../validators/page.validator.js';
 import { legalKeyParams } from '../../validators/legal-page.validator.js';
 import { adminItemParams } from '../../validators/content.validator.js';
@@ -34,7 +34,6 @@ import {
   legalVersionParams,
   listVersionsQuery,
   pageVersionParams,
-  restoreVersionBody,
   versionNumberParams,
 } from '../../validators/version.validator.js';
 import type { AdminCollection } from '../../constants/content-collections.js';
@@ -51,7 +50,7 @@ const actor = (req: Request): ActorContext => {
 
 const contentActor = (req: Request): ContentActorContext => {
   if (!req.user) throw new UnauthenticatedError();
-  return { actorId: req.user.id, roles: req.user.roles };
+  return { actorId: req.user.id, role: req.user.role };
 };
 
 // --- the singletons: one handler set, chosen by what the path names ---
@@ -107,14 +106,7 @@ export const restoreSingletonVersionHandler =
   (kind: Kind) =>
   async (req: Request, res: Response): Promise<void> => {
     const config = singletonFor(req, kind);
-    const { publish } = readBody(req, restoreVersionBody);
-
-    const doc = await restoreSingletonVersion(
-      config,
-      numberFor(req, kind),
-      publish === true,
-      actor(req)
-    );
+    const doc = await restoreSingletonVersion(config, numberFor(req, kind), actor(req));
     res.json({ data: await shapeSingleton(kind, doc) });
   };
 
@@ -145,14 +137,6 @@ export async function getContentVersionHandler(req: Request, res: Response): Pro
 
 export async function restoreContentVersionHandler(req: Request, res: Response): Promise<void> {
   const { collection, id, number } = readParams(req, contentVersionParams);
-  const { publish } = readBody(req, restoreVersionBody);
-
-  const doc = await restoreContentVersion(
-    collection,
-    id,
-    number,
-    publish === true,
-    contentActor(req)
-  );
+  const doc = await restoreContentVersion(collection, id, number, contentActor(req));
   res.json({ data: await shapeContent(collection, doc) });
 }

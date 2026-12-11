@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 
 const as = async (): Promise<{ id: string; auth: string }> => {
-  const { user, token } = await createTestUser({ roles: ['super_admin'] });
+  const { user, token } = await createTestUser({ role: 'super_admin' });
   return { id: user._id.toString(), auth: `Bearer ${token}` };
 };
 
@@ -43,7 +43,7 @@ const missing = new mongoose.Types.ObjectId().toString();
 describe('GET /api/v1/admin/users/{id}', () => {
   it('returns the user with their unpublished work counted', async () => {
     const { auth } = await as();
-    const { user } = await createTestUser({ roles: ['author'] });
+    const { user } = await createTestUser({ role: 'author' });
     await Insight.create(makeInsightDoc({ createdBy: user._id }));
 
     const res = await request(app)
@@ -67,7 +67,7 @@ describe('GET /api/v1/admin/users/{id}', () => {
 describe('POST /api/v1/admin/users/{id}/role', () => {
   it('changes the role and saves the note in the audit log', async () => {
     const { auth } = await as();
-    const { user } = await createTestUser({ roles: ['comms_editor'] });
+    const { user } = await createTestUser({ role: 'comms_editor' });
 
     const res = await request(app)
       .post(`/api/v1/admin/users/${user._id.toString()}/role`)
@@ -76,18 +76,18 @@ describe('POST /api/v1/admin/users/{id}/role', () => {
 
     expect(res.status).toBe(200);
     expectToMatchContract(res, 'post', '/api/v1/admin/users/{id}/role');
-    expect(res.body.data.roles).toEqual(['reviewer']);
+    expect(res.body.data.role).toBe('reviewer');
     const entry = await AuditLog.findOne({ action: 'user.role.change' }).lean();
     expect(entry?.meta).toMatchObject({
-      from: ['comms_editor'],
-      to: ['reviewer'],
+      from: 'comms_editor',
+      to: 'reviewer',
       note: 'Covering for the IT lead in December.',
     });
   });
 
   it('refuses an unknown role', async () => {
     const { auth } = await as();
-    const { user } = await createTestUser({ roles: ['author'] });
+    const { user } = await createTestUser({ role: 'author' });
 
     const res = await request(app)
       .post(`/api/v1/admin/users/${user._id.toString()}/role`)
@@ -133,7 +133,7 @@ describe('POST /api/v1/admin/users/{id}/password-reset', () => {
 describe('deactivating and reactivating', () => {
   it('signs them out, moves their drafts, keeps published work, and refuses their sign-in', async () => {
     const { id: adminId, auth } = await as();
-    const { user } = await createTestUser({ username: 'leaver', roles: ['author'] });
+    const { user } = await createTestUser({ username: 'leaver', role: 'author' });
     await signIn(app, { username: 'leaver' });
     const draft = await Insight.create(makeInsightDoc({ createdBy: user._id }));
     const live = await Insight.create(
@@ -174,7 +174,7 @@ describe('deactivating and reactivating', () => {
 
   it('refuses to reassign to an unknown user', async () => {
     const { auth } = await as();
-    const { user } = await createTestUser({ roles: ['author'] });
+    const { user } = await createTestUser({ role: 'author' });
 
     const res = await request(app)
       .post(`/api/v1/admin/users/${user._id.toString()}/deactivate`)
@@ -187,7 +187,7 @@ describe('deactivating and reactivating', () => {
 
   it('will not deactivate yourself', async () => {
     const { id, auth } = await as();
-    await createTestUser({ roles: ['super_admin'] });
+    await createTestUser({ role: 'super_admin' });
 
     const res = await request(app)
       .post(`/api/v1/admin/users/${id}/deactivate`)
@@ -195,29 +195,6 @@ describe('deactivating and reactivating', () => {
       .send({});
 
     expect(res.status).toBe(409);
-  });
-});
-
-describe('POST /api/v1/admin/users/{id}/invite', () => {
-  it('sends a new link only while the invitation is pending', async () => {
-    const { auth } = await as();
-    const invited = await request(app)
-      .post('/api/v1/admin/users')
-      .set('Authorization', auth)
-      .send({ email: 'again@spaajibade.test', name: 'Again', roles: ['author'] });
-    const { user: active } = await createTestUser();
-
-    const resend = await request(app)
-      .post(`/api/v1/admin/users/${invited.body.data.id as string}/invite`)
-      .set('Authorization', auth);
-    const refused = await request(app)
-      .post(`/api/v1/admin/users/${active._id.toString()}/invite`)
-      .set('Authorization', auth);
-
-    expect(resend.status).toBe(204);
-    expectToMatchContract(resend, 'post', '/api/v1/admin/users/{id}/invite');
-    expect(sent).toHaveLength(2);
-    expect(refused.status).toBe(409);
   });
 });
 

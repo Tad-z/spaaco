@@ -13,9 +13,9 @@ import type { IRole } from '../interfaces/role.interface.js';
 /**
  * Roles and what they grant (ADR-079).
  *
- * The six built-in roles are constants; custom roles are documents. A user's
- * permissions are the union over their roles, resolved on every request so a
- * role edit takes effect at once, like a deactivation does.
+ * The six built-in roles are constants; custom roles are documents. A user
+ * holds exactly one role (ADR-131), resolved on every request so a role edit
+ * takes effect at once, like a deactivation does.
  */
 
 export interface RoleView {
@@ -26,31 +26,22 @@ export interface RoleView {
   readonly userCount: number;
 }
 
-/** The union of permissions over a set of role keys. Unknown keys grant nothing. */
-export async function permissionsFor(roles: readonly string[]): Promise<Permission[]> {
-  const granted = new Set<Permission>();
-  const custom: string[] = [];
+/** What one role key grants. An unknown or missing key grants nothing. */
+export async function permissionsFor(role: string | null | undefined): Promise<Permission[]> {
+  if (role === null || role === undefined) return [];
+  if (isBuiltInRole(role)) return [...ROLE_PERMISSIONS[role]];
 
-  for (const key of roles) {
-    if (isBuiltInRole(key)) ROLE_PERMISSIONS[key].forEach((p) => granted.add(p));
-    else custom.push(key);
-  }
-
-  if (custom.length > 0) {
-    const docs = await Role.find({ key: { $in: custom } })
-      .select('permissions')
-      .lean<Pick<IRole, 'permissions'>[]>();
-    for (const doc of docs) doc.permissions.forEach((p) => granted.add(p));
-  }
-
-  return [...granted];
+  const doc = await Role.findOne({ key: role })
+    .select('permissions')
+    .lean<Pick<IRole, 'permissions'> | null>();
+  return doc === null ? [] : [...doc.permissions];
 }
 
 /** Attach each user's resolved permissions, with one query for custom roles. */
-export async function withPermissions<T extends { roles: string[] }>(
+export async function withPermissions<T extends { role: string }>(
   users: readonly T[]
 ): Promise<(T & { permissions: Permission[] })[]> {
-  const customKeys = [...new Set(users.flatMap((u) => u.roles.filter((r) => !isBuiltInRole(r))))];
+  const customKeys = [...new Set(users.map((u) => u.role).filter((r) => !isBuiltInRole(r)))];
   const custom = new Map<string, readonly Permission[]>();
 
   if (customKeys.length > 0) {
@@ -61,39 +52,22 @@ export async function withPermissions<T extends { roles: string[] }>(
   }
 
   return users.map((user) => {
-    const granted = new Set<Permission>();
-    for (const key of user.roles) {
-      const list = isBuiltInRole(key) ? ROLE_PERMISSIONS[key] : (custom.get(key) ?? []);
-      list.forEach((p) => granted.add(p));
-    }
-    return { ...user, permissions: [...granted] };
+    const list = isBuiltInRole(user.role) ? ROLE_PERMISSIONS[user.role] : custom.get(user.role);
+    return { ...user, permissions: [...(list ?? [])] };
   });
 }
 
 /** Refuse a role key that is neither built in nor a custom role. */
-export async function assertRolesExist(roles: readonly string[]): Promise<void> {
-  const custom = roles.filter((key) => !isBuiltInRole(key));
-  if (custom.length === 0) return;
-
-  const found = await Role.find({ key: { $in: custom } })
-    .select('key')
-    .lean<{ key: string }[]>();
-  const known = new Set(found.map((doc) => doc.key));
-  const missing = custom.filter((key) => !known.has(key));
-
-  if (missing.length > 0) {
-    throw new ValidationError('Unknown role', [
-      { path: 'roles', message: `no such role: ${missing.join(', ')}` },
-    ]);
-  }
+export async function assertRoleExists(role: string): Promise<void> {
+  if (isBuiltInRole(role)) return;
+  if (await Role.exists({ key: role })) return;
+  throw new ValidationError('Unknown role', [{ path: 'role', message: `no such role: ${role}` }]);
 }
 
 async function countHolders(keys: readonly string[]): Promise<Map<string, number>> {
   const rows = await User.aggregate<{ _id: string; count: number }>([
-    { $match: { roles: { $in: keys } } },
-    { $unwind: '$roles' },
-    { $match: { roles: { $in: keys } } },
-    { $group: { _id: '$roles', count: { $sum: 1 } } },
+    { $match: { role: { $in: keys } } },
+    { $group: { _id: '$role', count: { $sum: 1 } } },
   ]);
   return new Map(rows.map((row) => [row._id, row.count]));
 }
@@ -203,7 +177,7 @@ export async function deleteRole(key: string, actor: Types.ObjectId): Promise<vo
   const role = await Role.findOne({ key }).select('_id').lean<{ _id: Types.ObjectId } | null>();
   if (!role) throw new NotFoundError('Role');
 
-  const holders = await User.countDocuments({ roles: key });
+  const holders = await User.countDocuments({ role: key });
   if (holders > 0) {
     throw new ConflictError('This role is still held', [
       { path: 'key', message: `${String(holders)} account(s) hold this role` },

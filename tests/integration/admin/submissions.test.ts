@@ -46,7 +46,7 @@ beforeEach(async () => {
   await runSeed();
 
   for (const role of ['super_admin', 'intake', 'hr', 'comms_editor'] as const) {
-    tokens[role] = (await createTestUser({ roles: [role] })).token;
+    tokens[role] = (await createTestUser({ role: role })).token;
   }
 
   const [area, office, job] = await Promise.all([
@@ -180,7 +180,7 @@ describe('enquiries', () => {
   });
 
   it('updates the status and who is handling it', async () => {
-    const assignee = await createTestUser({ roles: ['intake'], email: 'bd@spaajibade.test' });
+    const assignee = await createTestUser({ role: 'intake', email: 'bd@spaajibade.test' });
 
     const res = await request(app)
       .patch(`/api/v1/admin/enquiries/${enquiryId}`)

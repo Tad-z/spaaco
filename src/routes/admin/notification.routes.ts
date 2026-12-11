@@ -1,19 +1,25 @@
 import { Router } from 'express';
 import {
   getPreferencesHandler,
+  getRoutingHandler,
   listNotificationsHandler,
   readAllNotificationsHandler,
   readNotificationHandler,
   savePreferencesHandler,
+  saveRoutingHandler,
 } from '../../controllers/admin/notification.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
-import { allowSignedIn } from '../../middlewares/require-permission.middleware.js';
+import {
+  allowSignedIn,
+  requirePermission,
+} from '../../middlewares/require-permission.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
 import { idParams } from '../../validators/common.validator.js';
 import {
   listNotificationsQuery,
   notificationPreferencesBody,
+  settingsNotifications,
 } from '../../validators/notification.validator.js';
 
 /**
@@ -44,4 +50,15 @@ adminNotificationRoutes.put(
   ...anyRole,
   validate({ body: notificationPreferencesBody }),
   savePreferencesHandler
+);
+
+// Site settings → Notifications (T1-2/T1-3): saved live at once (ADR-131).
+const settingsGuards = [noStore, requireAuth(), requirePermission('users_roles_settings')] as const;
+
+adminNotificationRoutes.get('/settings/notifications', ...settingsGuards, getRoutingHandler);
+adminNotificationRoutes.put(
+  '/settings/notifications',
+  ...settingsGuards,
+  validate({ body: settingsNotifications }),
+  saveRoutingHandler
 );

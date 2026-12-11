@@ -4,7 +4,7 @@ import { User } from '../models/index.js';
 import { ConflictError, NotFoundError, ValidationError } from '../core/errors.js';
 import { CONTENT_COLLECTIONS } from '../constants/content-collections.js';
 import { withUserPermissions } from './auth.service.js';
-import { assertRolesExist } from './role.service.js';
+import { assertRoleExists } from './role.service.js';
 import { signOutEverywhere } from './password.service.js';
 import { listAuditLogs, record } from './audit.service.js';
 import type { AuditLogWithActor } from './audit.service.js';
@@ -52,16 +52,12 @@ export async function changeRole(
   note: string | null | undefined,
   actor: Types.ObjectId
 ): Promise<UserWithPermissions> {
-  await assertRolesExist([role]);
-  const before = await User.findById(id).select('roles').lean<IUser | null>();
+  await assertRoleExists(role);
+  const before = await User.findById(id).select('role').lean<IUser | null>();
   if (!before) throw new NotFoundError('User');
   if (role !== SUPER_ADMIN && (await isLastSuperAdmin(id))) throw lastSuperAdminConflict();
 
-  const updated = await User.findByIdAndUpdate(
-    id,
-    { roles: [role] },
-    { new: true }
-  ).lean<IUser | null>();
+  const updated = await User.findByIdAndUpdate(id, { role }, { new: true }).lean<IUser | null>();
   if (!updated) throw new NotFoundError('User');
 
   await record({
@@ -69,7 +65,7 @@ export async function changeRole(
     action: 'user.role.change',
     entity: 'User',
     entityId: updated._id,
-    meta: { from: before.roles, to: [role], note: note ?? null },
+    meta: { from: before.role, to: role, note: note ?? null },
   });
   return withUserPermissions(updated);
 }

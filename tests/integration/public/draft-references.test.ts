@@ -65,7 +65,7 @@ describe('a draft attorney referenced by a published insight', () => {
 
     // A real, active, TOTP-enrolled editor: preview reloads the user, so a
     // merely signature-valid token is not enough (and used not to be checked).
-    const { token } = await createTestUser({ roles: ['comms_editor'] });
+    const { token } = await createTestUser({ role: 'comms_editor' });
 
     const res = await request(app)
       .get('/api/v1/insights?preview=true')

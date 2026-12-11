@@ -20,6 +20,9 @@ import {
 import type { StoredDoc } from '../../serializers/admin-content.serializer.js';
 import { toMeta } from '../../helpers/pagination.helper.js';
 import { readBody, readParams, readQuery } from '../../middlewares/validate.middleware.js';
+import { idParams } from '../../validators/common.validator.js';
+import { withTaggedPosts } from '../../services/practice-area-admin.service.js';
+import { markOpenedByReviewer } from '../../services/insight-review.service.js';
 import {
   adminCollectionParams,
   adminItemParams,
@@ -40,7 +43,7 @@ import type { AdminCollection } from '../../constants/content-collections.js';
 /** requireAuth guarantees this, but the type does not, so it is checked once. */
 const actorContext = (req: Request): ActorContext => {
   if (!req.user) throw new UnauthenticatedError();
-  return { actorId: req.user.id, roles: req.user.roles };
+  return { actorId: req.user.id, role: req.user.role };
 };
 
 /** Serialize one or many documents with their previews resolved in one pass. */
@@ -50,8 +53,9 @@ async function serialize(
 ): Promise<ReturnType<typeof toAdminContent>[]> {
   const { mediaIds, personIds } = collectExpandTargets(collection, docs);
   const expanded = await buildExpanded(mediaIds, personIds);
+  const shaped = collection === 'practice-areas' ? await withTaggedPosts(docs) : docs;
 
-  return docs.map((doc) => toAdminContent(collection, doc, expanded));
+  return shaped.map((doc) => toAdminContent(collection, doc, expanded));
 }
 
 export async function listContentHandler(req: Request, res: Response): Promise<void> {
@@ -68,6 +72,8 @@ export async function listContentHandler(req: Request, res: Response): Promise<v
 
 export async function getContentHandler(req: Request, res: Response): Promise<void> {
   const { collection, id } = readParams(req, adminItemParams);
+  // The chosen reviewer opening a post in review locks it for its author (ADR-133).
+  if (collection === 'insights' && req.user) await markOpenedByReviewer(id, req.user.id);
   const doc = await getContentForAdmin(collection, id);
 
   res.json({ data: (await serialize(collection, [doc]))[0] });
@@ -139,8 +145,8 @@ export async function discardContentDraftHandler(req: Request, res: Response): P
 }
 
 export async function cancelContentScheduleHandler(req: Request, res: Response): Promise<void> {
-  const { collection, id } = readParams(req, adminItemParams);
-  const doc = await cancelContentSchedule(collection, id, actorContext(req));
+  const { id } = readParams(req, idParams);
+  const doc = await cancelContentSchedule('insights', id, actorContext(req));
 
-  res.json({ data: (await serialize(collection, [doc]))[0] });
+  res.json({ data: (await serialize('insights', [doc]))[0] });
 }

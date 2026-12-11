@@ -19,7 +19,7 @@ import type { IUser } from '../interfaces/user.interface.js';
 
 export interface AccessTokenClaims {
   sub: string;
-  roles: string[];
+  role: string;
 }
 
 export interface SessionTokens {
@@ -40,8 +40,8 @@ function accessTokenSeconds(): number {
   return Number(match[1]) * unit;
 }
 
-function signAccessToken(user: Pick<IUser, '_id' | 'roles'>): string {
-  const claims: AccessTokenClaims = { sub: user._id.toString(), roles: user.roles };
+function signAccessToken(user: Pick<IUser, '_id' | 'role'>): string {
+  const claims: AccessTokenClaims = { sub: user._id.toString(), role: user.role };
   return jwt.sign(claims, config.JWT_ACCESS_SECRET, { expiresIn: accessTokenSeconds() });
 }
 
@@ -49,7 +49,7 @@ const lifetimeMs = (persistent: boolean): number =>
   persistent ? AUTH.keepSignedInDays * 86_400_000 : AUTH.sessionHours * 3_600_000;
 
 export async function issueSession(
-  user: Pick<IUser, '_id' | 'roles'>,
+  user: Pick<IUser, '_id' | 'role'>,
   persistent: boolean
 ): Promise<SessionTokens & { tokenId: Types.ObjectId }> {
   const refreshToken = randomToken();

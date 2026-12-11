@@ -20,8 +20,7 @@ setupTestDb();
 
 const app = buildTestApp();
 
-const asAdmin = async (): Promise<string> =>
-  (await createTestUser({ roles: ['super_admin'] })).token;
+const asAdmin = async (): Promise<string> => (await createTestUser({ role: 'super_admin' })).token;
 
 const sent: SentMail[] = [];
 
@@ -85,7 +84,7 @@ describe('POST /api/v1/admin/users (invite)', () => {
     const res = await request(app)
       .post('/api/v1/admin/users')
       .set('Authorization', `Bearer ${token}`)
-      .send({ email: 'New.Associate@Spaajibade.Test', name: 'New Associate', roles: ['author'] });
+      .send({ email: 'New.Associate@Spaajibade.Test', name: 'New Associate', role: 'author' });
 
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     expectToMatchContract(res, 'post', '/api/v1/admin/users');
@@ -107,17 +106,17 @@ describe('POST /api/v1/admin/users (invite)', () => {
     const res = await request(app)
       .post('/api/v1/admin/users')
       .set('Authorization', `Bearer ${token}`)
-      .send({ email: 'taken@spaajibade.test', name: 'Someone Else', roles: ['author'] });
+      .send({ email: 'taken@spaajibade.test', name: 'Someone Else', role: 'author' });
 
     expect(res.status).toBe(409);
     expectToMatchContract(res, 'post', '/api/v1/admin/users');
   });
 
-  it('rejects an invitation with no roles', async () => {
+  it('rejects an invitation with no role', async () => {
     const res = await request(app)
       .post('/api/v1/admin/users')
       .set('Authorization', `Bearer ${await asAdmin()}`)
-      .send({ email: 'noroles@spaajibade.test', name: 'Ada', roles: [] });
+      .send({ email: 'noroles@spaajibade.test', name: 'Ada' });
 
     expect(res.status).toBe(400);
   });
@@ -127,8 +126,8 @@ describe('PATCH /api/v1/admin/users/{id}', () => {
   it('links an account to a People profile, once (ADR-079)', async () => {
     const token = await asAdmin();
     const person = await Person.create(makePersonDoc());
-    const first = await createTestUser({ roles: ['author'] });
-    const second = await createTestUser({ roles: ['author'] });
+    const first = await createTestUser({ role: 'author' });
+    const second = await createTestUser({ role: 'author' });
 
     const link = (id: string): request.Test =>
       request(app)
@@ -156,12 +155,12 @@ describe('PATCH /api/v1/admin/users/{id}', () => {
   });
 
   it('refuses roles here, which change only with a note', async () => {
-    const { user } = await createTestUser({ roles: ['author'] });
+    const { user } = await createTestUser({ role: 'author' });
 
     const res = await request(app)
       .patch(`/api/v1/admin/users/${user._id.toString()}`)
       .set('Authorization', `Bearer ${await asAdmin()}`)
-      .send({ roles: ['super_admin'] });
+      .send({ role: 'super_admin' });
 
     expect(res.status).toBe(400);
   });
@@ -169,7 +168,7 @@ describe('PATCH /api/v1/admin/users/{id}', () => {
 
 describe('GET /api/v1/admin/audit-logs', () => {
   it('lists entries newest first with the actor expanded', async () => {
-    const { user, token } = await createTestUser({ roles: ['super_admin'] });
+    const { user, token } = await createTestUser({ role: 'super_admin' });
 
     await record({
       actor: user._id,
@@ -191,7 +190,7 @@ describe('GET /api/v1/admin/audit-logs', () => {
   });
 
   it('filters by action', async () => {
-    const { user, token } = await createTestUser({ roles: ['super_admin'] });
+    const { user, token } = await createTestUser({ role: 'super_admin' });
 
     await record({ actor: user._id, action: 'insight.publish', entity: 'Insight' });
     await record({ actor: user._id, action: 'application.cv.view', entity: 'Application' });
@@ -205,7 +204,7 @@ describe('GET /api/v1/admin/audit-logs', () => {
   });
 
   it('survives a deleted actor rather than failing the whole page', async () => {
-    const { user, token } = await createTestUser({ roles: ['super_admin'] });
+    const { user, token } = await createTestUser({ role: 'super_admin' });
     const { user: other } = await createTestUser({ username: 'ghost' });
 
     await record({ actor: other._id, action: 'insight.publish', entity: 'Insight' });

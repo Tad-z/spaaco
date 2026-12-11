@@ -42,7 +42,6 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/users': ['users_roles_settings'],
   '/api/v1/admin/users/:id': ['users_roles_settings'],
   '/api/v1/admin/users/:id/revoke-sessions': ['users_roles_settings'],
-  '/api/v1/admin/users/:id/invite': ['users_roles_settings'],
   '/api/v1/admin/users/:id/role': ['users_roles_settings'],
   '/api/v1/admin/users/:id/password-reset': ['users_roles_settings'],
   '/api/v1/admin/users/:id/deactivate': ['users_roles_settings'],
@@ -60,22 +59,21 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/content/:collection/:id/publish': ['careers'],
   '/api/v1/admin/content/:collection/:id/unpublish': ['careers'],
   '/api/v1/admin/content/:collection/:id/draft': ['careers'],
-  '/api/v1/admin/content/:collection/:id/schedule': ['careers'],
   // Versions follow their record: read to list, publish to restore (ADR-076).
   '/api/v1/admin/content/:collection/:id/versions': ['careers'],
   '/api/v1/admin/content/:collection/:id/versions/:number': ['careers'],
   '/api/v1/admin/content/:collection/:id/versions/:number/restore': ['careers'],
 
   // Pages, settings (the shared blocks) and legal pages: edit to read and
-  // save, publish to publish, discard or cancel a schedule.
+  // save, publish to publish or discard.
   '/api/v1/admin/pages/:key': ['edit_pages'],
   '/api/v1/admin/pages/:key/publish': ['publish_pages'],
   '/api/v1/admin/pages/:key/draft': ['publish_pages'],
-  '/api/v1/admin/pages/:key/schedule': ['publish_pages'],
   '/api/v1/admin/settings': ['edit_pages'],
   '/api/v1/admin/settings/publish': ['publish_pages'],
   '/api/v1/admin/settings/draft': ['publish_pages'],
-  '/api/v1/admin/settings/schedule': ['publish_pages'],
+  // Notification routing saves live, in Site settings (ADR-131).
+  '/api/v1/admin/settings/notifications': ['users_roles_settings'],
   '/api/v1/admin/legal': ['edit_pages'],
   '/api/v1/admin/legal/:key': ['edit_pages'],
   '/api/v1/admin/legal/:key/approvers': ['edit_pages'],
@@ -83,7 +81,6 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/legal/:key/approval/send-back': ['publish_pages'],
   '/api/v1/admin/legal/:key/publish': ['publish_pages'],
   '/api/v1/admin/legal/:key/draft': ['publish_pages'],
-  '/api/v1/admin/legal/:key/schedule': ['publish_pages'],
   '/api/v1/admin/pages/:key/sections/:section': ['edit_pages'],
   '/api/v1/admin/pages/:key/versions': ['edit_pages'],
   '/api/v1/admin/pages/:key/versions/:number': ['edit_pages'],
@@ -133,11 +130,11 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/applications/:id': ['careers'],
   '/api/v1/admin/applications/:id/cv': ['careers'],
 
-  // Trash (ADR-077): list and restore with edit_pages; purging for good is
-  // users_roles_settings.
+  // Trash (ADR-077): list and restore with edit_pages; only the daily job
+  // purges (ADR-132).
   '/api/v1/admin/trash': ['edit_pages'],
   '/api/v1/admin/trash/:id/restore': ['edit_pages'],
-  '/api/v1/admin/trash/:id': ['users_roles_settings'],
+  '/api/v1/admin/trash/:id/restore-preview': ['edit_pages'],
 
   // Search, the link picker and redirects (ADR-082, ADR-083).
   '/api/v1/admin/search': ['edit_pages'],
@@ -148,7 +145,6 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   // Our People: the leaver flow and guest authors (ADR-087).
   '/api/v1/admin/people/:id/leave': ['edit_any_profile'],
   '/api/v1/admin/guest-authors': ['edit_any_profile'],
-  '/api/v1/admin/guest-authors/:id': ['edit_any_profile'],
   '/api/v1/admin/guest-authors/:id/link': ['edit_any_profile'],
 
   // Practice areas: a copy is a new draft; archiving takes a page off the site (ADR-086).
@@ -169,6 +165,8 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/insights/bulk': ['approve_insights'],
   '/api/v1/admin/insights/:id/unpublish': ['approve_insights'],
   '/api/v1/admin/insights/:id/duplicates': ['write_insights', 'approve_insights'],
+  // Only a post's schedule can be cancelled (ADR-132).
+  '/api/v1/admin/content/insights/:id/schedule': ['approve_insights'],
 
   // Custom pages: unpublishing with a redirect choice takes a page off the site (ADR-103).
   '/api/v1/admin/content/custom-pages/:id/archive': ['publish_pages'],
@@ -237,7 +235,7 @@ const BODIES: Record<string, Record<string, unknown>> = {
   'post /api/v1/admin/users': {
     name: 'Role Check',
     email: 'role-check@spaajibade.test',
-    roles: ['comms_editor'],
+    role: 'comms_editor',
   },
   'post /api/v1/admin/users/:id/role': { role: 'author' },
   'patch /api/v1/admin/users/:id': { name: 'Renamed' },
@@ -370,7 +368,7 @@ describe('permission matrix', () => {
   );
 
   it.each(cases)('$name', async ({ route, role, permitted }) => {
-    const { token } = await createTestUser({ roles: [role] });
+    const { token } = await createTestUser({ role: role });
 
     const res = await send(route, token);
 
@@ -405,7 +403,7 @@ describe('collection-level access', () => {
       }))
     )
   )('$name', async ({ collection, role, permitted }) => {
-    const { token } = await createTestUser({ roles: [role] });
+    const { token } = await createTestUser({ role: role });
     const res = await get(`/api/v1/admin/content/${collection}`, token);
 
     expect(res.status).toBe(permitted ? 200 : 403);
@@ -413,7 +411,7 @@ describe('collection-level access', () => {
 
   it('lets a page editor save a practice area but not publish it without publish_pages', async () => {
     await Role.create({ key: 'page_drafter', name: 'Page drafter', permissions: ['edit_pages'] });
-    const { token } = await createTestUser({ roles: ['page_drafter'] });
+    const { token } = await createTestUser({ role: 'page_drafter' });
     const id = '665f1a2b3c4d5e6f70819293';
 
     const save = await request(app)
@@ -438,7 +436,7 @@ describe('own profile and own insights (ADR-079)', () => {
   it('lets an author edit only the profile their account is linked to', async () => {
     const mine = await makePerson('Mine');
     const theirs = await makePerson('Theirs');
-    const { token } = await createTestUser({ roles: ['author'], person: mine._id });
+    const { token } = await createTestUser({ role: 'author', person: mine._id });
 
     const own = await request(app)
       .patch(`/api/v1/admin/content/people/${mine._id.toString()}`)
@@ -462,7 +460,7 @@ describe('own profile and own insights (ADR-079)', () => {
 
   it('lets an author edit their own insights only', async () => {
     const mine = await makePerson('Writer');
-    const { token, user } = await createTestUser({ roles: ['author'], person: mine._id });
+    const { token, user } = await createTestUser({ role: 'author', person: mine._id });
 
     const authored = await Insight.create(makeInsightDoc({ title: 'By me', author: mine._id }));
     const created = await Insight.create(
@@ -489,7 +487,7 @@ describe('own profile and own insights (ADR-079)', () => {
   });
 
   it('lets a reviewer edit and approve any insight', async () => {
-    const { token } = await createTestUser({ roles: ['reviewer'] });
+    const { token } = await createTestUser({ role: 'reviewer' });
     const insight = await Insight.create(makeInsightDoc({ title: 'Anyone' }));
 
     const publish = await request(app)
@@ -503,7 +501,7 @@ describe('own profile and own insights (ADR-079)', () => {
 
 describe('field-level access', () => {
   it('refuses a content import from anyone but a super admin (ADR-059)', async () => {
-    const editor = await createTestUser({ roles: ['comms_editor'] });
+    const editor = await createTestUser({ role: 'comms_editor' });
 
     const res = await request(app)
       .post('/api/v1/admin/content/insights')
@@ -548,7 +546,7 @@ describe('admin responses are never cacheable', () => {
       .filter((route) => route.method === 'get' && !route.path.includes(':'))
       .map((route) => ({ name: `${route.method.toUpperCase()} ${route.path}`, route }))
   )('$name answers no-store', async ({ route }) => {
-    const { token } = await createTestUser({ roles: ['super_admin'] });
+    const { token } = await createTestUser({ role: 'super_admin' });
 
     const res = await send(route, token);
 

@@ -9,7 +9,7 @@ import {
   listUserActivity,
   reactivateUser,
 } from '../../services/user-lifecycle.service.js';
-import { inviteUser, resendInvite, sendResetFor } from '../../services/account.service.js';
+import { inviteUser, sendResetFor } from '../../services/account.service.js';
 import { listAuditLogs, record } from '../../services/audit.service.js';
 import {
   toAdminUser,
@@ -55,12 +55,6 @@ export async function updateUserHandler(req: Request, res: Response): Promise<vo
   const user = await updateUser(id, readBody(req, updateUserBody));
 
   res.json({ data: toAdminUser(user) });
-}
-
-export async function resendInviteHandler(req: Request, res: Response): Promise<void> {
-  const { id } = readParams(req, idParams);
-  await resendInvite(id, actor(req));
-  res.status(204).end();
 }
 
 export async function changeRoleHandler(req: Request, res: Response): Promise<void> {

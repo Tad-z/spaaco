@@ -42,7 +42,7 @@ describe('creating the role accounts', () => {
     expect(await User.countDocuments()).toBe(4);
 
     const hr = await User.findOne({ username: 'hr' }).lean();
-    expect(hr?.roles).toEqual(['hr']);
+    expect(hr?.role).toBe('hr');
     // Nobody has said where HR's notifications should go yet.
     expect(hr?.email).toBeNull();
   });
@@ -96,7 +96,7 @@ describe('creating the role accounts', () => {
 
 describe('editing your own profile', () => {
   it('sets the notification address', async () => {
-    const { token } = await createTestUser({ roles: ['intake'], username: 'bd' });
+    const { token } = await createTestUser({ role: 'intake', username: 'bd' });
 
     const res = await request(app)
       .patch('/api/v1/admin/auth/me')
@@ -109,7 +109,7 @@ describe('editing your own profile', () => {
   });
 
   it('changes the display name', async () => {
-    const { token } = await createTestUser({ roles: ['hr'], username: 'hr-person' });
+    const { token } = await createTestUser({ role: 'hr', username: 'hr-person' });
 
     const res = await request(app)
       .patch('/api/v1/admin/auth/me')
@@ -121,7 +121,7 @@ describe('editing your own profile', () => {
 
   it('clears the address with null, which stops the notifications', async () => {
     const { token } = await createTestUser({
-      roles: ['hr'],
+      role: 'hr',
       username: 'leaving',
       email: 'leaving@spaajibade.test',
     });
@@ -135,19 +135,19 @@ describe('editing your own profile', () => {
   });
 
   it('refuses an attempt to grant yourself a role', async () => {
-    const { token } = await createTestUser({ roles: ['comms_editor'], username: 'ambitious' });
+    const { token } = await createTestUser({ role: 'comms_editor', username: 'ambitious' });
 
     const res = await request(app)
       .patch('/api/v1/admin/auth/me')
       .set('Authorization', `Bearer ${token}`)
-      .send({ roles: ['super_admin'] });
+      .send({ role: 'super_admin' });
 
     // An account that could promote itself would make the whole matrix
     // decorative.
     expect(res.status).toBe(400);
 
     const unchanged = await User.findOne({ username: 'ambitious' }).lean();
-    expect(unchanged?.roles).toEqual(['comms_editor']);
+    expect(unchanged?.role).toBe('comms_editor');
   });
 
   it('refuses an empty patch', async () => {

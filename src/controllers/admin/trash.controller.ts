@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { UnauthenticatedError } from '../../core/errors.js';
-import { listTrash, purgeTrashItem } from '../../services/trash.service.js';
-import { restoreTrashItem } from '../../services/trash-restore.service.js';
+import { listTrash } from '../../services/trash.service.js';
+import { previewTrashRestore, restoreTrashItem } from '../../services/trash-restore.service.js';
 import type { RestoreContext } from '../../services/trash-restore.service.js';
 import { toTrashItem, toTrashRestoreResult } from '../../serializers/trash.serializer.js';
 import { toMeta } from '../../helpers/pagination.helper.js';
@@ -12,7 +12,7 @@ import {
   trashItemParams,
 } from '../../validators/trash.validator.js';
 
-/** Trash (ADR-077): list, restore, purge. */
+/** Trash (ADR-077): list and restore. */
 
 const actor = (req: Request): RestoreContext => {
   if (!req.user) throw new UnauthenticatedError();
@@ -37,9 +37,7 @@ export async function restoreTrashHandler(req: Request, res: Response): Promise<
   res.json({ data: toTrashRestoreResult(await restoreTrashItem(id, as, actor(req))) });
 }
 
-export async function purgeTrashHandler(req: Request, res: Response): Promise<void> {
+export async function previewTrashRestoreHandler(req: Request, res: Response): Promise<void> {
   const { id } = readParams(req, trashItemParams);
-  await purgeTrashItem(id, actor(req));
-
-  res.status(204).end();
+  res.json({ data: { comesBackWith: await previewTrashRestore(id) } });
 }

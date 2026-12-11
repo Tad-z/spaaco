@@ -8,7 +8,7 @@ import { setPassword } from './password.service.js';
 import { sendMail } from './notify.service.js';
 import { record } from './audit.service.js';
 import { assertPersonLinkable } from './user.service.js';
-import { assertRolesExist } from './role.service.js';
+import { assertRoleExists } from './role.service.js';
 import { withUserPermissions } from './auth.service.js';
 import type { IUser, UserWithPermissions } from '../interfaces/user.interface.js';
 import type { AccountTokenPurpose } from '../interfaces/account-token.interface.js';
@@ -84,7 +84,7 @@ export interface InviteInput {
   readonly email: string;
   readonly name: string;
   readonly username?: string | undefined;
-  readonly roles: string[];
+  readonly role: string;
   readonly person?: string | null | undefined;
 }
 
@@ -103,7 +103,7 @@ export async function inviteUser(
       { path: 'username', message: 'already in use' },
     ]);
   }
-  await assertRolesExist(input.roles);
+  await assertRoleExists(input.role);
   await assertPersonLinkable(input.person);
 
   const created = await User.create({
@@ -112,7 +112,7 @@ export async function inviteUser(
     email,
     passwordHash: null,
     invitePending: true,
-    roles: input.roles,
+    role: input.role,
     person: input.person ?? null,
   });
 
@@ -121,24 +121,6 @@ export async function inviteUser(
   await record({ actor, action: 'user.invite', entity: 'User', entityId: created._id });
 
   return withUserPermissions(created.toObject<IUser>());
-}
-
-export async function resendInvite(id: string, actor: Types.ObjectId): Promise<void> {
-  const user = await User.findById(id).select('name email invitePending').lean<IUser | null>();
-  if (!user) throw new NotFoundError('User');
-  if (user.invitePending !== true || typeof user.email !== 'string') {
-    throw new ConflictError('This account has already accepted its invitation');
-  }
-
-  const token = await issueLink(user._id, 'invite');
-  await sendMail({ to: user.email, ...inviteEmail(user.name, token, AUTH.inviteTtlDays) });
-  await record({
-    actor,
-    action: 'user.invite',
-    entity: 'User',
-    entityId: user._id,
-    meta: { resend: true },
-  });
 }
 
 export async function acceptInvite(token: string, password: string): Promise<void> {

@@ -1,14 +1,13 @@
 import { Schema } from 'mongoose';
-import { NOTIFICATION_TYPES } from '../../constants/enums.js';
+import { NOTIFICATION_PREFERENCES } from '../../constants/enums.js';
 import type {
-  IChannelChoice,
   INotificationRoute,
   IOfficeNotificationRoute,
   ISettingsNotifications,
 } from '../../interfaces/notification.interface.js';
 
 /**
- * Notification routing in settings, and a user's own choices (ADR-081).
+ * Notification routing in settings, and a user's own choices (ADR-081, ADR-131).
  * `_id: false`: values owned by their parent, as in `common.schemas.ts`.
  */
 
@@ -44,18 +43,10 @@ export const settingsNotificationsSchema = new Schema<ISettingsNotifications>(
   subSchema
 );
 
-const channelChoiceSchema = new Schema<IChannelChoice>(
-  { bell: { type: Boolean, default: true }, email: { type: Boolean, default: true } },
-  subSchema
-);
-
-/** Every kind of alert, on until the user turns it off. */
+/** My account's four ticks, each on until the user turns it off (ADR-131). */
 export const notificationPreferencesSchema = new Schema(
   Object.fromEntries(
-    NOTIFICATION_TYPES.values.map((type) => [
-      type,
-      { type: channelChoiceSchema, default: () => ({}) },
-    ])
+    NOTIFICATION_PREFERENCES.map((type) => [type, { type: Boolean, default: true }])
   ),
   subSchema
 );

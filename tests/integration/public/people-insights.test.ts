@@ -367,7 +367,7 @@ describe('GET /api/v1/insights', () => {
       { sort: { publishedAt: -1 } }
     );
 
-    const { token } = await createTestUser({ roles: ['comms_editor'] });
+    const { token } = await createTestUser({ role: 'comms_editor' });
     const page = await request(app)
       .get('/api/v1/admin/pages/insights')
       .set('Authorization', `Bearer ${token}`);

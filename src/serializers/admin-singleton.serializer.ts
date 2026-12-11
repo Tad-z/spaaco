@@ -6,7 +6,6 @@ import { toPlainJson } from '../helpers/plain.helper.js';
 import { resolveLayout } from '../helpers/page-layout.helper.js';
 import { valuesAt } from '../helpers/path.helper.js';
 import { PAGE_KEYS } from '../constants/enums.js';
-import { toSettingsNotifications } from './notification.serializer.js';
 
 /**
  * Pages and settings in their editable shape.
@@ -132,7 +131,6 @@ export function toAdminSettings(doc: StoredSingleton): SettingsAdmin {
     unsubscribePage: plain(doc.unsubscribePage ?? null),
     searchPage: plain(doc.searchPage ?? null),
     mandatePage: plain(doc.mandatePage ?? null),
-    notifications: toSettingsNotifications(doc.notifications),
   };
 
   return shaped as unknown as SettingsAdmin;

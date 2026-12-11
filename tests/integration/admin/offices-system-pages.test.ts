@@ -16,7 +16,7 @@ const auth = (): string => `Bearer ${token}`;
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['super_admin'] })).token;
+  token = (await createTestUser({ role: 'super_admin' })).token;
 });
 
 const patch = async (path: string, body: Record<string, unknown>): Promise<request.Response> => {

@@ -184,7 +184,7 @@ export async function changePassword(
 export const getUserById = (userId: Types.ObjectId): Promise<IUser | null> =>
   User.findById(userId)
     .select(
-      '_id username name email roles person isActive invitePending twoFactorEnabled lastLoginAt credentialsChangedAt'
+      '_id username name email role person isActive invitePending twoFactorEnabled lastLoginAt credentialsChangedAt'
     )
     .lean<IUser | null>();
 
@@ -195,9 +195,9 @@ export async function getMe(userId: Types.ObjectId): Promise<UserWithPermissions
   return withUserPermissions(user);
 }
 
-/** Permissions for a set of role keys, for the guards (ADR-079). */
-export const resolvePermissions = (roles: readonly string[]): Promise<Permission[]> =>
-  permissionsFor(roles);
+/** Permissions for a role key, for the guards (ADR-079). */
+export const resolvePermissions = (role: string | undefined): Promise<Permission[]> =>
+  permissionsFor(role);
 
 /**
  * Whether an insight is this user's own: they are its author through their

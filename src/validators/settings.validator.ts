@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { link, nullableLink, safeUrl } from './common.validator.js';
-import { settingsNotifications } from './notification.validator.js';
 import {
   ANNOUNCEMENT_COLOURS,
   LINK_KINDS,
@@ -122,7 +121,7 @@ const mandatePage = z
   })
   .strict();
 
-export const settingsWriteSchema = z
+const settingsObject = z
   .object({
     firmName: z.string().trim().min(1).max(160),
     legalDescriptor: z.string().trim().min(1).max(200),
@@ -180,9 +179,19 @@ export const settingsWriteSchema = z
     unsubscribePage: unsubscribePage.nullable().optional(),
     searchPage: searchPage.nullable().optional(),
     mandatePage: mandatePage.nullable().optional(),
-    // Optional so a body without it keeps the stored routing (ADR-081).
-    notifications: settingsNotifications.optional(),
   })
   .strict();
+
+/**
+ * Notification routing is saved live on its own route, not with the settings
+ * draft (ADR-131). A body or a stored draft from before still carrying
+ * `notifications` has it ignored, so publishing an old draft cannot put old
+ * routing back.
+ */
+export const settingsWriteSchema = z.preprocess((value) => {
+  if (typeof value !== 'object' || value === null || !('notifications' in value)) return value;
+  const { notifications: _ignored, ...rest } = value as Record<string, unknown>;
+  return rest;
+}, settingsObject);
 
 export type SettingsWriteInput = z.infer<typeof settingsWriteSchema>;

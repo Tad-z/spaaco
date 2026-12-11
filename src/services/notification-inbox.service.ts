@@ -1,11 +1,14 @@
 import type { Types } from 'mongoose';
 import { NotFoundError } from '../core/errors.js';
 import { toSkip } from '../helpers/pagination.helper.js';
-import { Notification, User } from '../models/index.js';
+import { Notification, Settings, User } from '../models/index.js';
+import { record } from './audit.service.js';
 import type {
   INotification,
   INotificationPreferences,
+  ISettingsNotifications,
 } from '../interfaces/notification.interface.js';
+import type { SettingsNotificationsBody } from '../validators/notification.validator.js';
 
 /**
  * A user's own bell and "Notify me about" choices (ADR-081). Every query is
@@ -77,4 +80,35 @@ export async function savePreferences(
     .lean<{ notificationPreferences?: Partial<INotificationPreferences> } | null>();
   if (!updated) throw new NotFoundError('User');
   return updated.notificationPreferences;
+}
+
+/** Who hears about what (T1-2), as it is live. */
+export async function getRouting(): Promise<unknown> {
+  const settings = await Settings.findOne({ key: 'site' })
+    .select('notifications')
+    .lean<{ notifications?: ISettingsNotifications } | null>();
+  if (!settings) throw new NotFoundError('Site settings');
+  return settings.notifications;
+}
+
+/**
+ * Save the routing live at once: the design's Save (T1-3) has no draft or
+ * publish step (ADR-131). It is not part of the settings draft, so publishing
+ * the settings never touches it.
+ */
+export async function saveRouting(
+  routing: SettingsNotificationsBody,
+  actor: Types.ObjectId
+): Promise<unknown> {
+  const updated = await Settings.findOneAndUpdate(
+    { key: 'site' },
+    { $set: { notifications: routing } },
+    { new: true, runValidators: true }
+  )
+    .select('notifications')
+    .lean<{ notifications?: ISettingsNotifications } | null>();
+  if (!updated) throw new NotFoundError('Site settings');
+
+  await record({ actor, action: 'settings.notifications.update', entity: 'Settings' });
+  return updated.notifications;
 }

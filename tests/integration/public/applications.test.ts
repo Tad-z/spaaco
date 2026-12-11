@@ -41,7 +41,7 @@ beforeEach(async () => {
 
   // An application's notification goes to whatever address the hr account
   // carries, so one has to exist with an email on it (ADR-043).
-  await createTestUser({ roles: ['hr'], username: 'hr', email: HR_INBOX });
+  await createTestUser({ role: 'hr', username: 'hr', email: HR_INBOX });
 
   sent.length = 0;
   setMailer({

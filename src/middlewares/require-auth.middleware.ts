@@ -10,17 +10,17 @@ import type { Permission } from '../constants/permissions.js';
  * Admin gatekeeping: deny by default.
  *
  * `requireAuth` verifies the token *and* reloads the user, so deactivating an
- * account or changing its roles takes effect immediately rather than when the
+ * account or changing its role takes effect immediately rather than when the
  * current access token happens to expire.
  *
- * Permissions are resolved here too, from the user's roles as they are now,
+ * Permissions are resolved here too, from the user's role as it is now,
  * so a role change or a custom role's edit applies on the next request
  * (ADR-079). `requirePermission` then reads them.
  */
 
 export interface AuthenticatedUser {
   readonly id: Types.ObjectId;
-  readonly roles: readonly string[];
+  readonly role: string;
   readonly permissions: ReadonlySet<Permission>;
   /** The People profile the account is linked to, for "own" checks. */
   readonly person: Types.ObjectId | null;
@@ -68,10 +68,10 @@ export function requireAuth(): RequestHandler {
           return;
         }
 
-        return resolvePermissions(user.roles).then((permissions) => {
+        return resolvePermissions(user.role).then((permissions) => {
           req.user = {
             id: user._id,
-            roles: user.roles,
+            role: user.role,
             permissions: new Set(permissions),
             person: user.person ?? null,
           };

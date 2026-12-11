@@ -8,7 +8,6 @@ import {
   listUserActivityHandler,
   listUsersHandler,
   reactivateUserHandler,
-  resendInviteHandler,
   revokeUserSessionsHandler,
   sendPasswordResetHandler,
   updateUserHandler,
@@ -48,7 +47,6 @@ adminUserRoutes.patch(
   validate({ params: idParams, body: updateUserBody }),
   updateUserHandler
 );
-adminUserRoutes.post('/users/:id/invite', ...guards, byId, resendInviteHandler);
 adminUserRoutes.post(
   '/users/:id/role',
   ...guards,

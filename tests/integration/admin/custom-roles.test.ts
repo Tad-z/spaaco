@@ -15,8 +15,7 @@ setupTestDb();
 
 const app = buildTestApp();
 
-const asAdmin = async (): Promise<string> =>
-  (await createTestUser({ roles: ['super_admin'] })).token;
+const asAdmin = async (): Promise<string> => (await createTestUser({ role: 'super_admin' })).token;
 
 const create = (token: string, body: Record<string, unknown>): request.Test =>
   request(app).post('/api/v1/admin/roles').set('Authorization', `Bearer ${token}`).send(body);
@@ -75,7 +74,7 @@ describe('PATCH /api/v1/admin/roles/{key}', () => {
   it('changes permissions, and the holder gains them on the next request', async () => {
     const token = await asAdmin();
     await create(token, { name: 'Helper', permissions: [] });
-    const holder = await createTestUser({ roles: ['helper'] });
+    const holder = await createTestUser({ role: 'helper' });
 
     const before = await request(app)
       .get('/api/v1/admin/media')
@@ -120,7 +119,7 @@ describe('DELETE /api/v1/admin/roles/{key}', () => {
     const token = await asAdmin();
     await create(token, { name: 'Unused', permissions: [] });
     await create(token, { name: 'Held', permissions: [] });
-    await createTestUser({ roles: ['held'] });
+    await createTestUser({ role: 'held' });
 
     const del = (key: string): request.Test =>
       request(app).delete(`/api/v1/admin/roles/${key}`).set('Authorization', `Bearer ${token}`);

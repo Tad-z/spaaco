@@ -18,14 +18,14 @@ import type { IUser } from '../../src/interfaces/user.interface.js';
  */
 export interface TokenClaims {
   readonly sub?: string;
-  readonly roles?: string[];
+  readonly role?: string;
   /** Taken from jsonwebtoken, which types its duration strings precisely. */
   readonly expiresIn?: jwt.SignOptions['expiresIn'];
 }
 
 export function signAccessToken(claims: TokenClaims = {}): string {
   return jwt.sign(
-    { sub: claims.sub ?? new Types.ObjectId().toString(), roles: claims.roles ?? ['super_admin'] },
+    { sub: claims.sub ?? new Types.ObjectId().toString(), role: claims.role ?? 'super_admin' },
     TEST_ACCESS_SECRET,
     { expiresIn: claims.expiresIn ?? '5m' }
   );
@@ -34,7 +34,7 @@ export function signAccessToken(claims: TokenClaims = {}): string {
 /** A token signed with the wrong key: structurally valid, cryptographically not. */
 export function signWithWrongSecret(): string {
   return jwt.sign(
-    { sub: new Types.ObjectId().toString(), roles: ['super_admin'] },
+    { sub: new Types.ObjectId().toString(), role: 'super_admin' },
     'a-different-secret-entirely',
     {
       expiresIn: '5m',
@@ -43,7 +43,7 @@ export function signWithWrongSecret(): string {
 }
 
 export const expiredToken = (): string =>
-  jwt.sign({ sub: new Types.ObjectId().toString(), roles: ['super_admin'] }, TEST_ACCESS_SECRET, {
+  jwt.sign({ sub: new Types.ObjectId().toString(), role: 'super_admin' }, TEST_ACCESS_SECRET, {
     expiresIn: '-1s',
   });
 
@@ -56,7 +56,7 @@ export const expiredToken = (): string =>
  * enrolment would leave, and `signIn` below answers the real second step.
  */
 export interface TestUserOptions {
-  readonly roles?: string[];
+  readonly role?: string;
   readonly isActive?: boolean;
   /** The login identifier. Defaults to a unique one, so tests do not collide. */
   readonly username?: string;
@@ -84,7 +84,7 @@ export async function createTestUser(
     name: 'Test User',
     email: options.email ?? null,
     passwordHash: await hashPassword(options.password ?? TEST_PASSWORD),
-    roles: options.roles ?? ['super_admin'],
+    role: options.role ?? 'super_admin',
     isActive: options.isActive ?? true,
     person: options.person ?? null,
     twoFactorEnabled: options.twoFactor ?? true,
@@ -93,7 +93,7 @@ export async function createTestUser(
   });
 
   const user = created.toObject<IUser>();
-  return { user, token: signAccessToken({ sub: user._id.toString(), roles: user.roles }) };
+  return { user, token: signAccessToken({ sub: user._id.toString(), role: user.role }) };
 }
 
 /**
@@ -105,7 +105,7 @@ export async function createTestUser(
  * real editor; tests about *refusing* preview still use the bare signer.
  */
 export async function previewToken(): Promise<string> {
-  const { token } = await createTestUser({ roles: ['comms_editor'] });
+  const { token } = await createTestUser({ role: 'comms_editor' });
   return token;
 }
 

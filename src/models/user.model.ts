@@ -44,16 +44,9 @@ const userSchema = new Schema<IUser>(
     // A trusted-device cookie issued before this is refused.
     devicesRevokedAt: { type: Date, default: null },
     deactivatedAt: { type: Date, default: null },
-    roles: {
-      // Built-in or custom role keys (ADR-079); the service checks a custom
-      // key exists, since a schema cannot see the roles collection.
-      type: [{ type: String, match: ROLE_KEY_PATTERN }],
-      required: true,
-      validate: {
-        validator: (value: string[]): boolean => value.length > 0,
-        message: 'a user needs at least one role',
-      },
-    },
+    // One built-in or custom role key (ADR-079, ADR-131); the service checks
+    // a custom key exists, since a schema cannot see the roles collection.
+    role: { type: String, match: ROLE_KEY_PATTERN, required: true },
     // The People profile this account belongs to (ADR-079).
     person: { type: Schema.Types.ObjectId, ref: 'Person', default: null },
     isActive: { type: Boolean, default: true },

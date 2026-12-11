@@ -18,7 +18,7 @@ export async function archiveCustomPageHandler(req: Request, res: Response): Pro
 
   const doc = await archiveCustomPage(id, redirectTo, {
     actorId: req.user.id,
-    roles: req.user.roles,
+    role: req.user.role,
   });
 
   const { mediaIds, personIds } = collectExpandTargets('custom-pages', [doc]);

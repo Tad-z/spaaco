@@ -1,4 +1,4 @@
-import { NOTIFICATION_TYPES } from '../constants/enums.js';
+import { NOTIFICATION_PREFERENCES } from '../constants/enums.js';
 import { toPlainJson } from '../helpers/plain.helper.js';
 import type {
   Notification,
@@ -7,10 +7,7 @@ import type {
   OfficeNotificationRoute,
   SettingsNotifications,
 } from '../types/api.js';
-import type {
-  INotification,
-  INotificationPreferences,
-} from '../interfaces/notification.interface.js';
+import type { INotification } from '../interfaces/notification.interface.js';
 
 /** The bell and the routing settings, in the shapes the contract gives them (ADR-081). */
 
@@ -26,15 +23,15 @@ export function toNotification(doc: INotification): Notification {
   };
 }
 
-/** Every kind present, defaulting to on: older accounts have no preferences stored. */
+/**
+ * The four ticks, defaulting to on: older accounts have none stored, or the
+ * bell-and-email pairs of ADR-081, which read as on.
+ */
 export function toNotificationPreferences(
-  stored: Partial<INotificationPreferences> | undefined
+  stored: Partial<Record<string, unknown>> | undefined
 ): NotificationPreferences {
   return Object.fromEntries(
-    NOTIFICATION_TYPES.values.map((type) => {
-      const choice = stored?.[type];
-      return [type, { bell: choice?.bell ?? true, email: choice?.email ?? true }];
-    })
+    NOTIFICATION_PREFERENCES.map((type) => [type, stored?.[type] !== false])
   ) as NotificationPreferences;
 }
 

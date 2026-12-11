@@ -19,7 +19,7 @@ const admin = '/api/v1/admin/content';
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['super_admin'] })).token;
+  token = (await createTestUser({ role: 'super_admin' })).token;
 });
 
 const publishedPersonId = async (): Promise<string> => {

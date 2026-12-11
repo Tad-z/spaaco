@@ -1,9 +1,11 @@
 import { Types } from 'mongoose';
 import { LegalPage, User } from '../models/index.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../core/errors.js';
+import { copySectionBlocks } from '../helpers/legal-sections.helper.js';
 import { publishedFilter } from '../helpers/published-filter.helper.js';
 import type { PreviewOptions } from '../helpers/published-filter.helper.js';
 import type { ILegalPage } from '../interfaces/legal-page.interface.js';
+import type { LegalSection } from '../types/api.js';
 import { LEGAL_TEMPLATES } from '../constants/legal-templates.js';
 import { legalPageWriteSchema } from '../validators/legal-page.validator.js';
 import type {
@@ -41,6 +43,38 @@ export async function listLegalPages(): Promise<SingletonDoc[]> {
 }
 
 /**
+ * The template's sections with another page's section text copied into one
+ * of them (L5, ADR-137). The source is the live page.
+ */
+async function withCopiedText(
+  sections: object[],
+  copy: LegalPageCreateInput['copy']
+): Promise<object[]> {
+  if (copy === undefined) return sections;
+  const source = await LegalPage.findOne({ key: copy.from })
+    .select('sections')
+    .lean<{ sections?: LegalSection[] } | null>();
+  if (!source) throw new NotFoundError('Legal page to copy from');
+
+  const blocks = copySectionBlocks(source.sections ?? [], copy.section);
+  const target = sections[copy.into - 1];
+  if (blocks === null || target === undefined) {
+    throw new ValidationError('Nothing to copy there', [
+      ...(blocks === null
+        ? [{ path: 'copy.section', message: 'no such section on that page' }]
+        : []),
+      ...(target === undefined
+        ? [{ path: 'copy.into', message: `the new page has ${String(sections.length)} sections` }]
+        : []),
+    ]);
+  }
+
+  return sections.map((section, index) =>
+    index === copy.into - 1 ? { ...section, blocks } : section
+  );
+}
+
+/**
  * A new legal page from the template (ADR-089): a draft, hidden from search
  * engines, so nothing reaches the site until it is published.
  */
@@ -58,7 +92,7 @@ export async function createLegalPage(
     status: 'draft',
     title: input.title,
     noindex: true,
-    sections: LEGAL_TEMPLATES[input.template],
+    sections: await withCopiedText([...LEGAL_TEMPLATES[input.template]], input.copy),
   });
 
   try {
@@ -101,9 +135,9 @@ async function assertLegalPage(key: string): Promise<{ title: string }> {
 export async function listLegalApprovers(key: string): Promise<Approver[]> {
   await assertLegalPage(key);
   const users = await User.find({ isActive: true, invitePending: { $ne: true } })
-    .select('name roles')
+    .select('name role')
     .sort({ name: 1 })
-    .lean<{ _id: Types.ObjectId; name: string; roles: string[] }[]>();
+    .lean<{ _id: Types.ObjectId; name: string; role: string }[]>();
 
   return (await withPermissions(users))
     .filter((user) => user.permissions.includes('publish_pages'))

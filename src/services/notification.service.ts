@@ -5,7 +5,6 @@ import { sendMail } from './notify.service.js';
 import { notificationMail } from '../templates/emails/notification.template.js';
 import type { NotificationType, UserRole } from '../types/api.js';
 import type {
-  INotificationPreferences,
   INotificationRoute,
   ISettingsNotifications,
 } from '../interfaces/notification.interface.js';
@@ -17,7 +16,9 @@ import type {
  * Who hears comes from the live settings (`notifications`, by office for
  * bookings) or from the event itself (a chosen reviewer, the uploader). Each
  * user's own choices then narrow the channels, and extra inboxes in settings
- * get email only. SMS is a stored setting with no sender yet.
+ * get email only. SMS is a stored setting with no sender yet. A user can turn
+ * off only the four kinds My account lists (ADR-131); every other kind always
+ * reaches them.
  *
  * Best effort, like all mail here: the thing being announced has already
  * happened, so a failure is logged by event type and swallowed. Nothing a
@@ -224,7 +225,7 @@ async function recipientsFor<E extends NotificationType>(
   const role = FALLBACK_ROLE[event];
   if (role === undefined || !nobody(configured)) return configured;
 
-  const holders = await User.find({ roles: role, isActive: true })
+  const holders = await User.find({ role, isActive: true })
     .select('_id')
     .lean<{ _id: Types.ObjectId }[]>();
   return { users: holders.map((user) => user._id), emails: [], channels: BOTH };
@@ -233,7 +234,7 @@ async function recipientsFor<E extends NotificationType>(
 interface Recipient {
   _id: Types.ObjectId;
   email?: string | null;
-  notificationPreferences?: Partial<INotificationPreferences>;
+  notificationPreferences?: Partial<Record<string, unknown>>;
 }
 
 /** Tell whoever should hear about `event`, by the channels they chose. */
@@ -255,11 +256,10 @@ export async function notify<E extends NotificationType>(
     const emails = new Set<string>();
 
     for (const user of users) {
-      const choice = user.notificationPreferences?.[event];
-      if (recipients.channels.bell && choice?.bell !== false) bell.push(user._id);
-      if (recipients.channels.email && choice?.email !== false && user.email) {
-        emails.add(user.email.toLowerCase());
-      }
+      // Only My account's four kinds can be turned off (ADR-131).
+      if (user.notificationPreferences?.[event] === false) continue;
+      if (recipients.channels.bell) bell.push(user._id);
+      if (recipients.channels.email && user.email) emails.add(user.email.toLowerCase());
     }
     if (recipients.channels.email) {
       for (const email of recipients.emails) emails.add(email.toLowerCase());

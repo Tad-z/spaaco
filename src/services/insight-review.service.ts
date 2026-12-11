@@ -5,7 +5,7 @@ import type { IInsightReview, IReviewActor } from '../interfaces/insight.interfa
 import { record } from './audit.service.js';
 import { notify } from './notification.service.js';
 import { permissionsFor } from './role.service.js';
-import { getContentForAdmin, publishContent } from './content-draft.service.js';
+import { getContentForAdmin, publishContent, saveContent } from './content-draft.service.js';
 import type { ActorContext, ContentDoc } from './content.service.js';
 
 /**
@@ -78,15 +78,13 @@ export async function listReviewers(): Promise<
   { _id: Types.ObjectId; name: string; person: Types.ObjectId | null }[]
 > {
   const users = await User.find({ isActive: true })
-    .select('name roles person')
+    .select('name role person')
     .sort({ name: 1 })
-    .lean<
-      { _id: Types.ObjectId; name?: string; roles: string[]; person?: Types.ObjectId | null }[]
-    >();
+    .lean<{ _id: Types.ObjectId; name?: string; role: string; person?: Types.ObjectId | null }[]>();
 
   const reviewers = [];
   for (const user of users) {
-    if ((await permissionsFor(user.roles)).includes('approve_insights')) {
+    if ((await permissionsFor(user.role)).includes('approve_insights')) {
       reviewers.push({ _id: user._id, name: user.name ?? '', person: user.person ?? null });
     }
   }
@@ -106,9 +104,9 @@ export async function submitForReview(
 
   const reviewerId = new Types.ObjectId(input.reviewer);
   const reviewer = await User.findOne({ _id: reviewerId, isActive: true })
-    .select('name roles')
-    .lean<{ _id: Types.ObjectId; name?: string; roles: string[] } | null>();
-  if (!reviewer || !(await permissionsFor(reviewer.roles)).includes('approve_insights')) {
+    .select('name role')
+    .lean<{ _id: Types.ObjectId; name?: string; role: string } | null>();
+  if (!reviewer || !(await permissionsFor(reviewer.role)).includes('approve_insights')) {
     throw new ValidationError('The reviewer must be able to approve insights', [
       { path: 'reviewer', message: 'not an active reviewer' },
     ]);
@@ -123,6 +121,8 @@ export async function submitForReview(
     note: input.note ?? null,
     approvedBy: null,
     approvedAt: null,
+    // Not yet opened: the author keeps editing until the reviewer does (ADR-133).
+    openedAt: null,
   };
   // A first submission starts a fresh thread; a resubmission keeps the
   // comments and what the reviewer saw, so they can compare.
@@ -231,14 +231,20 @@ export async function sendBack(
 /** Approve, then publish now or at `at`; optionally tell the author. */
 export async function approve(
   id: string,
-  input: { at: Date | null; note: string | null; notifyAuthor: boolean },
+  input: { at: Date | null; notifyAuthor: boolean; showOnHome?: boolean | undefined },
   context: ActorContext
 ): Promise<ContentDoc> {
   const post = await findPost(id);
   const review = requireState(post, 'in_review', 'approved');
 
+  // An edit like any other, so it goes live with the rest of the post.
+  if (input.showOnHome !== undefined) {
+    const current = await getContentForAdmin('insights', id);
+    await saveContent('insights', id, current.revision, { showOnHome: input.showOnHome }, context);
+  }
+
   // Publishing first: if there is nothing to publish (a 409), nothing is approved.
-  await publishContent('insights', id, input.at, context, input.note);
+  await publishContent('insights', id, input.at, context);
   await setReview(post._id, {
     $set: {
       'review.state': 'approved',
@@ -256,4 +262,20 @@ export async function approve(
   }
   await audit('approve', post, context, { at: input.at?.toISOString() ?? null });
   return getContentForAdmin('insights', id);
+}
+
+/**
+ * The chosen reviewer opened the post: from now on its author can no longer
+ * edit it (I1-5, ADR-133). Only the first opening counts.
+ */
+export async function markOpenedByReviewer(id: string, userId: Types.ObjectId): Promise<void> {
+  await Insight.updateOne(
+    {
+      _id: id,
+      'review.state': 'in_review',
+      'review.reviewer.user': userId,
+      'review.openedAt': null,
+    },
+    { $set: { 'review.openedAt': new Date() } }
+  );
 }

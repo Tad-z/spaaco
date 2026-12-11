@@ -17,7 +17,7 @@ const page = '/api/v1/admin/pages/about';
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['super_admin'] })).token;
+  token = (await createTestUser({ role: 'super_admin' })).token;
 });
 
 const patchAbout = async (
