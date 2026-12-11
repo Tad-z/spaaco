@@ -11404,7 +11404,6 @@ paths:
               from: /our-team/
               to: /people
               type: 301
-              note: The old WordPress team page
       responses:
         '201':
           $ref: '#/components/responses/Redirect'

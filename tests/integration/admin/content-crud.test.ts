@@ -130,6 +130,7 @@ describe('the editable shape', () => {
       order,
       _expanded,
       draftState,
+      taggedPosts,
       ...writable
     } = read.body.data;
 

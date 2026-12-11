@@ -70,7 +70,7 @@ const book = (overrides: Record<string, unknown> = {}): Promise<{ _id: Types.Obj
   });
 
 beforeEach(async () => {
-  token = (await createTestUser({ roles: ['intake'] })).token;
+  token = (await createTestUser({ role: 'intake' })).token;
   onyido = await lawyer('john-onyido', 'Onyido');
   mayomi = await lawyer('kolawole-mayomi', 'Mayomi');
   sent.length = 0;

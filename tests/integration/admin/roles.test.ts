@@ -253,7 +253,6 @@ const BODIES: Record<string, Record<string, unknown>> = {
   'patch /api/v1/admin/content/:collection/:id': { title: 'Renamed' },
   'post /api/v1/admin/people/:id/leave': { posts: 'firm' },
   'post /api/v1/admin/guest-authors': { name: 'Role check' },
-  'patch /api/v1/admin/guest-authors/:id': { name: 'Renamed' },
   'post /api/v1/admin/guest-authors/:id/link': { person: '665f1a2b3c4d5e6f70819293' },
   'post /api/v1/admin/insight-categories': { name: 'Role check' },
   'put /api/v1/admin/insight-categories/order': { ids: ['665f1a2b3c4d5e6f70819293'] },

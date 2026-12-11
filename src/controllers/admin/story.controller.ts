@@ -20,7 +20,7 @@ import type { StoryMoveCandidate } from '../../types/api.js';
 
 const actorContext = (req: Request): ActorContext => {
   if (!req.user) throw new UnauthenticatedError();
-  return { actorId: req.user.id, roles: req.user.roles };
+  return { actorId: req.user.id, role: req.user.role };
 };
 
 export async function tagStoriesHandler(req: Request, res: Response): Promise<void> {

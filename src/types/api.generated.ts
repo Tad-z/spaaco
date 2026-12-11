@@ -21827,8 +21827,7 @@ export interface operations {
                  * @example {
                  *       "from": "/our-team/",
                  *       "to": "/people",
-                 *       "type": 301,
-                 *       "note": "The old WordPress team page"
+                 *       "type": 301
                  *     }
                  */
                 "application/json": components["schemas"]["RedirectCreate"];

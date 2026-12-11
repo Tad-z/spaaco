@@ -74,7 +74,13 @@ describe('Our Offices and the system pages', () => {
       'data-protection',
       'general',
     ]);
-    expect(page.body.data.layout).toEqual(['hero', 'officesSection', 'contactsSection']);
+    expect(page.body.data.layout).toEqual([
+      'hero',
+      'officesSection',
+      'contactsSection',
+      'faqs',
+      'closingBanner',
+    ]);
 
     const site = await request(app).get('/api/v1/site').expect(200);
     expectToMatchContract(site, 'get', '/api/v1/site');

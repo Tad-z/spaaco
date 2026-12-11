@@ -26,7 +26,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  token = (await createTestUser({ roles: ['intake'] })).token;
+  token = (await createTestUser({ role: 'intake' })).token;
   personId = (
     await Person.create(makePersonDoc({ slug: 'john-onyido', status: 'published' }))
   )._id.toString();

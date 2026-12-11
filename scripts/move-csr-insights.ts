@@ -46,7 +46,7 @@ export async function moveCsrInsights(
       await moveInsightToStory(
         post._id.toHexString(),
         { causes: [], partners: [], redirect: true, removeFromInsights: true },
-        { roles: ['super_admin'] }
+        { role: 'super_admin' }
       );
     }
     moved.push(post.slug);
