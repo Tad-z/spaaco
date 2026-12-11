@@ -9,4 +9,6 @@ export interface IAward extends IContentFields {
   badge?: Types.ObjectId | null;
   /** A badge in the Home Recognition band and the Achievements tab. */
   featuredOnHome: boolean;
+  /** The person it was awarded to, or null for the firm (A8, ADR-134). */
+  awardedTo?: Types.ObjectId | null;
 }

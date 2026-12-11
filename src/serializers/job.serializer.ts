@@ -12,7 +12,11 @@ export type JobSource = Omit<IJob, 'practiceArea' | 'office'> & {
   office?: OfficeRefSource | null;
 };
 
-export function toJob(job: JobSource): Job {
+/**
+ * `hrEmail` is the careers page's HR email: a role applied to by email with no
+ * address of its own serves it (C4, ADR-134).
+ */
+export function toJob(job: JobSource, hrEmail: string | null = null): Job {
   const employmentTypeLabel = EMPLOYMENT_TYPES.labels[job.employmentType];
   const workModeLabel = WORK_MODES.labels[job.workMode];
   const office = job.office && typeof job.office.name === 'string' ? officeRef(job.office) : null;
@@ -36,7 +40,7 @@ export function toJob(job: JobSource): Job {
     closingDate: job.closingDate?.toISOString() ?? null,
     apply: {
       by: job.applyBy ?? 'email',
-      email: job.applyEmail ?? null,
+      email: job.applyEmail ?? ((job.applyBy ?? 'email') === 'email' ? hrEmail : null),
       subject: job.applySubject ?? null,
       url: job.applyUrl ?? null,
     },

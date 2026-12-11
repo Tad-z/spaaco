@@ -1,5 +1,5 @@
 import type { Types } from 'mongoose';
-import { Job } from '../models/index.js';
+import { Job, Page } from '../models/index.js';
 import { NotFoundError } from '../core/errors.js';
 import { publishedFilter, publishedPopulate } from '../helpers/published-filter.helper.js';
 import type { PreviewOptions } from '../helpers/published-filter.helper.js';
@@ -45,6 +45,14 @@ export async function countJobsClosedBetween(since: Date, now: Date): Promise<nu
     autoClose: { $ne: false },
     closingDate: { $gte: from, $lt: to },
   });
+}
+
+/** The careers page's HR email, as live (C4, ADR-134). */
+export async function careersHrEmail(): Promise<string | null> {
+  const page = await Page.findOne({ key: 'careers' })
+    .select('jobsSection.emptyState.email')
+    .lean<{ jobsSection?: { emptyState?: { email?: string | null } | null } } | null>();
+  return page?.jobsSection?.emptyState?.email ?? null;
 }
 
 export async function listJobs(options: PreviewOptions = {}): Promise<JobDoc[]> {

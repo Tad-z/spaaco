@@ -4,7 +4,7 @@ import { buildTestApp } from '../../support/build-app.js';
 import { setupTestDb } from '../../support/setup-db.js';
 import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
-import { Job } from '../../../src/models/index.js';
+import { Job, Page } from '../../../src/models/index.js';
 import { revalidateClosedJobs } from '../../../src/jobs/job-closing.job.js';
 
 /**
@@ -19,7 +19,7 @@ const app = buildTestApp();
 let token = '';
 
 beforeEach(async () => {
-  token = (await createTestUser({ roles: ['hr'] })).token;
+  token = (await createTestUser({ role: 'hr' })).token;
 });
 
 const admin = (method: 'get' | 'post', path: string): request.Test =>
@@ -56,6 +56,35 @@ describe('a role from the New role form', () => {
       subject: 'Associate, Corporate Finance',
       url: null,
     });
+  });
+
+  it('serves the careers page HR email when the role has none (ADR-134)', async () => {
+    await Page.create({
+      key: 'careers',
+      jobsSection: {
+        title: 'Openings',
+        emptyState: {
+          title: 'None',
+          body: '<p>None.</p>',
+          ctaLabel: 'Send',
+          email: 'careers@spaajibade.com',
+        },
+      },
+    });
+    const job = await Job.create({
+      title: 'Trainee (NYSC)',
+      description: '<p>About the traineeship.</p>',
+      employmentType: 'one_year',
+      status: 'published',
+      publishedAt: new Date(),
+    });
+
+    const res = await request(app).get(`/api/v1/jobs/${String(job._id)}`);
+
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expectToMatchContract(res, 'get', '/api/v1/jobs/{id}');
+    expect(res.body.data.apply.email).toBe('careers@spaajibade.com');
+    expect(res.body.data.employmentTypeLabel).toBe('One year');
   });
 
   it('refuses an unknown way to apply', async () => {

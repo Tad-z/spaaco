@@ -31,11 +31,15 @@ export function listDirectories(
     .lean<IRecognitionDirectoryListDoc[]>();
 }
 
+/** What a ranking awarded to a person shows of them (A8, ADR-134). */
+const AWARDED_TO = 'honorific firstName lastName postNominals slug';
+
 /** The Home badges and the "Our Achievements" tab: awards flagged for Home, in order. */
 export function listFeaturedAwards(options: PreviewOptions = {}): Promise<IAwardDoc[]> {
   return Award.find({ ...publishedFilter(options), featuredOnHome: true })
     .populate('badge')
     .populate({ ...publishedPopulate('directory', options), select: 'name slug' })
+    .populate({ ...publishedPopulate('awardedTo', options), select: AWARDED_TO })
     .sort({ order: 1, _id: 1 })
     .lean<IAwardDoc[]>();
 }
@@ -48,6 +52,7 @@ export async function listAwardsByIds(
   const awards = await Award.find({ ...publishedFilter(options), _id: { $in: ids } })
     .populate('badge')
     .populate({ ...publishedPopulate('directory', options), select: 'name slug' })
+    .populate({ ...publishedPopulate('awardedTo', options), select: AWARDED_TO })
     .lean<IAwardDoc[]>();
   return inIdOrder(awards, ids);
 }
@@ -88,6 +93,8 @@ export async function getDirectoryPage(
     Award.find({ ...publishedFilter(options), directory: directory._id })
       .populate('badge')
       .populate({ ...publishedPopulate('directory', options), select: 'name slug' })
+      .populate({ ...publishedPopulate('awardedTo', options), select: AWARDED_TO })
+      .populate({ ...publishedPopulate('awardedTo', options), select: AWARDED_TO })
       .sort({ year: -1, order: 1, _id: 1 })
       .lean<IAwardDoc[]>(),
     Page.findOne({ key: 'recognition' })

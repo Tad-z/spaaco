@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 import { getPracticeAreaBySlug, listPracticeAreas } from '../../services/practice-area.service.js';
 import { listOffices } from '../../services/office.service.js';
 import { listFaqs } from '../../services/faq.service.js';
-import { getJobById, listJobs } from '../../services/job.service.js';
+import { careersHrEmail, getJobById, listJobs } from '../../services/job.service.js';
 import {
   toCard as practiceAreaCard,
   toDetail as practiceAreaDetail,
@@ -62,12 +62,15 @@ export async function listFaqsHandler(req: Request, res: Response): Promise<void
 }
 
 export async function listJobsHandler(req: Request, res: Response): Promise<void> {
-  const jobs = await listJobs({ preview: req.preview });
-  res.json({ data: jobs.map(toJob) });
+  const [jobs, hrEmail] = await Promise.all([listJobs({ preview: req.preview }), careersHrEmail()]);
+  res.json({ data: jobs.map((job) => toJob(job, hrEmail)) });
 }
 
 export async function getJobHandler(req: Request, res: Response): Promise<void> {
   const { id } = readParams(req, idParams);
-  const job = await getJobById(id, { preview: req.preview });
-  res.json({ data: toJob(job) });
+  const [job, hrEmail] = await Promise.all([
+    getJobById(id, { preview: req.preview }),
+    careersHrEmail(),
+  ]);
+  res.json({ data: toJob(job, hrEmail) });
 }

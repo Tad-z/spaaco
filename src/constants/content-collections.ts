@@ -93,6 +93,8 @@ export const CONTENT_COLLECTIONS: Record<AdminCollection, ContentCollectionConfi
       { model: 'CustomPage', path: 'sections.speakers.person', label: 'name' },
       { model: 'Page', path: 'sections.speakers.person', label: 'key' },
       { model: 'Story', path: 'people', label: 'title' },
+      // A ranking awarded to them (A8, ADR-134).
+      { model: 'Award', path: 'awardedTo', label: 'title' },
     ],
     label: 'Attorney',
   },
@@ -140,7 +142,7 @@ export const CONTENT_COLLECTIONS: Record<AdminCollection, ContentCollectionConfi
     cacheEntity: 'award',
     searchFields: ['title'],
     mediaPaths: ['badge'],
-    personPaths: [],
+    personPaths: ['awardedTo'],
     referencedBy: [],
     label: 'Award',
   },

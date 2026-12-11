@@ -10,6 +10,8 @@ const awardSchema = new Schema<IAward>(
     year: { type: Number, required: true, min: 1900, max: 2200 },
     badge: { type: Schema.Types.ObjectId, ref: 'Media', default: null },
     featuredOnHome: { type: Boolean, default: false },
+    // "Awarded to: A person" (A8); null is the firm (ADR-134).
+    awardedTo: { type: Schema.Types.ObjectId, ref: 'Person', default: null },
   },
   { timestamps: true, strict: 'throw' }
 );

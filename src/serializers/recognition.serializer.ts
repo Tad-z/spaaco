@@ -13,6 +13,7 @@ import type {
 import type { IRecognitionDirectoryLabels } from '../interfaces/page.interface.js';
 import { toImages, toNullableImage } from './image.serializer.js';
 import { toLink } from './page.serializer.js';
+import { toDisplayName } from './person.serializer.js';
 
 /**
  * Recognition: the directories that rank the firm and the awards each gave
@@ -45,6 +46,9 @@ export function toAward(award: IAwardDoc): Award | null {
     year: award.year,
     badge: toNullableImage(award.badge),
     directory: toDirectoryLink(award.directory),
+    awardedTo: award.awardedTo
+      ? { name: toDisplayName(award.awardedTo), slug: award.awardedTo.slug }
+      : null,
   };
 }
 
