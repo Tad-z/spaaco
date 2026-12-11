@@ -9,8 +9,9 @@ import { setupTestDb } from '../../support/setup-db.js';
 import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
 import { runSeed } from '../../../scripts/seed.js';
-import { AuditLog, Draft, Faq, Media, Trash } from '../../../src/models/index.js';
-import { purgeExpiredTrash } from '../../../src/services/trash.service.js';
+import { AuditLog, Draft, Faq, Insight, Media, Trash } from '../../../src/models/index.js';
+import { makeInsightDoc } from '../../support/factories.js';
+import { moveToTrash, purgeExpiredTrash } from '../../../src/services/trash.service.js';
 import { config } from '../../../src/config/env.js';
 
 /**
@@ -30,7 +31,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['super_admin'] })).token;
+  token = (await createTestUser({ role: 'super_admin' })).token;
 });
 
 const faqs = '/api/v1/admin/content/faqs';
@@ -155,6 +156,48 @@ describe('restoring', () => {
   });
 });
 
+describe('GET /api/v1/admin/trash/{id}/restore-preview', () => {
+  it('says what a practice area comes back with (ADR-135)', async () => {
+    const areaId = new mongoose.Types.ObjectId();
+    await moveToTrash({
+      entity: 'practice-areas',
+      originalId: areaId.toHexString(),
+      label: 'Aviation and Aircraft Financing',
+      data: {
+        document: {
+          _id: areaId,
+          heroIntro: 'Intro',
+          overview: 'Overview',
+          keyContacts: [new mongoose.Types.ObjectId(), new mongoose.Types.ObjectId()],
+          industries: [],
+        },
+      },
+    });
+    await Insight.create(makeInsightDoc({ practiceAreas: [areaId] }));
+    const item = await Trash.findOne({ originalId: areaId.toHexString() }).lean();
+
+    const res = await request(app)
+      .get(`/api/v1/admin/trash/${String(item?._id)}/restore-preview`)
+      .set('Authorization', auth());
+
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expectToMatchContract(res, 'get', '/api/v1/admin/trash/{id}/restore-preview');
+    expect(res.body.data.comesBackWith).toEqual([
+      { label: 'Sections', value: '3, as they were' },
+      { label: 'Contacts', value: '2 people' },
+      { label: 'Insights tagged', value: '1 post' },
+    ]);
+  });
+
+  it('is a 404 for something not in Trash', async () => {
+    const res = await request(app)
+      .get('/api/v1/admin/trash/665f1a2b3c4d5e6f70819293/restore-preview')
+      .set('Authorization', auth());
+
+    expect(res.status).toBe(404);
+  });
+});
+
 describe('media in Trash', () => {
   const storedFiles = async (): Promise<string[]> => {
     if (!existsSync(config.UPLOAD_DIR)) return [];
@@ -176,7 +219,7 @@ describe('media in Trash', () => {
     return res.body.data.id as string;
   };
 
-  it('keeps the stored file until purged, then removes it', async () => {
+  it('keeps the stored file until the daily purge, then removes it', async () => {
     const id = await uploadImage();
     const key = (await Media.findById(id).lean())?.storageKey ?? '';
     const filesOf = async (): Promise<string[]> =>
@@ -185,11 +228,9 @@ describe('media in Trash', () => {
 
     expect((await filesOf()).length).toBeGreaterThan(0);
 
-    const res = await request(app)
-      .delete(`/api/v1/admin/trash/${await trashIdOf(id)}`)
-      .set('Authorization', auth());
+    await Trash.updateOne({ _id: await trashIdOf(id) }, { expiresAt: new Date(Date.now() - 1000) });
+    await purgeExpiredTrash();
 
-    expectToMatchContract(res, 'delete', '/api/v1/admin/trash/{id}');
     expect(await filesOf()).toEqual([]);
     expect(await AuditLog.exists({ action: 'trash.purge' })).toBeTruthy();
   });

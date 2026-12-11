@@ -9,7 +9,7 @@ import { setupTestDb } from '../../support/setup-db.js';
 import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
 import { runSeed } from '../../../scripts/seed.js';
-import { AuditLog, Media, PracticeArea } from '../../../src/models/index.js';
+import { AuditLog, Media, PracticeArea, Trash } from '../../../src/models/index.js';
 import { setRevalidator } from '../../../src/services/cache.service.js';
 import { setVirusScanner } from '../../../src/services/virus-scan.service.js';
 import { config } from '../../../src/config/env.js';
@@ -44,7 +44,7 @@ const revalidated = vi.fn<(tags: readonly string[]) => Promise<void>>();
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['super_admin'] })).token;
+  token = (await createTestUser({ role: 'super_admin' })).token;
 
   revalidated.mockReset();
   revalidated.mockResolvedValue();
@@ -273,7 +273,7 @@ describe('one image', () => {
 });
 
 describe('replacing the file in place', () => {
-  it('keeps the id, changes the URL and removes the old file', async () => {
+  it('keeps the id, changes the URL and keeps the old file in Trash (ADR-135)', async () => {
     const created = await upload();
     const { id, url } = created.body.data;
 
@@ -303,11 +303,31 @@ describe('replacing the file in place', () => {
     const after = await Media.findById(id).lean<{ storageKey: string } | null>();
     const files = await storedFiles();
 
-    expect(files.filter((name) => name.includes(oldKey))).toEqual([]);
+    // The old file waits in Trash for 30 days, under an id of its own.
+    expect(files.some((name) => name.includes(oldKey))).toBe(true);
+    const trashed = await Trash.findOne({ entity: 'media' }).lean();
+    expect(trashed?.label).toBe('reception.png (replaced)');
+    expect(trashed?.originalId).not.toBe(id);
     expect(
       files.some((name) => name.includes(after?.storageKey ?? 'missing')),
       'the new file was not written'
     ).toBe(true);
+  });
+
+  it('deletes the old file at once when asked not to keep it', async () => {
+    const created = await upload();
+    const { id } = created.body.data;
+    const oldKey = (await Media.findById(id).lean<{ storageKey: string } | null>())?.storageKey;
+
+    await request(app)
+      .put(`${base}/${id}/file`)
+      .set('Authorization', auth())
+      .set('If-Match', String(created.body.data.revision))
+      .field('keepOld', 'false')
+      .attach('file', await png(800, 600), { filename: 'v2.png', contentType: 'image/png' });
+
+    expect((await storedFiles()).filter((name) => name.includes(oldKey ?? '-'))).toEqual([]);
+    expect(await Trash.countDocuments()).toBe(0);
   });
 
   it('clears the caches of everything using the image', async () => {

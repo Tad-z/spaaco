@@ -481,7 +481,8 @@ export async function replaceMediaFile(
   expectedRevision: number,
   buffer: Buffer,
   originalFilename: string,
-  context: ActorContext = {}
+  context: ActorContext = {},
+  keepOld = true
 ): Promise<MediaDoc> {
   const existing = await getMedia(id);
 
@@ -540,7 +541,21 @@ export async function replaceMediaFile(
     throw await staleOrMissing(id);
   }
 
-  await removeStored(existing.storageKey, existing.kind);
+  if (keepOld) {
+    // "Keep the old file in Trash for 30 days" (D2-3, ADR-135): under an id of
+    // its own, since the live record keeps this one, so restoring it adds it
+    // to the library beside the new file. The daily purge removes its file.
+    const oldId = new mongoose.Types.ObjectId();
+    await moveToTrash({
+      entity: 'media',
+      originalId: oldId.toHexString(),
+      label: `${existing.originalFilename ?? existing.alt ?? 'Media file'} (replaced)`,
+      data: { document: { ...existing, _id: oldId } },
+      actorId: context.actorId ?? null,
+    });
+  } else {
+    await removeStored(existing.storageKey, existing.kind);
+  }
   await invalidateUsages(id);
 
   await record({

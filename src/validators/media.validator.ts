@@ -145,12 +145,19 @@ export const fixLinkBody = z
     url: z.string().trim().min(1).max(2048),
     mediaId: objectId.optional(),
     to: z.string().trim().min(1).max(2048).optional(),
+    // "Remove the link from all N places" (D4, ADR-135).
+    remove: z.literal(true).optional(),
     redirect: z.boolean().default(false),
   })
   .strict()
-  .refine((value) => (value.mediaId === undefined) !== (value.to === undefined), {
-    message: 'give exactly one of mediaId and to',
-    path: ['to'],
+  .refine(
+    (value) =>
+      [value.mediaId, value.to, value.remove].filter((given) => given !== undefined).length === 1,
+    { message: 'give exactly one of mediaId, to and remove', path: ['to'] }
+  )
+  .refine((value) => value.remove !== true || !value.redirect, {
+    message: 'a removed link has nowhere to redirect to',
+    path: ['redirect'],
   });
 
 export type UploadMediaBody = z.infer<typeof uploadMediaBody>;

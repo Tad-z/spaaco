@@ -29,7 +29,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  token = (await createTestUser({ roles: ['super_admin'] })).token;
+  token = (await createTestUser({ role: 'super_admin' })).token;
 });
 
 const png = async (): Promise<Buffer> =>
@@ -311,6 +311,22 @@ describe('the broken and unused report (ADR-097)', () => {
     expect(report.body.data.brokenLinks.map((l: { url: string }) => l.url)).toEqual([DEAD]);
     // The file is now used by the insight, so it has left the unused list.
     expect(report.body.data.unused.items.map((m: { id: string }) => m.id)).not.toContain(mediaId);
+  });
+
+  it('removes the link everywhere, keeping its words (ADR-135)', async () => {
+    const insightId = await withLinks();
+
+    const res = await request(app)
+      .post(`${base}/report/fix-link`)
+      .set('Authorization', auth())
+      .send({ url: DEAD, remove: true });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expectToMatchContract(res, 'post', '/api/v1/admin/media/report/fix-link');
+    expect(res.body.data).toMatchObject({ replacedWith: null, places: 1, redirectFrom: null });
+    const insight = await Insight.findById(insightId).lean();
+    expect(insight?.body).toContain('the report and');
+    expect(insight?.body).not.toContain(DEAD);
   });
 
   it('refuses to redirect a link to another site', async () => {

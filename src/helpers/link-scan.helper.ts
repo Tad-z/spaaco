@@ -59,15 +59,44 @@ export function replaceLink(
   from: string,
   to: string
 ): { changed: Record<string, unknown> } {
-  const changed: Record<string, unknown> = {};
   const pattern = occurrences(from);
+  // A function, so a `$` in the new address is never read as a back-reference.
+  return changedKeys(value, (text) => text.replace(pattern, () => to));
+}
 
+/**
+ * `value` with the link to `url` taken out (D4 "Remove the link", ADR-135): a
+ * field holding only the address is cleared to null, an anchor to it in rich
+ * text keeps its words and loses the link, and the address anywhere else is
+ * dropped.
+ */
+export function removeLink(
+  value: Record<string, unknown>,
+  url: string
+): { changed: Record<string, unknown> } {
+  const pattern = occurrences(url);
+  const anchor = new RegExp(
+    `<a\\b[^>]*href=["']${escapeRegex(url)}["'][^>]*>([\\s\\S]*?)</a>`,
+    'gi'
+  );
+  return changedKeys(value, (text) =>
+    text.trim() === url
+      ? null
+      : text.replace(anchor, (_match, words: string) => words).replace(pattern, '')
+  );
+}
+
+/** The top-level keys whose strings `edit` changed, with their new values. */
+function changedKeys(
+  value: Record<string, unknown>,
+  edit: (text: string) => string | null
+): { changed: Record<string, unknown> } {
+  const changed: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(value)) {
     if (SKIPPED_KEYS.has(key)) continue;
-    const next = replaceIn(item, pattern, to);
+    const next = editIn(item, edit);
     if (next !== item) changed[key] = next;
   }
-
   return { changed };
 }
 
@@ -87,15 +116,14 @@ function occurrences(from: string): RegExp {
 }
 
 /** The same value, or a new one when something inside it changed. */
-function replaceIn(value: unknown, pattern: RegExp, to: string): unknown {
+function editIn(value: unknown, edit: (text: string) => string | null): unknown {
   if (typeof value === 'string') {
-    // A function, so a `$` in the new address is never read as a back-reference.
-    const next = value.replace(pattern, () => to);
+    const next = edit(value);
     return next === value ? value : next;
   }
 
   if (Array.isArray(value)) {
-    const next = value.map((item) => replaceIn(item, pattern, to));
+    const next = value.map((item) => editIn(item, edit));
     return next.some((item, index) => item !== value[index]) ? next : value;
   }
 
@@ -103,7 +131,7 @@ function replaceIn(value: unknown, pattern: RegExp, to: string): unknown {
     let dirty = false;
     const next: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value)) {
-      next[key] = replaceIn(item, pattern, to);
+      next[key] = editIn(item, edit);
       if (next[key] !== item) dirty = true;
     }
     return dirty ? next : value;
