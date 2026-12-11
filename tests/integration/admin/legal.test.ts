@@ -27,7 +27,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await runSeed();
-  token = (await createTestUser({ roles: ['super_admin'] })).token;
+  token = (await createTestUser({ role: 'super_admin' })).token;
 });
 
 type Json = Record<string, unknown>;
@@ -67,6 +67,23 @@ describe('POST /api/v1/admin/legal', () => {
     expect(res.body.data).toMatchObject({ key: 'cookies', status: 'draft', noindex: true });
     expect(res.body.data.sections).toHaveLength(6);
     expect((await request(app).get('/api/v1/legal/cookies')).status).toBe(404);
+  });
+
+  it('copies a section of another page into the new one, references as plain numbers', async () => {
+    const terms = await getTerms();
+    const assistant = (terms.sections as Json[])[3]!;
+
+    const res = await create({
+      key: 'cookies',
+      title: 'Cookie Policy',
+      template: 'cookie_policy',
+      copy: { from: 'terms', section: assistant.id, into: 2 },
+    });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    const copied = JSON.stringify(res.body.data.sections[1].blocks);
+    expect(copied).not.toContain('{{ref:');
+    expect(copied).toContain('Clause 3');
   });
 
   it('returns 400 for a template that does not exist', async () => {
@@ -132,6 +149,23 @@ describe('numbered sections', () => {
     expect(res.body.data.updatedAt).toBe(published.body.data.publishedAt);
   });
 
+  it('lists each published version with its section count', async () => {
+    const terms = await getTerms();
+    await put({ ...editable(terms), title: 'Terms of Use' }, terms.revision).expect(200);
+    await request(app)
+      .post('/api/v1/admin/legal/terms/publish')
+      .set('Authorization', auth())
+      .send({})
+      .expect(200);
+
+    const res = await request(app)
+      .get('/api/v1/admin/legal/terms/versions')
+      .set('Authorization', auth());
+
+    expectToMatchContract(res, 'get', '/api/v1/admin/legal/{key}/versions');
+    expect(res.body.data[0]).toMatchObject({ sectionCount: 4, note: 'First published' });
+  });
+
   it('returns 400 for a cross-reference to nothing on the page', async () => {
     const terms = await getTerms();
     const broken = {
@@ -152,7 +186,7 @@ describe('numbered sections', () => {
 
 describe('approval (ADR-090)', () => {
   it('sends a change to an approver, who is told, and sends it back to the requester', async () => {
-    const approver = await createTestUser({ roles: ['comms_editor'] });
+    const approver = await createTestUser({ role: 'comms_editor' });
     const approverId = approver.user._id.toHexString();
 
     const approvers = await request(app)
@@ -186,7 +220,7 @@ describe('approval (ADR-090)', () => {
   });
 
   it('returns 400 for an approver who cannot publish', async () => {
-    const author = await createTestUser({ roles: ['author'] });
+    const author = await createTestUser({ role: 'author' });
 
     const res = await request(app)
       .post('/api/v1/admin/legal/terms/approval')
@@ -208,7 +242,7 @@ describe('approval (ADR-090)', () => {
 
   it('refuses a PUT that publishes or withdraws without publish_pages', async () => {
     await Role.create({ key: 'page_drafter', name: 'Page drafter', permissions: ['edit_pages'] });
-    const drafter = await createTestUser({ roles: ['page_drafter'] });
+    const drafter = await createTestUser({ role: 'page_drafter' });
     const terms = await getTerms();
     const put = (status: string): request.Test =>
       request(app)

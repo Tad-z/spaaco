@@ -22,15 +22,25 @@ export const toActor = (
 ): AuditActor | null =>
   user ? { id: user._id.toString(), username: user.username, name: user.name } : null;
 
-export const toVersionSummary = (version: VersionSource): VersionSummary => ({
+/** How many sections a legal version had (L4, ADR-137); absent for other records. */
+const sectionCount = (data: Record<string, unknown> | undefined): { sectionCount?: number } =>
+  Array.isArray(data?.sections) ? { sectionCount: data.sections.length } : {};
+
+const summaryOf = (version: VersionSource): VersionSummary => ({
   number: version.number,
   publishedAt: version.publishedAt.toISOString(),
   publishedBy: toActor(version.publishedBy),
   note: version.note ?? null,
 });
 
+/** A history entry; the list reads only a legal version's section ids from its data. */
+export const toVersionSummary = (version: VersionSource): VersionSummary => ({
+  ...summaryOf(version),
+  ...sectionCount(version.data),
+});
+
 /** A version with its content, which the caller has shaped. */
 export const toVersionDetail = <T>(
   version: VersionSource,
   data: T
-): VersionSummary & { data: T } => ({ ...toVersionSummary(version), data });
+): VersionSummary & { data: T } => ({ ...summaryOf(version), data });

@@ -158,3 +158,36 @@ export function renderLegalSections(sections: readonly LegalSection[]): string {
     )
     .join('\n');
 }
+
+/** References written as the plain numbers they show on their own page. */
+const asNumbers = (html: string, targets: Map<string, Target>): string =>
+  html.replace(LEGAL_REF, (token, id: string) => targets.get(id)?.number ?? token);
+
+function withPlainRefs<B extends InlineBlock>(block: B, targets: Map<string, Target>): B {
+  if (block.type === 'paragraph') return { ...block, html: asNumbers(block.html, targets) };
+  if (block.type === 'bullets') {
+    return { ...block, items: block.items.map((item) => asNumbers(item, targets)) };
+  }
+  return { ...block, rows: block.rows.map((row) => row.map((cell) => asNumbers(cell, targets))) };
+}
+
+/**
+ * A section's blocks to copy into another page (L5, ADR-137): references
+ * become plain numbers, since what they name is not on the new page, and
+ * clauses lose their ids so the new page gives them its own. Null when the
+ * page has no section with that id.
+ */
+export function copySectionBlocks(
+  sections: readonly LegalSection[],
+  sectionId: string
+): Record<string, unknown>[] | null {
+  const source = sections.find((section) => section.id === sectionId);
+  if (source === undefined) return null;
+  const targets = legalTargets(sections);
+
+  return source.blocks.map((block) => {
+    if (block.type !== 'clause') return withPlainRefs(block, targets);
+    const { id: _id, ...clause } = block;
+    return { ...clause, blocks: clause.blocks.map((inner) => withPlainRefs(inner, targets)) };
+  });
+}

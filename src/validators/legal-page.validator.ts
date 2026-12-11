@@ -146,6 +146,15 @@ export const legalPageCreateSchema = z
     key: legalKey,
     title: z.string().trim().min(1).max(200),
     template: z.enum(['cookie_policy', 'blank']),
+    // Another page's section text, into one of the new page's sections (L5, ADR-137).
+    copy: z
+      .object({
+        from: legalKey,
+        section: z.string().regex(/^[a-z0-9]{1,24}$/),
+        into: z.number().int().min(1),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
