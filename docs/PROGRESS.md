@@ -124,3 +124,11 @@ never silently lost.
 - 2026-12-10 feat(people): directory groups, recognition quotes, richer publications, the leaver flow (including Home picks) and guest authors (ADR-087, A1.4).
 - 2026-12-10 feat(careers): roles close themselves at 23:59 WAT; apply by email or form; five-minute closing revalidation job (ADR-088, A1.5).
 - 2026-12-10 feat(legal)!: numbered legal sections, new pages from a template, and approval before publish (ADR-089, ADR-090, A2). Breaking for the dashboard: `LegalPageAdmin` gains read-only `approval`; a `status` change needs `publish_pages`. No migration; optional `convert-legal-sections` script.
+- 2026-12-10 feat(insights): post types, editable categories, review workflow, bulk actions, featured and listing settings (ADR-091–094, A3). Deploy: `db:migrate-categories`.
+- 2026-12-10 feat(media): folders, tags, bulk upload, sanitised SVG, new size limits, the unused and broken-link report and link fixing (ADR-096–097, A4).
+- 2026-12-10 feat(pages): Our Offices options, system page text, editable menu, announcement bar, FAQ `showOn`, custom pages from the section library (ADR-101–103, A1.6–A1.7).
+- 2026-12-10 feat(bookings): bookable lawyers, free slots, public booking, the admin bookings inbox, emails with `.ics`, day-before reminders (ADR-111–113, A7).
+- 2026-12-11 feat(auth)!: two-step verification is optional, by the user's decision; password-only sign-in until a person turns it on (ADR-095).
+- 2026-12-11 feat(responsible-business): stories, causes, partners, pro bono highlights, the landing and featured story (ADR-121–124, A5). Deploy: `db:move-csr-insights -- --apply`.
+- 2026-12-12 feat(admin)!: design fixes after the strict design audit: one role per user, 4 notification ticks, routing saved live, admin extras removed, gaps added (ADR-131–137). Deploy: `db:migrate-roles` again.
+- 2026-12-12 feat(settings): message replies and forwarding, subscriber filters/export/removal, general settings, the privacy tool, retention and content export (ADR-141–144, A6). Deploy: `db:sync-indexes`, `db:migrate-messages`.

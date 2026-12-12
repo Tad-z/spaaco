@@ -7,13 +7,13 @@ The one place to start for phases A0–A7 (ROADMAP "Admin dashboard", ADR-074). 
 | Phase                                                                                                                        | State                                                                                      |
 | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | A0 Foundations (drafts, versions, trash, layout, permissions, account security, notifications, search/link picker/redirects) | **Done**, on main at `ce15f20`. Full check green on main (2026-12-10). Phase docs written. |
-| A1 Pages and shared blocks                                                                                                   | A1.1–A1.5 **done** (ADR-084–088); A1.6–A1.7 in round 2                                     |
+| A1 Pages and shared blocks                                                                                                   | **Done** (ADR-084–088, 101–103)                                                            |
 | A2 Legal pages                                                                                                               | **Done** (ADR-089–090)                                                                     |
-| A3 Insights editorial                                                                                                        | Not started                                                                                |
-| A4 Media library                                                                                                             | Not started                                                                                |
-| A5 Responsible Business                                                                                                      | Not started                                                                                |
-| A6 Inbox and site settings                                                                                                   | Not started                                                                                |
-| A7 Bookings                                                                                                                  | Not started                                                                                |
+| A3 Insights editorial                                                                                                        | **Done** (ADR-091–094)                                                                     |
+| A4 Media library                                                                                                             | **Done** (ADR-096–097)                                                                     |
+| A5 Responsible Business                                                                                                      | **Done** (ADR-121–124)                                                                     |
+| A6 Inbox and site settings                                                                                                   | **Done** (ADR-141–144)                                                                     |
+| A7 Bookings                                                                                                                  | **Done** (ADR-111–113)                                                                     |
 
 **Deferred (ADR-074):** Microsoft 365 / Teams, SPAACO AI chat, newsletter sending, analytics/view counts, practice-management conflict search, SMS/WhatsApp, SSO, event RSVPs, content calendar, accessibility check, AI summaries.
 
@@ -148,23 +148,11 @@ Folders and tags; bulk upload with per-file results (unsupported files such as H
 - Calendar views: bookings in a date range by lawyer. CSV export.
 - Teams links and calendar sync are deferred. Notifications go through `notify()` routing by office.
 
-## Paused 2026-12-10 (usage limit), main pushed for the frontend
+## State (2026-12-12)
 
-Main has A0, A1.1–A1.7, A2, A3, A4, A7. Paused with uncommitted work, resume with a fresh agent on the worktree ("continue from the uncommitted work"):
+Every phase A0–A7 is on main, plus the design fixes (ADR-131–137) and optional two-step (ADR-095). Remaining: the designer's answers (below and "Waiting on the designer"), then the fixes they ask for. Frontend docs: `docs/FRONTEND_GUIDE.md` §9 is partly older than the design fixes; `/docs` (the spec) is the truth.
 
-- `spaaco-wt/design-fixes`: the audit's removals and additions (it stopped while removing cancel-schedule). Its full brief is the "Rule: follow the design strictly" section above plus the audit lists in the session; re-derive from the audit if needed.
-- `spaaco-wt/r3-lane-1`: A5 Responsible Business, ADRs from 121.
-- Not started: A6 Inbox and site settings.
-
-## Round 2 in progress
-
-Round 1 (A1.1–A1.5, A2) is merged, checked (3074 tests) and documented. Round 2 lanes, each in `C:/Users/user/Documents/spaaco-wt/<lane>`:
-
-- `r2-lane-1`: A1.6–A1.7, ADRs from 101.
-- `r2-lane-2`: A3 Insights editorial, ADRs from 091.
-- `r2-lane-3`: A4 Media library, ADRs from 096.
-
-If a lane stops on a limit, resume its agent with SendMessage; in a new session, launch a fresh agent on the worktree with "continue from the uncommitted work".
+More for the designer (A5/A6): "Email me when it is live" on scheduling (S12); name check is a heuristic (S10); CSR candidates by keywords (S11); cover vs first photo (S1/S2); duplicating fixed sections (E4-1); unsubscribed emails "fingerprint only" (T5) vs listed (N1, as built); Excel and zip exports (N1, T5; CSV and JSON built); integrations connect flows and backup status (T1, T4); enquiries included in the privacy tool though T5 doesn't list them; job applications not included.
 
 ## Lane plan from here
 

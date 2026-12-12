@@ -61,11 +61,13 @@ openssl rand -base64 32
 Store them in the platform's secret manager, never in the repository, never in
 a build argument, and never in a `.env` file inside the image.
 
-**`ENCRYPTION_KEY`** encrypts every account's authenticator secret and keys
-their backup codes (ADR-080), and signs the local CV download links. **Do not
-rotate it casually:** a new key makes every enrolled authenticator and backup
-code unreadable, so nobody can complete sign-in until each account is reset
-and re-enrolled (see 6.5). Losing it has the same effect.
+**`ENCRYPTION_KEY`** encrypts the authenticator secret and keys the backup
+codes of anyone who turned two-step on (ADR-080, ADR-095), and signs the local
+CV download links. Rotating it breaks those authenticators: such users then
+need 6.5. Losing it has the same effect.
+
+**`IP_HASH_SALT`** also keys the fingerprints of removed newsletter addresses
+(ADR-142); rotating it lets a removed address sign up again.
 
 ### 2.3 The CV bucket
 
@@ -178,7 +180,7 @@ Two things about the free plan are worth knowing before they surprise you:
 
 **Scheduled publishing needs the process running (ADR-075).** A job inside the API publishes scheduled drafts every minute, and once at boot. On an instance that sleeps when idle, a schedule fires only when the instance next wakes, so a post scheduled for 08:00 can go live late. Use an always-on instance once the firm schedules anything.
 
-The other jobs inside the API, all started at boot: Trash purge (daily, ADR-077), the retention sweep (daily), and job-closing revalidation (every five minutes, ADR-088). The last one refreshes the site when a role closes itself at 23:59 WAT; the API already hides it from that moment, so a sleeping instance only delays the cache refresh, not the closing.
+The other jobs inside the API, all started at boot: Trash purge (daily, ADR-077), the retention sweep (daily), privacy retention (daily: messages and non-engaged bookings past their retention, ADR-143), job-closing revalidation (every five minutes, ADR-088), the media link report (daily, makes up to 300 outbound requests, ADR-097) and booking reminders (every 15 minutes, ADR-113). The last one refreshes the site when a role closes itself at 23:59 WAT; the API already hides it from that moment, so a sleeping instance only delays the cache refresh, not the closing.
 
 **Legal pages after the A2 deploy:** no migration. Live Terms and Privacy keep their HTML `body` until the firm moves them to sections with `npx tsx scripts/convert-legal-sections.ts` (dry run by default; `--apply` saves drafts over the API for an approver to publish; needs `ADMIN_PASSWORD`, `ADMIN_TOTP_SECRET` and `API_URL`). Legal pages read as hidden from search engines by default, as the design asks; if the firm wants Terms or Privacy indexed, an editor sets `noindex: false` and publishes.
 
@@ -265,10 +267,12 @@ docker run --rm --env-file .env spa-ajibade-api:<sha>   node dist/scripts/sync-i
    ```
    Safe to run repeatedly; it creates what is missing and leaves the rest.
 2. **Deploy.**
-3. **Run the release's one-off steps, if any.** For the admin dashboard
-   foundations (A0, December 2026): `npm run db:migrate-roles` once, right after
-   the deploy. Until it runs, the old role names grant nothing, so the four
-   accounts can sign in but see nothing. It is idempotent.
+3. **Run the release's one-off steps, if any.** From a machine whose `.env` points at the production database, after the deploy. All are idempotent:
+   - `npm run db:sync-indexes` (every release that adds or drops indexes; A6 drops the old booking and message TTLs).
+   - `npm run db:migrate-roles` (A0.5 and the design fixes: one `role` per account). **Until it runs, accounts see nothing.**
+   - `npm run db:migrate-categories` (A3).
+   - `npm run db:migrate-messages` (A6: `in_review` → `new`, `closed` → `handled`).
+   - `npm run db:move-csr-insights` lists, then `npm run db:move-csr-insights -- --apply` moves the pro bono posts into stories (A5).
 4. **Watch the health check.** `GET /api/v1/health` answers without touching
    the database, so a slow Atlas connection does not read as a dead service.
 5. **Confirm.** `GET /api/v1/site` should return the firm's settings, and
