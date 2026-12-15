@@ -1,3 +1,4 @@
+import { config } from '../../config/env.js';
 import { logger } from '../../core/logger.js';
 import type { IMailer, SentMail } from '../../interfaces/integrations/mailer.interface.js';
 
@@ -15,12 +16,24 @@ export const logMailer: IMailer = {
 
   send(mail: SentMail): Promise<void> {
     logger.info(
-      { subject: mail.subject, recipientDomain: domainOf(mail.to), bytes: mail.text.length },
+      {
+        subject: mail.subject,
+        recipientDomain: domainOf(mail.to),
+        bytes: mail.text.length,
+        // Outside production, invite and reset links are logged so they can be
+        // tested before email is switched on (ADR-145). They carry no PII.
+        ...(config.NODE_ENV !== 'production' ? accountLinks(mail.text) : {}),
+      },
       'email sent (log driver)'
     );
 
     return Promise.resolve();
   },
+};
+
+const accountLinks = (text: string): { links?: string[] } => {
+  const links = text.match(/https?:\/\/\S*\/(?:set-password|reset-password)\?token=[^\s"<]+/g);
+  return links === null ? {} : { links };
 };
 
 /** Enough to tell the firm's own notifications from a submitter's copy. */

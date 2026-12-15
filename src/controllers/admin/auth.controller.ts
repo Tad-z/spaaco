@@ -53,8 +53,10 @@ import type { Types } from 'mongoose';
 
 const cookieOptions = (expires?: Date): CookieOptions => ({
   httpOnly: true,
-  secure: config.NODE_ENV === 'production' || config.NODE_ENV === 'staging',
-  sameSite: 'strict',
+  secure:
+    config.COOKIE_CROSS_SITE || config.NODE_ENV === 'production' || config.NODE_ENV === 'staging',
+  // Cross-site needs `None`; `requireTrustedOrigin` then guards refresh (ADR-145).
+  sameSite: config.COOKIE_CROSS_SITE ? 'none' : 'strict',
   path: AUTH.refreshCookiePath,
   ...(expires ? { expires } : {}),
 });
@@ -128,7 +130,7 @@ export async function refreshHandler(req: Request, res: Response): Promise<void>
 export async function logoutHandler(req: Request, res: Response): Promise<void> {
   await logout(readCookie(req, AUTH.refreshCookieName));
 
-  res.clearCookie(AUTH.refreshCookieName, { path: AUTH.refreshCookiePath });
+  res.clearCookie(AUTH.refreshCookieName, cookieOptions());
   res.status(204).end();
 }
 
@@ -146,7 +148,7 @@ export async function changePasswordHandler(req: Request, res: Response): Promis
   await changePassword(me(req), body.currentPassword, body.newPassword);
 
   // Every session is gone, including this one, so drop the cookie too.
-  res.clearCookie(AUTH.refreshCookieName, { path: AUTH.refreshCookiePath });
+  res.clearCookie(AUTH.refreshCookieName, cookieOptions());
   res.status(204).end();
 }
 

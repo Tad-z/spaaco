@@ -131,6 +131,15 @@ const envSchema = z.object({
   // No NOTIFY_* addresses: a form's notification goes to the inbox of the role
   // that handles it, read from that account's profile (ADR-043).
   ADMIN_DASHBOARD_URL: z.string().url().default('http://localhost:3001'),
+  /**
+   * `true` when the dashboard is on another site than the API (e.g. Vercel and
+   * onrender.com): the refresh cookie becomes `SameSite=None; Secure`, and only
+   * localhost and ADMIN_DASHBOARD_URL's origin may refresh (ADR-145).
+   */
+  COOKIE_CROSS_SITE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   RETENTION_ENQUIRY_DAYS: z.coerce.number().int().positive().max(3650).default(730),
   RETENTION_APPLICATION_DAYS: z.coerce.number().int().positive().max(3650).default(365),
 

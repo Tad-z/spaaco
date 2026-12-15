@@ -32,6 +32,21 @@ describe('the log mailer', () => {
     expect(written).not.toContain('Adaeze');
   });
 
+  it('logs invite and reset links outside production', async () => {
+    const logs = captureLogs();
+    const link = 'https://admin.example.com/set-password?token=abc123';
+
+    await logMailer.send({
+      to: 'new.user@example.com',
+      subject: 'You have been invited',
+      text: `Hello Ngozi,\n\nSet your password: ${link}\n`,
+    });
+
+    const written = logs.release();
+    expect(written).toContain(link);
+    expect(written).not.toContain('Ngozi');
+  });
+
   it('keeps enough to tell the firm copy from the submitter copy', async () => {
     const logs = captureLogs();
 

@@ -256,6 +256,21 @@ describe('refresh rotation', () => {
     expect(afterReplay.status).toBe(401);
   });
 
+  it('refuses a refresh from a site that is not the dashboard', async () => {
+    const first = await signInRot();
+    const res = await request(app)
+      .post('/api/v1/admin/auth/refresh')
+      .set('Origin', 'https://evil.example')
+      .set('Cookie', first);
+    expect(res.status).toBe(403);
+
+    const local = await request(app)
+      .post('/api/v1/admin/auth/refresh')
+      .set('Origin', 'http://localhost:5173')
+      .set('Cookie', first);
+    expect(local.status).toBe(200);
+  });
+
   it('rejects a refresh with no cookie at all', async () => {
     const res = await request(app).post('/api/v1/admin/auth/refresh');
 

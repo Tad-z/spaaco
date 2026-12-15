@@ -749,6 +749,9 @@ export interface paths {
          *     Presenting an already-revoked token means it has been replayed, so the
          *     entire token chain for that session is revoked and the response is 401.
          *     Signing in again is the only way back.
+         *
+         *     A browser request whose Origin is neither localhost nor the admin
+         *     dashboard's address is refused with 403 (ADR-145).
          */
         post: operations["adminRefresh"];
         delete?: never;
@@ -768,7 +771,7 @@ export interface paths {
         put?: never;
         /**
          * Sign out
-         * @description Revokes the refresh token and clears the cookie. Always succeeds.
+         * @description Revokes the refresh token and clears the cookie. Refused with 403 from a browser Origin other than localhost or the admin dashboard (ADR-145).
          */
         post: operations["adminLogout"];
         delete?: never;
@@ -13662,6 +13665,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
@@ -13682,6 +13686,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
