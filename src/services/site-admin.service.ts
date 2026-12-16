@@ -1,5 +1,7 @@
 import type { Model, Types } from 'mongoose';
 import { config } from '../config/env.js';
+import { NotFoundError } from '../core/errors.js';
+import { recentAccountLinks, type AccountLinkMail } from '../integrations/mailer/log.driver.js';
 import {
   Award,
   Cause,
@@ -78,6 +80,17 @@ export async function exportAllContent(context: {
   });
 
   return { exportedAt: new Date().toISOString(), ...content };
+}
+
+/**
+ * The test mailbox (ADR-146): invite and reset links the log mailer would have
+ * sent. Only while email is off and outside production; otherwise a 404.
+ */
+export function listTestMailbox(): readonly AccountLinkMail[] {
+  if (config.MAILER_DRIVER !== 'log' || config.NODE_ENV === 'production') {
+    throw new NotFoundError('Test mailbox');
+  }
+  return recentAccountLinks();
 }
 
 /** Read from the configuration: only Cloudinary can be connected so far. */

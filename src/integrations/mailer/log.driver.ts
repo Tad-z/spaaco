@@ -11,6 +11,18 @@ import type { IMailer, SentMail } from '../../interfaces/integrations/mailer.int
  * driver that runs by default. The subject already carries the reference,
  * which is what a developer needs to see that mail is flowing.
  */
+export interface AccountLinkMail {
+  readonly to: string;
+  readonly subject: string;
+  readonly link: string;
+  readonly sentAt: string;
+}
+
+/** The last invite and reset links, newest first, for the test mailbox (ADR-146). */
+const recent: AccountLinkMail[] = [];
+
+export const recentAccountLinks = (): readonly AccountLinkMail[] => recent;
+
 export const logMailer: IMailer = {
   name: 'log',
 
@@ -26,6 +38,18 @@ export const logMailer: IMailer = {
       },
       'email sent (log driver)'
     );
+
+    if (config.NODE_ENV !== 'production') {
+      for (const link of accountLinks(mail.text).links ?? []) {
+        recent.unshift({
+          to: mail.to,
+          subject: mail.subject,
+          link,
+          sentAt: new Date().toISOString(),
+        });
+      }
+      recent.splice(20);
+    }
 
     return Promise.resolve();
   },

@@ -11448,6 +11448,54 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/admin/test-mailbox:
+    get:
+      tags: [Admin privacy]
+      operationId: testMailbox
+      summary: Invite and reset links while email is off
+      description: |
+        While the server's email is off (the log driver) and outside production, the last 20
+        set-password and reset-password links it would have emailed, newest first, so the dashboard
+        can be tested end to end (ADR-146). Kept in memory, so a restart empties it. A 404 once
+        email is on or in production.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The links.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [to, subject, link, sentAt]
+                      properties:
+                        to: { type: string }
+                        subject: { type: string }
+                        link: { type: string }
+                        sentAt: { type: string, format: date-time }
+              example:
+                data:
+                  - to: new.editor@spaajibade.com
+                    subject: You have been invited to the SPA Ajibade admin
+                    link: https://admin.example.com/set-password?token=3f9c2a
+                    sentAt: '2026-12-16T09:00:00.000Z'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/v1/admin/integrations:
     get:
       tags: [Admin privacy]

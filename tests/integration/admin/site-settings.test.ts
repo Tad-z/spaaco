@@ -16,6 +16,7 @@ import {
   PrivacyRequest,
 } from '../../../src/models/index.js';
 import { applyRetention } from '../../../src/services/privacy.service.js';
+import { logMailer } from '../../../src/integrations/mailer/log.driver.js';
 
 /** T1 General and Search defaults (ADR-143); Privacy and data, export, integrations (ADR-144). */
 
@@ -219,6 +220,23 @@ describe('privacy and data', () => {
     expect((await Booking.find().lean()).map((booking) => booking.reference)).toEqual([
       'BKG-BBB222',
     ]);
+  });
+});
+
+describe('the test mailbox', () => {
+  it('lists the invite and reset links the log mailer would have sent', async () => {
+    const link = 'http://localhost:3001/set-password?token=abc123';
+    await logMailer.send({
+      to: 'new.user@example.com',
+      subject: 'Invitation',
+      text: `Set it: ${link}`,
+    });
+
+    const res = await admin('get', '/test-mailbox');
+
+    expect(res.status).toBe(200);
+    expectToMatchContract(res, 'get', '/api/v1/admin/test-mailbox');
+    expect(res.body.data[0]).toMatchObject({ to: 'new.user@example.com', link });
   });
 });
 

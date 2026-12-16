@@ -5630,6 +5630,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/test-mailbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invite and reset links while email is off
+         * @description While the server's email is off (the log driver) and outside production, the last 20
+         *     set-password and reset-password links it would have emailed, newest first, so the dashboard
+         *     can be tested end to end (ADR-146). Kept in memory, so a restart empties it. A 404 once
+         *     email is on or in production.
+         */
+        get: operations["testMailbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/integrations": {
         parameters: {
             query?: never;
@@ -22326,6 +22349,50 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    testMailbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The links. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "to": "new.editor@spaajibade.com",
+                     *           "subject": "You have been invited to the SPA Ajibade admin",
+                     *           "link": "https://admin.example.com/set-password?token=3f9c2a",
+                     *           "sentAt": "2026-12-16T09:00:00.000Z"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            to: string;
+                            subject: string;
+                            link: string;
+                            /** Format: date-time */
+                            sentAt: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };
     };

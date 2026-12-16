@@ -59,6 +59,7 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/privacy/requests': ['users_roles_settings'],
   '/api/v1/admin/export': ['users_roles_settings'],
   '/api/v1/admin/integrations': ['users_roles_settings'],
+  '/api/v1/admin/test-mailbox': ['users_roles_settings'],
 
   // Jobs are Careers roles; the other collections are tested per collection
   // below, since one route serves them all.

@@ -9,7 +9,11 @@ import {
   listPrivacyRequests,
   updateRetention,
 } from '../../services/privacy.service.js';
-import { exportAllContent, listIntegrations } from '../../services/site-admin.service.js';
+import {
+  exportAllContent,
+  listIntegrations,
+  listTestMailbox,
+} from '../../services/site-admin.service.js';
 import {
   toPrivacyFindResult,
   toPrivacyOverview,
@@ -77,4 +81,8 @@ export async function exportContentHandler(req: Request, res: Response): Promise
 
 export async function listIntegrationsHandler(_req: Request, res: Response): Promise<void> {
   res.json({ data: await listIntegrations() });
+}
+
+export function testMailboxHandler(_req: Request, res: Response): void {
+  res.json({ data: listTestMailbox() });
 }

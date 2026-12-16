@@ -7,6 +7,7 @@ import {
   getPrivacyHandler,
   listIntegrationsHandler,
   listPrivacyRequestsHandler,
+  testMailboxHandler,
   updateRetentionHandler,
 } from '../../controllers/admin/privacy.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
@@ -67,3 +68,6 @@ adminPrivacyRoutes.get(
 adminPrivacyRoutes.get('/export', ...guarded, exportContentHandler);
 
 adminPrivacyRoutes.get('/integrations', ...guarded, listIntegrationsHandler);
+
+// While email is off: the invite and reset links it would have sent (ADR-146).
+adminPrivacyRoutes.get('/test-mailbox', ...guarded, testMailboxHandler);
