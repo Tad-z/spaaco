@@ -567,13 +567,13 @@ describe('GET /api/v1/insights/{slug}', () => {
       expectToMatchContract(res, 'get', '/api/v1/insights/{slug}');
     });
 
-    it('reads "Read Article" to the uploaded PDF', async () => {
+    it('reads "Read the full article (PDF)" to the uploaded PDF', async () => {
       const pdf = await Media.create(makeDocumentMedia());
       await Insight.updateOne({ slug: TRADE_SECRETS }, { document: pdf._id });
 
       const res = await request(app).get(`/api/v1/insights/${TRADE_SECRETS}`);
 
-      expect(res.body.data.cta).toEqual({ label: 'Read Article', url: pdf.url });
+      expect(res.body.data.cta).toEqual({ label: 'Read the full article (PDF)', url: pdf.url });
     });
 
     it('reads "Watch Video" to the video', async () => {

@@ -201,9 +201,9 @@ export interface paths {
          * @description The full article body, or the video URL for video content, plus the author block,
          *     practice areas and three related insights.
          *
-         *     `cta` is the link rendered after the body: "Read Article" (to the external article or
-         *     the uploaded PDF) for an article, "Watch Video" for a video, and null for an article
-         *     with neither. `backLink` returns to the listing the insight belongs to — the Responsible
+         *     `cta` is the post's link: "Read Article" to the external article, "Read the full article
+         *     (PDF)" to its uploaded PDF (ADR-156), "Watch Video" for a video, and null for an article
+         *     with neither. The PDF button sits at the top, under the title, and opens in a new tab. `backLink` returns to the listing the insight belongs to — the Responsible
          *     Business page for a pro bono story, Insights & News for everything else.
          */
         get: operations["getInsight"];
@@ -7641,12 +7641,15 @@ export interface components {
             kind: "read_more" | "watch_video";
         };
         /**
-         * @description The link at the end of an article or video: "Read Article" to the external article or
-         *     uploaded PDF, or "Watch Video" to the video.
+         * @description The post's link: "Read Article" to the external article, "Read the full article (PDF)" to
+         *     the post's own uploaded PDF (ADR-156), "Read on {publisher}" for an external
+         *     publication, or "Watch Video" to the video. The PDF button goes at the top, under the
+         *     title, and opens in a new tab.
          */
         InsightDetailCta: {
             /**
              * @example Read Article
+             * @example Read the full article (PDF)
              * @example Watch Video
              */
             label: string;

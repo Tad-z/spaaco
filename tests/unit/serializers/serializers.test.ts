@@ -340,11 +340,11 @@ describe('insight serializer', () => {
       });
     });
 
-    it('reads "Read Article" to the uploaded PDF', () => {
+    it('reads "Read the full article (PDF)" to the uploaded PDF', () => {
       const document = makeDocumentMedia();
 
       expect(toDetailCta(makeInsight({ document }))).toEqual({
-        label: 'Read Article',
+        label: 'Read the full article (PDF)',
         url: document.url,
       });
     });

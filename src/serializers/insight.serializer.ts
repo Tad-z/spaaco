@@ -239,9 +239,13 @@ export function toCard(insight: InsightCardSource): InsightCard {
   };
 }
 
+/** The label when the link opens the post's own uploaded PDF (ADR-156). */
+export const PDF_CTA_LABEL = 'Read the full article (PDF)';
+
 /**
- * The link after the body (ADR-051). A video goes to its video; an article to
- * its external URL or its uploaded PDF, and has none when it has neither.
+ * The link for the post (ADR-051). A video goes to its video; an article to
+ * its external URL or its uploaded PDF, and has none when it has neither. The
+ * PDF reads "Read the full article (PDF)" (ADR-156).
  */
 export function toDetailCta(insight: InsightDetailSource): InsightDetailCta | null {
   if (insight.format === 'video') {
@@ -259,7 +263,7 @@ export function toDetailCta(insight: InsightDetailSource): InsightDetailCta | nu
   }
 
   const document = sharedDocument(insight);
-  return document ? { label: 'Read Article', url: document.url } : null;
+  return document ? { label: PDF_CTA_LABEL, url: document.url } : null;
 }
 
 /** The uploaded PDF, unless it is an external publication the firm may not share. */
