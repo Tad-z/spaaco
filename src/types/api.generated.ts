@@ -5084,9 +5084,9 @@ export interface paths {
          * Broken links and unused files
          * @description The "Broken and unused" screens (ADR-097). `brokenLinks` comes from the nightly
          *     check, stamped `checkedAt` (null until it has run once): links in the site's live
-         *     records (content, pages, legal pages and settings) to the old WordPress `/wp-content/`
-         *     folder that no redirect catches, and outside links that answer 404 or 410 or do not
-         *     answer at all.
+         *     records (content, pages, legal pages and settings) to the firm's old WordPress
+         *     `/wp-content/` folder that no redirect catches. Other sites' links are not checked
+         *     (ADR-158).
          *     `unused` is worked out on each request, so it is never stale: every file nothing
          *     references, newest first, with their count and total size.
          */
@@ -11685,12 +11685,12 @@ export interface components {
             }[];
         };
         /**
-         * @description `old_wordpress` is a link into the old site's `/wp-content/` folder with no redirect;
-         *     `not_found` an outside page answering 404 or 410; `unreachable` one that did not
-         *     answer within the time allowed.
+         * @description A link into the firm's old WordPress `/wp-content/` folder (a site path, or an address on
+         *     spaajibade.com or www.spaajibade.com) with no redirect. Other sites' links are not
+         *     checked (ADR-158).
          * @enum {string}
          */
-        BrokenLinkReason: "old_wordpress" | "not_found" | "unreachable";
+        BrokenLinkReason: "old_wordpress";
         /** @description One record holding the link, and the field it is in. */
         LinkPlace: {
             collection: string;
@@ -11709,8 +11709,6 @@ export interface components {
              * @description When the nightly link check last ran; null before its first run.
              */
             checkedAt: string | null;
-            /** @description Outside links the last run left unchecked, past its cap of 300. */
-            skipped: number;
             brokenLinks: components["schemas"]["BrokenLink"][];
             unused: {
                 count: number;

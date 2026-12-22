@@ -21,7 +21,5 @@ export interface IBrokenLink {
 export interface ILinkReport {
   key: 'media';
   checkedAt: Date;
-  /** External links the run had to leave unchecked, past the per-run cap. */
-  skipped: number;
   brokenLinks: IBrokenLink[];
 }

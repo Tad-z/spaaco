@@ -107,8 +107,6 @@ export const MEDIA_LIBRARY = {
   tagsPerFile: 20,
   /** Ids one bulk "Move to Trash" takes. */
   bulkTrashMax: 500,
-  /** External links checked per nightly run, and how. */
-  linkCheck: { maxUrls: 300, concurrency: 5, timeoutMs: 8000 },
   /** The nightly report is skipped on boot if the last one is younger than this. */
   reportMinAgeMs: 20 * 60 * 60 * 1000,
 } as const;

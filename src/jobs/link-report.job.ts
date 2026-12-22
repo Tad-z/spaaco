@@ -5,7 +5,7 @@ import { lastReportAt, runLinkReport } from '../services/link-report.service.js'
 /**
  * The nightly broken-links check (ADR-097). Daily, and once shortly after boot
  * unless the last report is recent: a host that restarts often would otherwise
- * either never run it or re-check every outside link on each restart.
+ * either never run it or re-scan the whole site on each restart.
  */
 
 const run = async (): Promise<void> => {
@@ -13,10 +13,7 @@ const run = async (): Promise<void> => {
   if (last !== null && Date.now() - last.getTime() < MEDIA_LIBRARY.reportMinAgeMs) return;
 
   const report = await runLinkReport();
-  logger.info(
-    { broken: report.brokenLinks.length, skipped: report.skipped },
-    'checked the site for broken links'
-  );
+  logger.info({ broken: report.brokenLinks.length }, 'checked the site for broken links');
 };
 
 const safeRun = (): void => {

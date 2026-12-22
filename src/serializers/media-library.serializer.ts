@@ -39,7 +39,6 @@ export function toMediaReport(
 ): MediaReport {
   return {
     checkedAt: links ? links.checkedAt.toISOString() : null,
-    skipped: links?.skipped ?? 0,
     brokenLinks: (links?.brokenLinks ?? []).map((link) => ({
       url: link.url,
       reason: link.reason,

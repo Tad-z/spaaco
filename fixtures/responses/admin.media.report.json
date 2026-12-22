@@ -1,7 +1,6 @@
 {
   "data": {
     "checkedAt": "2026-12-10T02:00:00.000Z",
-    "skipped": 0,
     "brokenLinks": [
       {
         "url": "/wp-content/uploads/2021/03/newsletter-march-2021.pdf",
@@ -18,18 +17,6 @@
             "id": "665f00000000000000000202",
             "label": "Kolawole Mayomi",
             "field": "biography"
-          }
-        ]
-      },
-      {
-        "url": "https://old-partner.example/report",
-        "reason": "not_found",
-        "places": [
-          {
-            "collection": "pages",
-            "id": "665f00000000000000000203",
-            "label": "responsible-business",
-            "field": "sections.2.body"
           }
         ]
       }

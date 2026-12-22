@@ -20,7 +20,6 @@ const linkReportSchema = new Schema<ILinkReport>(
   {
     key: { type: String, required: true, unique: true, enum: ['media'], default: 'media' },
     checkedAt: { type: Date, required: true },
-    skipped: { type: Number, default: 0 },
     brokenLinks: { type: [brokenLinkSchema], default: [] },
   },
   { strict: 'throw', versionKey: false }

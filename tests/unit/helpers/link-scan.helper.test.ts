@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findLinks, replaceLink } from '../../../src/helpers/link-scan.helper.js';
+import { findLinks, isWordPressLink, replaceLink } from '../../../src/helpers/link-scan.helper.js';
 
 /** Finding and swapping links in stored records (ADR-097). */
 
@@ -38,5 +38,15 @@ describe('replaceLink', () => {
     expect(changed).toEqual({
       body: '<a href="https://cdn.example/a.pdf">x</a> https://old.site/wp-content/a.pdf /wp-content/a.pdf2',
     });
+  });
+});
+
+describe('isWordPressLink (ADR-158)', () => {
+  it('counts only the firm’s own old uploads', () => {
+    expect(isWordPressLink('/wp-content/uploads/a.pdf')).toBe(true);
+    expect(isWordPressLink('https://spaajibade.com/wp-content/a.pdf')).toBe(true);
+    expect(isWordPressLink('http://www.spaajibade.com/wp-content/a.pdf')).toBe(true);
+    expect(isWordPressLink('https://other.example/wp-content/a.pdf')).toBe(false);
+    expect(isWordPressLink('https://spaajibade.com.evil.example/wp-content/a.pdf')).toBe(false);
   });
 });

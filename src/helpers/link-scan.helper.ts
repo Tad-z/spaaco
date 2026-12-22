@@ -23,7 +23,13 @@ export interface FoundLink {
   readonly field: string;
 }
 
-export const isWordPressLink = (url: string): boolean => /\/wp-content\//i.test(url);
+/**
+ * A link into the firm's own old WordPress uploads (ADR-158): a site path, or
+ * an address on spaajibade.com. Another site's `/wp-content/` is not ours.
+ */
+const OWN_WORDPRESS = /^(?:https?:\/\/(?:www\.)?spaajibade\.com)?\/wp-content\//i;
+
+export const isWordPressLink = (url: string): boolean => OWN_WORDPRESS.test(url);
 
 /** Every link in a value, with the field it sits in, in document order. */
 export function findLinks(value: unknown, path = ''): FoundLink[] {

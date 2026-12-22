@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import sharp from 'sharp';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { buildTestApp } from '../../support/build-app.js';
 import { setupTestDb } from '../../support/setup-db.js';
@@ -8,7 +8,7 @@ import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
 import { makeInsightDoc, makePracticeAreaDoc } from '../../support/factories.js';
 import { Draft, Insight, Media, PracticeArea, Redirect } from '../../../src/models/index.js';
-import { runLinkReport, setLinkChecker } from '../../../src/services/link-report.service.js';
+import { runLinkReport } from '../../../src/services/link-report.service.js';
 
 /**
  * The media library's folders, tags, bulk upload, bulk Trash and the broken
@@ -200,16 +200,10 @@ describe('bulk upload (ADR-096)', () => {
 
 describe('the broken and unused report (ADR-097)', () => {
   const OLD = '/wp-content/uploads/2021/03/newsletter-march-2021.pdf';
-  const DEAD = 'https://old-partner.example/report';
+  const OWN = 'https://www.spaajibade.com/wp-content/uploads/2020/brochure.pdf';
+  // Another site's WordPress upload and an outside page: neither is ours to check (ADR-158).
+  const DEAD = 'https://old-partner.example/wp-content/uploads/report.pdf';
   const LIVE = 'https://www.linkedin.com/company/spa-ajibade';
-
-  beforeEach(() => {
-    setLinkChecker((url) => Promise.resolve({ status: url === DEAD ? 404 : 200 }));
-  });
-
-  afterEach(() => {
-    setLinkChecker(undefined);
-  });
 
   const upload = async (): Promise<string> => {
     const res = await request(app)
@@ -225,13 +219,13 @@ describe('the broken and unused report (ADR-097)', () => {
     const insight = await Insight.create(
       makeInsightDoc({
         title: 'Newsletter: March 2021',
-        body: `<p>Read <a href="${OLD}">the newsletter</a>, <a href="${DEAD}">the report</a> and <a href="${LIVE}">us</a>.</p>`,
+        body: `<p>Read <a href="${OLD}">the newsletter</a>, <a href="${OWN}">the brochure</a>, <a href="${DEAD}">the report</a> and <a href="${LIVE}">us</a>.</p>`,
       })
     );
     return insight._id.toHexString();
   };
 
-  it('lists old WordPress links and dead outside links, and every unused file', async () => {
+  it('lists only our own old WordPress links, and every unused file', async () => {
     const insightId = await withLinks();
     const unusedId = await upload();
     await runLinkReport();
@@ -248,7 +242,7 @@ describe('the broken and unused report (ADR-097)', () => {
           { collection: 'insights', id: insightId, label: 'Newsletter: March 2021', field: 'body' },
         ],
       },
-      expect.objectContaining({ url: DEAD, reason: 'not_found' }),
+      expect.objectContaining({ url: OWN, reason: 'old_wordpress' }),
     ]);
     expect(res.body.data.unused.items.map((m: { id: string }) => m.id)).toContain(unusedId);
     expect(res.body.data.unused.count).toBe(res.body.data.unused.items.length);
@@ -260,18 +254,7 @@ describe('the broken and unused report (ADR-097)', () => {
 
     const report = await runLinkReport();
 
-    expect(report.brokenLinks.map((link) => link.url)).toEqual([DEAD]);
-  });
-
-  it('calls a link that does not answer unreachable', async () => {
-    await withLinks();
-    setLinkChecker((url) =>
-      url === DEAD ? Promise.reject(new Error('timeout')) : Promise.resolve({ status: 200 })
-    );
-
-    const report = await runLinkReport();
-
-    expect(report.brokenLinks.find((link) => link.url === DEAD)?.reason).toBe('unreachable');
+    expect(report.brokenLinks.map((link) => link.url)).toEqual([OWN]);
   });
 
   it('points the link at a library file everywhere, with a redirect from the old address', async () => {
@@ -302,13 +285,13 @@ describe('the broken and unused report (ADR-097)', () => {
 
     const insight = await Insight.findById(insightId).lean();
     expect(insight?.body).toContain(`href="${file?.url ?? ''}"`);
-    expect(insight?.body).not.toContain('/wp-content/');
+    expect(insight?.body).not.toContain(OLD);
     const draft = await Draft.findOne({ key: insightId }).lean<{ data: { body: string } }>();
     expect(draft?.data.body).not.toContain('/wp-content/');
     expect(await Redirect.exists({ from: OLD })).not.toBeNull();
 
     const report = await request(app).get(`${base}/report`).set('Authorization', auth());
-    expect(report.body.data.brokenLinks.map((l: { url: string }) => l.url)).toEqual([DEAD]);
+    expect(report.body.data.brokenLinks.map((l: { url: string }) => l.url)).toEqual([OWN]);
     // The file is now used by the insight, so it has left the unused list.
     expect(report.body.data.unused.items.map((m: { id: string }) => m.id)).not.toContain(mediaId);
   });

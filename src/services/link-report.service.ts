@@ -1,6 +1,5 @@
 import mongoose from 'mongoose';
 import type { Model, Types } from 'mongoose';
-import { MEDIA_LIBRARY } from '../config/constants.js';
 import { CONTENT_COLLECTIONS } from '../constants/content-collections.js';
 import type { CacheEntity } from '../constants/cache-tags.js';
 import { NotFoundError, ValidationError } from '../core/errors.js';
@@ -21,15 +20,14 @@ import { invalidateEntity } from './cache.service.js';
 import { createRedirect } from './redirect.service.js';
 import { record } from './audit.service.js';
 import type { IBrokenLink, ILinkPlace, ILinkReport } from '../interfaces/link-report.interface.js';
-import type { BrokenLinkReason } from '../types/api.js';
 
 /**
  * The broken-links report and its fix (ADR-097).
  *
  * Nightly, every live record is searched for links (`link-scan.helper.ts`).
- * A link into the old WordPress `/wp-content/` folder is broken unless a
- * redirect catches it; an outside link is broken when it answers 404 or 410,
- * or not at all within the timeout. The result is one stored document.
+ * A link into the firm's old WordPress `/wp-content/` folder is broken unless
+ * a redirect catches it. Other sites are never asked (ADR-158). The result is
+ * one stored document.
  *
  * A fix rewrites the address in every record and draft holding it, clears
  * those pages' caches, and can add a redirect from the old site path.
@@ -111,62 +109,7 @@ export async function linkedUrls(): Promise<Set<string>> {
   return new Set((await collectLinks()).keys());
 }
 
-/** `fetch`, replaceable in tests, which must never reach the network. */
-type Fetch = (url: string, init: RequestInit) => Promise<{ status: number }>;
-
-let fetchImpl: Fetch = (url, init) => fetch(url, init);
-
-export function setLinkChecker(next: Fetch | undefined): void {
-  fetchImpl = next ?? ((url, init) => fetch(url, init));
-}
-
-/**
- * Why an outside link is broken, or null when it is fine.
- *
- * Only 404 and 410 count as "not found": a 403 or a 999 is usually a site
- * refusing robots, and calling it broken would bury the real ones. Some
- * servers refuse HEAD, so a 405 or 501 is retried as a GET.
- */
-async function checkExternal(url: string): Promise<BrokenLinkReason | null> {
-  const target = url.replace(/&amp;/g, '&');
-  const ask = async (method: 'HEAD' | 'GET'): Promise<number> =>
-    (
-      await fetchImpl(target, {
-        method,
-        redirect: 'follow',
-        signal: AbortSignal.timeout(MEDIA_LIBRARY.linkCheck.timeoutMs),
-      })
-    ).status;
-
-  try {
-    let status = await ask('HEAD');
-    if (status === 405 || status === 501) status = await ask('GET');
-    return status === 404 || status === 410 ? 'not_found' : null;
-  } catch {
-    return 'unreachable';
-  }
-}
-
-/** Run `task` over `items`, at most `limit` at a time. */
-async function inPool<T, R>(
-  items: readonly T[],
-  limit: number,
-  task: (item: T) => Promise<R>
-): Promise<R[]> {
-  const results: R[] = new Array<R>(items.length);
-  let next = 0;
-  const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const index = next;
-      next += 1;
-      results[index] = await task(items[index] as T);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
-}
-
-/** Check every link on the site and store the result. The nightly job's body. */
+/** Check the site's own old links and store the result. The nightly job's body. */
 export async function runLinkReport(): Promise<ILinkReport> {
   const links = await collectLinks();
   const broken: IBrokenLink[] = [];
@@ -178,20 +121,7 @@ export async function runLinkReport(): Promise<ILinkReport> {
     broken.push({ url, reason: 'old_wordpress', places: links.get(url) ?? [] });
   }
 
-  const external = [...links.keys()].filter((url) => !isWordPressLink(url));
-  const checked = external.slice(0, MEDIA_LIBRARY.linkCheck.maxUrls);
-  const verdicts = await inPool(checked, MEDIA_LIBRARY.linkCheck.concurrency, checkExternal);
-  checked.forEach((url, index) => {
-    const reason = verdicts[index];
-    if (reason) broken.push({ url, reason, places: links.get(url) ?? [] });
-  });
-
-  const report: ILinkReport = {
-    key: 'media',
-    checkedAt: new Date(),
-    skipped: external.length - checked.length,
-    brokenLinks: broken,
-  };
+  const report: ILinkReport = { key: 'media', checkedAt: new Date(), brokenLinks: broken };
   await LinkReport.replaceOne({ key: 'media' }, report, { upsert: true });
   return report;
 }
@@ -205,7 +135,14 @@ export async function lastReportAt(): Promise<Date | null> {
 }
 
 export async function getLinkReport(): Promise<ILinkReport | null> {
-  return LinkReport.findOne({ key: 'media' }).lean<ILinkReport | null>();
+  const report = await LinkReport.findOne({ key: 'media' }).lean<ILinkReport | null>();
+  // A report stored before ADR-158 may still hold other sites' links.
+  return report
+    ? {
+        ...report,
+        brokenLinks: report.brokenLinks.filter((link) => isWordPressLink(link.url)),
+      }
+    : null;
 }
 
 export interface FixLinkInput {
