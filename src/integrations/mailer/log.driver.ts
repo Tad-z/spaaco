@@ -18,7 +18,7 @@ export interface AccountLinkMail {
   readonly sentAt: string;
 }
 
-/** The last invite and reset links, newest first, for the test mailbox (ADR-146). */
+/** The last reset links, newest first, for the test mailbox (ADR-146). */
 const recent: AccountLinkMail[] = [];
 
 export const recentAccountLinks = (): readonly AccountLinkMail[] => recent;
@@ -32,7 +32,7 @@ export const logMailer: IMailer = {
         subject: mail.subject,
         recipientDomain: domainOf(mail.to),
         bytes: mail.text.length,
-        // Outside production, invite and reset links are logged so they can be
+        // Outside production, reset links are logged so they can be
         // tested before email is switched on (ADR-145). They carry no PII.
         ...(config.NODE_ENV !== 'production' ? accountLinks(mail.text) : {}),
       },
@@ -56,7 +56,7 @@ export const logMailer: IMailer = {
 };
 
 const accountLinks = (text: string): { links?: string[] } => {
-  const links = text.match(/https?:\/\/\S*\/(?:set-password|reset-password)\?token=[^\s"<]+/g);
+  const links = text.match(/https?:\/\/\S*\/reset-password\?token=[^\s"<]+/g);
   return links === null ? {} : { links };
 };
 

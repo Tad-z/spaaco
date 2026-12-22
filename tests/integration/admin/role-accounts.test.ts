@@ -38,8 +38,8 @@ describe('creating the role accounts', () => {
   it('creates one account per role on an empty database', async () => {
     const result = await ensureRoleAccounts(PASSWORDS);
 
-    expect(result.created.sort()).toEqual(['admin', 'business_dev', 'editor', 'hr']);
-    expect(await User.countDocuments()).toBe(4);
+    expect(result.created.sort()).toEqual(['admin', 'business_dev', 'hr']);
+    expect(await User.countDocuments()).toBe(3);
 
     const hr = await User.findOne({ username: 'hr' }).lean();
     expect(hr?.role).toBe('hr');
@@ -54,7 +54,7 @@ describe('creating the role accounts', () => {
     const second = await ensureRoleAccounts(PASSWORDS);
 
     expect(second.created).toEqual([]);
-    expect(await User.countDocuments()).toBe(4);
+    expect(await User.countDocuments()).toBe(3);
 
     // The point: a restart must not undo a change the firm made.
     const admin = await User.findOne({ username: 'admin' }).lean();
@@ -87,7 +87,7 @@ describe('creating the role accounts', () => {
 
     const res = await request(app)
       .post('/api/v1/admin/auth/login')
-      .send({ username: 'editor', password: PASSWORDS.EDITOR_PASSWORD });
+      .send({ username: 'business_dev', password: PASSWORDS.BIZDEV_PASSWORD });
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body.data.accessToken).toBeTruthy();

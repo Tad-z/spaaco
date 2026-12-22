@@ -44,6 +44,7 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/users/:id/revoke-sessions': ['users_roles_settings'],
   '/api/v1/admin/users/:id/role': ['users_roles_settings'],
   '/api/v1/admin/users/:id/password-reset': ['users_roles_settings'],
+  '/api/v1/admin/users/:id/temporary-password': ['users_roles_settings'],
   '/api/v1/admin/users/:id/deactivate': ['users_roles_settings'],
   '/api/v1/admin/users/:id/reactivate': ['users_roles_settings'],
   '/api/v1/admin/users/:id/activity': ['users_roles_settings'],
@@ -228,8 +229,12 @@ const concretePath = (path: string): string =>
 const BODIES: Record<string, Record<string, unknown>> = {
   'post /api/v1/admin/users': {
     name: 'Role Check',
-    email: 'role-check@spaajibade.test',
+    username: 'role.check',
     role: 'business_dev',
+    temporaryPassword: 'a-one-time-password',
+  },
+  'post /api/v1/admin/users/:id/temporary-password': {
+    temporaryPassword: 'a-one-time-password',
   },
   'post /api/v1/admin/users/:id/role': { role: 'hr' },
   'patch /api/v1/admin/users/:id': { name: 'Renamed' },
@@ -327,7 +332,6 @@ describe('the route inventory', () => {
           '/auth/login/verify',
           '/auth/refresh',
           '/auth/logout',
-          '/auth/invitations/accept',
           '/auth/password/forgot',
           '/auth/password/reset',
           '/auth/links/check',

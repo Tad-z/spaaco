@@ -3,8 +3,8 @@ import { AccountToken, User } from '../models/index.js';
 import { AUTH } from '../config/constants.js';
 import { ConflictError, NotFoundError, ValidationError } from '../core/errors.js';
 import { randomToken, sha256 } from '../helpers/hash.helper.js';
-import { inviteEmail, resetEmail } from '../templates/emails/account.template.js';
-import { setPassword } from './password.service.js';
+import { resetEmail } from '../templates/emails/account.template.js';
+import { hashPassword, setPassword, setTemporaryPassword } from './password.service.js';
 import { sendMail } from './notify.service.js';
 import { record } from './audit.service.js';
 import { fieldChanges } from '../helpers/audit-diff.helper.js';
@@ -16,17 +16,18 @@ import type { AccountTokenPurpose } from '../interfaces/account-token.interface.
 import type { Permission } from '../constants/permissions.js';
 
 /**
- * Invitations and password resets (ADR-080).
+ * New accounts with a one-time password (ADR-161), and password resets
+ * (ADR-080).
  *
- * Both are emailed links carrying a random token, stored only as a hash,
- * single use and expiring: 7 days for an invitation, 30 minutes for a reset.
- * Issuing a new link of either kind voids the user's earlier ones.
+ * The IT manager adds a person with a one-time password, which they replace
+ * at first sign-in. A reset is an emailed link carrying a random token, stored
+ * only as a hash, single use and valid for 30 minutes; a new one voids the
+ * earlier ones.
  */
 
-type LinkPurpose = Exclude<AccountTokenPurpose, 'login_challenge'>;
+type LinkPurpose = Extract<AccountTokenPurpose, 'password_reset'>;
 
 const TTL_MS: Record<LinkPurpose, number> = {
-  invite: AUTH.inviteTtlDays * 86_400_000,
   password_reset: AUTH.resetTtlMinutes * 60_000,
 };
 
@@ -51,7 +52,7 @@ const badLink = (): ValidationError =>
 
 const liveLink = (token: string): Record<string, unknown> => ({
   tokenHash: sha256(token),
-  purpose: { $in: ['invite', 'password_reset'] },
+  purpose: 'password_reset',
   usedAt: null,
   expiresAt: { $gt: new Date() },
 });
@@ -66,43 +67,29 @@ async function redeem(token: string, purpose: LinkPurpose): Promise<{ user: Type
   return claimed;
 }
 
-/** Derive a free username from an email's local part. */
-async function usernameFrom(email: string): Promise<string> {
-  const base =
-    (email.split('@')[0] ?? 'user')
-      .toLowerCase()
-      .replace(/[^a-z0-9._-]/g, '')
-      .replace(/^[^a-z]+/, '')
-      .slice(0, 34) || 'user';
-
-  for (let n = 0; n < 100; n += 1) {
-    const candidate = n === 0 ? base : `${base}${String(n + 1)}`;
-    if (!(await User.exists({ username: candidate }))) return candidate;
-  }
-  return `${base}-${randomToken().slice(0, 4).toLowerCase()}`;
-}
-
-export interface InviteInput {
-  readonly email: string;
+export interface CreateUserInput {
   readonly name: string;
-  readonly username?: string | undefined;
+  readonly username: string;
   readonly role: string;
+  readonly temporaryPassword: string;
+  readonly email?: string | null | undefined;
   readonly person?: string | null | undefined;
   /** The IT manager's pick (ADR-148); absent or null uses the role's. */
   readonly permissions?: readonly Permission[] | null | undefined;
 }
 
-export async function inviteUser(
-  input: InviteInput,
+/** Add a person with a one-time password they must replace (ADR-161). */
+export async function createUser(
+  input: CreateUserInput,
   actor: Types.ObjectId
 ): Promise<UserWithPermissions> {
-  const email = input.email.toLowerCase();
-  if (await User.exists({ email })) {
+  const email = typeof input.email === 'string' ? input.email.toLowerCase() : null;
+  if (email !== null && (await User.exists({ email }))) {
     throw new ConflictError('An account with that email already exists', [
       { path: 'email', message: 'already in use' },
     ]);
   }
-  if (input.username !== undefined && (await User.exists({ username: input.username }))) {
+  if (await User.exists({ username: input.username })) {
     throw new ConflictError('An account with that username already exists', [
       { path: 'username', message: 'already in use' },
     ]);
@@ -111,36 +98,54 @@ export async function inviteUser(
   await assertPersonLinkable(input.person);
 
   const created = await User.create({
-    username: input.username ?? (await usernameFrom(email)),
+    username: input.username,
     name: input.name,
     email,
-    passwordHash: null,
-    invitePending: true,
+    passwordHash: await hashPassword(input.temporaryPassword),
+    mustChangePassword: true,
     role: input.role,
     person: input.person ?? null,
     ...(Array.isArray(input.permissions) ? { permissions: input.permissions } : {}),
   });
 
-  const token = await issueLink(created._id, 'invite');
-  await sendMail({ to: email, ...inviteEmail(input.name, token, AUTH.inviteTtlDays) });
   await record({
     actor,
-    action: 'user.invite',
+    action: 'user.create',
     entity: 'User',
     entityId: created._id,
-    changes: fieldChanges({}, created.toObject<IUser>() as unknown as Record<string, unknown>, [
-      'role',
-      'permissions',
-    ]),
+    changes: [
+      ...fieldChanges({}, created.toObject<IUser>() as unknown as Record<string, unknown>, [
+        'role',
+        'permissions',
+      ]),
+      { field: 'password', before: null, after: null },
+    ],
   });
 
   return withUserPermissions(created.toObject<IUser>());
 }
 
-export async function acceptInvite(token: string, password: string): Promise<void> {
-  const { user } = await redeem(token, 'invite');
-  await setPassword(user, password);
-  await record({ actor: user, action: 'user.invite.accept', entity: 'User', entityId: user });
+/** A new one-time password for someone who forgot theirs (ADR-161). */
+export async function giveTemporaryPassword(
+  id: string,
+  temporaryPassword: string,
+  actor: Types.ObjectId
+): Promise<UserWithPermissions> {
+  const user = await User.findById(id).select('_id').lean<{ _id: Types.ObjectId } | null>();
+  if (!user) throw new NotFoundError('User');
+
+  await setTemporaryPassword(user._id, temporaryPassword);
+  await record({
+    actor,
+    action: 'user.temporary_password',
+    entity: 'User',
+    entityId: user._id,
+    changes: [{ field: 'password', before: null, after: null }],
+  });
+
+  const updated = await User.findById(user._id).lean<IUser | null>();
+  if (!updated) throw new NotFoundError('User');
+  return withUserPermissions(updated);
 }
 
 async function sendReset(user: IUser): Promise<void> {

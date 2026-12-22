@@ -5,7 +5,7 @@ import { buildTestApp } from '../../support/build-app.js';
 import { setupTestDb } from '../../support/setup-db.js';
 import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
-import { AuditLog, Person, User } from '../../../src/models/index.js';
+import { AuditLog, Person, RefreshToken, User } from '../../../src/models/index.js';
 import { setMailer } from '../../../src/services/notify.service.js';
 import type { SentMail } from '../../../src/interfaces/integrations/mailer.interface.js';
 import { makePersonDoc } from '../../support/factories.js';
@@ -77,48 +77,91 @@ describe('GET /api/v1/admin/users', () => {
   });
 });
 
-describe('POST /api/v1/admin/users (invite)', () => {
-  it('creates an invited account and emails a link, never a password', async () => {
+describe('POST /api/v1/admin/users (ADR-161)', () => {
+  it('creates an active account with a one-time password and sends no email', async () => {
     const token = await asAdmin();
 
     const res = await request(app)
       .post('/api/v1/admin/users')
       .set('Authorization', `Bearer ${token}`)
-      .send({ email: 'New.Associate@Spaajibade.Test', name: 'New Associate', role: 'hr' });
+      .send({
+        name: 'New Associate',
+        username: 'new.associate',
+        role: 'hr',
+        temporaryPassword: 'a-one-time-password',
+      });
 
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     expectToMatchContract(res, 'post', '/api/v1/admin/users');
     expect(res.body.data).toMatchObject({
       username: 'new.associate',
-      email: 'new.associate@spaajibade.test',
-      status: 'invited',
-      twoFactorEnabled: false,
+      email: null,
+      status: 'active',
+      mustChangePassword: true,
     });
-    expect(sent).toHaveLength(1);
-    expect(sent[0]?.text).toMatch(/set-password\?token=/);
-    expect(await AuditLog.countDocuments({ action: 'user.invite' })).toBe(1);
+    expect(sent).toHaveLength(0);
+    const entry = await AuditLog.findOne({ action: 'user.create' }).lean();
+    expect(JSON.stringify(entry)).not.toContain('a-one-time-password');
   });
 
-  it('rejects an email already on an account with 409', async () => {
+  it('rejects a username already on an account with 409', async () => {
     const token = await asAdmin();
-    await createTestUser({ email: 'taken@spaajibade.test' });
+    await createTestUser({ username: 'taken' });
 
     const res = await request(app)
       .post('/api/v1/admin/users')
       .set('Authorization', `Bearer ${token}`)
-      .send({ email: 'taken@spaajibade.test', name: 'Someone Else', role: 'hr' });
+      .send({
+        name: 'Someone Else',
+        username: 'taken',
+        role: 'hr',
+        temporaryPassword: 'x'.repeat(12),
+      });
 
     expect(res.status).toBe(409);
     expectToMatchContract(res, 'post', '/api/v1/admin/users');
   });
 
-  it('rejects an invitation with no role', async () => {
+  it('rejects a one-time password shorter than 12 characters', async () => {
     const res = await request(app)
       .post('/api/v1/admin/users')
       .set('Authorization', `Bearer ${await asAdmin()}`)
-      .send({ email: 'noroles@spaajibade.test', name: 'Ada' });
+      .send({ name: 'Ada', username: 'ada', role: 'hr', temporaryPassword: 'short' });
 
     expect(res.status).toBe(400);
+  });
+});
+
+describe('POST /api/v1/admin/users/{id}/temporary-password', () => {
+  it('replaces the password, signs them out and holds the account until they choose', async () => {
+    const { user } = await createTestUser({ role: 'hr', username: 'forgot' });
+    await RefreshToken.create({
+      user: user._id,
+      tokenHash: 'h'.repeat(64),
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    const res = await request(app)
+      .post(`/api/v1/admin/users/${user._id.toString()}/temporary-password`)
+      .set('Authorization', `Bearer ${await asAdmin()}`)
+      .send({ temporaryPassword: 'a-new-one-time-password' });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expectToMatchContract(res, 'post', '/api/v1/admin/users/{id}/temporary-password');
+    expect(res.body.data.mustChangePassword).toBe(true);
+    expect(await RefreshToken.countDocuments({ user: user._id, revokedAt: null })).toBe(0);
+    const entry = await AuditLog.findOne({ action: 'user.temporary_password' }).lean();
+    expect(entry?.changes).toEqual([{ field: 'password', before: null, after: null }]);
+  });
+
+  it('answers 404 for an unknown user', async () => {
+    const res = await request(app)
+      .post('/api/v1/admin/users/665f1a2b3c4d5e6f70819293/temporary-password')
+      .set('Authorization', `Bearer ${await asAdmin()}`)
+      .send({ temporaryPassword: 'a-new-one-time-password' });
+
+    expect(res.status).toBe(404);
+    expectToMatchContract(res, 'post', '/api/v1/admin/users/{id}/temporary-password');
   });
 });
 

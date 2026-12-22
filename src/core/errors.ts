@@ -69,6 +69,16 @@ export class ForbiddenError extends AppError {
   }
 }
 
+/** A one-time password must be replaced before anything else (ADR-161). */
+export class PasswordChangeRequiredError extends AppError {
+  readonly statusCode = 403;
+  readonly code = 'PASSWORD_CHANGE_REQUIRED';
+
+  constructor() {
+    super('Choose your own password before continuing');
+  }
+}
+
 export class NotFoundError extends AppError {
   readonly statusCode = 404;
   readonly code = 'NOT_FOUND';

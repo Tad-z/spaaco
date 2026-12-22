@@ -78,6 +78,14 @@ const envSchema = z.object({
   HR_PASSWORD: optionalString,
   BIZDEV_PASSWORD: optionalString,
 
+  // --- one-time passwords for `npm run db:setup-role-accounts` (ADR-161) ---
+  // Used only when that script creates or resets an account; the holder
+  // replaces it at first sign-in.
+  ADMIN_TEMP_PASSWORD: optionalString,
+  BUSINESS_DEV_TEMP_PASSWORD: optionalString,
+  COO_TEMP_PASSWORD: optionalString,
+  HR_TEMP_PASSWORD: optionalString,
+
   // --- integration drivers ---
   STORAGE_PUBLIC_DRIVER: z.enum(['local', 'cloudinary']).default('local'),
   /** Where the local image driver writes. Served at /uploads outside production. */

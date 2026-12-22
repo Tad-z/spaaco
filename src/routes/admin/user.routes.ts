@@ -3,7 +3,7 @@ import {
   changeRoleHandler,
   deactivateUserHandler,
   getUserHandler,
-  inviteUserHandler,
+  createUserHandler,
   listActivityHandler,
   listAuditLogsHandler,
   listUserActivityHandler,
@@ -11,6 +11,7 @@ import {
   reactivateUserHandler,
   revokeUserSessionsHandler,
   sendPasswordResetHandler,
+  temporaryPasswordHandler,
   updateUserHandler,
 } from '../../controllers/admin/user.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
@@ -20,10 +21,11 @@ import { noStore } from '../../middlewares/cache-headers.middleware.js';
 import { idParams, pagination } from '../../validators/common.validator.js';
 import {
   deactivateBody,
-  inviteUserBody,
+  createUserBody,
   listActivityQuery,
   listAuditQuery,
   roleChangeBody,
+  temporaryPasswordBody,
   updateUserBody,
 } from '../../validators/auth.validator.js';
 
@@ -41,7 +43,7 @@ const guards = [noStore, requireAuth(), requirePermission('users_roles_settings'
 const byId = validate({ params: idParams });
 
 adminUserRoutes.get('/users', ...guards, validate({ query: pagination }), listUsersHandler);
-adminUserRoutes.post('/users', ...guards, validate({ body: inviteUserBody }), inviteUserHandler);
+adminUserRoutes.post('/users', ...guards, validate({ body: createUserBody }), createUserHandler);
 adminUserRoutes.get('/users/:id', ...guards, byId, getUserHandler);
 adminUserRoutes.patch(
   '/users/:id',
@@ -56,6 +58,13 @@ adminUserRoutes.post(
   changeRoleHandler
 );
 adminUserRoutes.post('/users/:id/password-reset', ...guards, byId, sendPasswordResetHandler);
+// For staff who forgot their password and have no email (ADR-161).
+adminUserRoutes.post(
+  '/users/:id/temporary-password',
+  ...guards,
+  validate({ params: idParams, body: temporaryPasswordBody }),
+  temporaryPasswordHandler
+);
 adminUserRoutes.post(
   '/users/:id/deactivate',
   ...guards,

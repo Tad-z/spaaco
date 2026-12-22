@@ -1,10 +1,10 @@
 import type { Types } from 'mongoose';
 
 /** What a single-use account token is for (ADR-080). */
-export type AccountTokenPurpose = 'invite' | 'password_reset' | 'login_challenge';
+export type AccountTokenPurpose = 'password_reset' | 'login_challenge';
 
 /**
- * A single-use, expiring token: an invitation link, a reset link, or the
+ * A single-use, expiring token: a reset link, or the
  * challenge between the password step and the code step of a sign-in.
  *
  * Stored as a SHA-256 hash, like refresh tokens, so a database dump yields no

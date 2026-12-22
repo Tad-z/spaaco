@@ -9,7 +9,7 @@ import {
   listUserActivity,
   reactivateUser,
 } from '../../services/user-lifecycle.service.js';
-import { inviteUser, sendResetFor } from '../../services/account.service.js';
+import { createUser, giveTemporaryPassword, sendResetFor } from '../../services/account.service.js';
 import { listActivity, listAuditLogs, record } from '../../services/audit.service.js';
 import {
   toActivityEntry,
@@ -23,10 +23,11 @@ import { readBody, readParams, readQuery } from '../../middlewares/validate.midd
 import { idParams, pagination } from '../../validators/common.validator.js';
 import {
   deactivateBody,
-  inviteUserBody,
+  createUserBody,
   listActivityQuery,
   listAuditQuery,
   roleChangeBody,
+  temporaryPasswordBody,
   updateUserBody,
 } from '../../validators/auth.validator.js';
 
@@ -42,8 +43,8 @@ export async function listUsersHandler(req: Request, res: Response): Promise<voi
   res.json({ data: items.map(toAdminUser), meta: toMeta(query.page, query.pageSize, total) });
 }
 
-export async function inviteUserHandler(req: Request, res: Response): Promise<void> {
-  const user = await inviteUser(readBody(req, inviteUserBody), actor(req));
+export async function createUserHandler(req: Request, res: Response): Promise<void> {
+  const user = await createUser(readBody(req, createUserBody), actor(req));
   res.status(201).json({ data: toAdminUser(user) });
 }
 
@@ -63,6 +64,14 @@ export async function changeRoleHandler(req: Request, res: Response): Promise<vo
   const { id } = readParams(req, idParams);
   const body = readBody(req, roleChangeBody);
   res.json({ data: toAdminUser(await changeRole(id, body.role, body.note, actor(req))) });
+}
+
+export async function temporaryPasswordHandler(req: Request, res: Response): Promise<void> {
+  const { id } = readParams(req, idParams);
+  const body = readBody(req, temporaryPasswordBody);
+  res.json({
+    data: toAdminUser(await giveTemporaryPassword(id, body.temporaryPassword, actor(req))),
+  });
 }
 
 export async function sendPasswordResetHandler(req: Request, res: Response): Promise<void> {

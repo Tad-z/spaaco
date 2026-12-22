@@ -24,6 +24,8 @@ const userSchema = new Schema<IUser>(
     // The last five hashes, newest first, so a reset cannot reuse one.
     passwordHistory: { type: [String], default: [], select: false },
     invitePending: { type: Boolean, default: false },
+    // A one-time password must be replaced at first sign-in (ADR-161).
+    mustChangePassword: { type: Boolean, default: false },
     // Two-step verification (ADR-080). Secrets are AES-GCM encrypted with
     // ENCRYPTION_KEY; backup codes are keyed hashes, each usable once.
     twoFactorEnabled: { type: Boolean, default: false },

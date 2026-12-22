@@ -23,7 +23,10 @@ export interface IUser {
   /** Null while an invitation is pending. */
   passwordHash: string | null;
   passwordHistory?: string[];
+  /** Only on accounts invited before ADR-161 that never chose a password. */
   invitePending?: boolean;
+  /** Set by a one-time password; cleared when they choose their own (ADR-161). */
+  mustChangePassword?: boolean;
   twoFactorEnabled?: boolean;
   /** Encrypted TOTP secret (ADR-080). */
   totpSecret?: string | null;

@@ -4,8 +4,8 @@
  */
 
 const WHOLE: Readonly<Record<string, string>> = {
-  'user.invite': 'Invited a user',
-  'user.invite.accept': 'Accepted an invitation',
+  'user.create': 'Added a user',
+  'user.temporary_password': 'Gave a user a one-time password',
   'user.update': 'Edited a user',
   'user.role.change': "Changed a user's role",
   'user.permissions.change': "Changed a user's permissions",

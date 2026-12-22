@@ -50,13 +50,8 @@ const accounts = (passwords: RolePasswords): RoleAccount[] => [
     password: passwords.ADMIN_PASSWORD,
     variable: 'ADMIN_PASSWORD',
   },
-  {
-    username: 'editor',
-    name: 'Website Editor',
-    role: 'business_dev',
-    password: passwords.EDITOR_PASSWORD,
-    variable: 'EDITOR_PASSWORD',
-  },
+  // No `editor` any more: setup-role-accounts renames it to `business_dev`
+  // (ADR-161), and recreating it here would bring it back on every boot.
   {
     username: 'hr',
     name: 'Human Resources',

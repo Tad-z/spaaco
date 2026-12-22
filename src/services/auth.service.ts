@@ -191,7 +191,7 @@ export async function changePassword(
 export const getUserById = (userId: Types.ObjectId): Promise<IUser | null> =>
   User.findById(userId)
     .select(
-      '_id username name email role permissions person isActive invitePending twoFactorEnabled lastLoginAt credentialsChangedAt'
+      '_id username name email role permissions person isActive invitePending mustChangePassword twoFactorEnabled lastLoginAt credentialsChangedAt'
     )
     .lean<IUser | null>();
 

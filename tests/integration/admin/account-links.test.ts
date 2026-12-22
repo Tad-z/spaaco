@@ -10,8 +10,8 @@ import { setMailer } from '../../../src/services/notify.service.js';
 import type { SentMail } from '../../../src/interfaces/integrations/mailer.interface.js';
 
 /**
- * Invitation and reset links (ADR-080): single use, expiring, and never a way
- * to learn who has an account.
+ * One-time passwords (ADR-161) and reset links (ADR-080): single use,
+ * expiring, and never a way to learn who has an account.
  */
 
 setupTestDb();
@@ -40,61 +40,32 @@ const lastToken = (): string => {
 const post = (path: string, body: Record<string, unknown>): request.Test =>
   request(app).post(`/api/v1/admin/auth/${path}`).send(body);
 
-async function invite(email: string): Promise<string> {
-  const { token } = await createTestUser({ role: 'super_admin' });
-  await request(app)
-    .post('/api/v1/admin/users')
-    .set('Authorization', `Bearer ${token}`)
-    .send({ email, name: 'New Associate', role: 'hr' });
-  return lastToken();
-}
+describe('a one-time password (ADR-161)', () => {
+  it('opens nothing but "choose your own" until it is replaced', async () => {
+    const { user, token } = await createTestUser({ role: 'super_admin', username: 'newcomer' });
+    await User.updateOne({ _id: user._id }, { mustChangePassword: true });
+    const auth = `Bearer ${token}`;
 
-describe('accepting an invitation', () => {
-  it('sets the first password once, then the user signs in', async () => {
-    const token = await invite('invitee@spaajibade.test');
+    const me = await request(app).get('/api/v1/admin/auth/me').set('Authorization', auth);
+    expect(me.status).toBe(200);
+    expect(me.body.data.mustChangePassword).toBe(true);
 
-    const check = await post('links/check', { token });
-    expect(check.status).toBe(200);
-    expectToMatchContract(check, 'post', '/api/v1/admin/auth/links/check');
-    expect(check.body.data).toMatchObject({ purpose: 'invite', email: 'invitee@spaajibade.test' });
+    const blocked = await request(app).get('/api/v1/admin/users').set('Authorization', auth);
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.error.code).toBe('PASSWORD_CHANGE_REQUIRED');
 
-    const accept = await post('invitations/accept', { token, password: 'my-first-long-password' });
-    expect(accept.status).toBe(204);
-    expectToMatchContract(accept, 'post', '/api/v1/admin/auth/invitations/accept');
+    const changed = await request(app)
+      .post('/api/v1/admin/auth/password')
+      .set('Authorization', auth)
+      .send({ currentPassword: TEST_PASSWORD, newPassword: 'my-own-long-password' });
+    expect(changed.status, JSON.stringify(changed.body)).toBe(204);
+    expect((await User.findById(user._id).lean())?.mustChangePassword).toBe(false);
 
-    const again = await post('invitations/accept', { token, password: 'my-second-long-password' });
-    expect(again.status).toBe(400);
-    expectToMatchContract(again, 'post', '/api/v1/admin/auth/invitations/accept');
-
-    const login = await post('login', {
-      email: 'invitee@spaajibade.test',
-      password: 'my-first-long-password',
-    });
-    expect(login.body.data.accessToken).toBeTruthy();
-    expect((await User.findOne({ email: 'invitee@spaajibade.test' }).lean())?.invitePending).toBe(
-      false
-    );
-  });
-
-  it('refuses an expired invitation', async () => {
-    const token = await invite('late@spaajibade.test');
-    await AccountToken.updateMany({}, { expiresAt: new Date(Date.now() - 1000) });
-
-    const res = await post('invitations/accept', { token, password: 'my-first-long-password' });
-
-    expect(res.status).toBe(400);
-    expect(res.body.error.details[0].path).toBe('token');
-  });
-
-  it('cannot sign in before the invitation is accepted', async () => {
-    await invite('pending@spaajibade.test');
-
-    const res = await post('login', {
-      email: 'pending@spaajibade.test',
-      password: 'any-guess-at-all',
-    });
-
-    expect(res.status).toBe(401);
+    const again = await signIn(app, { username: 'newcomer', password: 'my-own-long-password' });
+    const users = await request(app)
+      .get('/api/v1/admin/users')
+      .set('Authorization', `Bearer ${String(again.body.data.accessToken)}`);
+    expect(users.status).toBe(200);
   });
 });
 
@@ -119,8 +90,14 @@ describe('forgot and reset password', () => {
     await signIn(app, { username: 'forgetful' });
     const logs = captureLogs();
 
+    await User.updateOne({ _id: user._id }, { mustChangePassword: true });
+
     await post('password/forgot', { email: 'forgetful@spaajibade.test' });
     const token = lastToken();
+    const check = await post('links/check', { token });
+    expect(check.status).toBe(200);
+    expectToMatchContract(check, 'post', '/api/v1/admin/auth/links/check');
+    expect(check.body.data.purpose).toBe('password_reset');
     const res = await post('password/reset', { token, password: 'a-fresh-long-password' });
     const reused = await post('password/reset', { token, password: 'another-fresh-password' });
 
@@ -131,6 +108,8 @@ describe('forgot and reset password', () => {
     expect(written).not.toContain(token);
     expect(await RefreshToken.countDocuments({ user: user._id, revokedAt: null })).toBe(0);
     expect(await AuditLog.countDocuments({ action: 'auth.password_reset' })).toBe(1);
+    // A reset ends a one-time password's hold too (ADR-161).
+    expect((await User.findById(user._id).lean())?.mustChangePassword).toBe(false);
   });
 
   it('refuses a password used recently', async () => {

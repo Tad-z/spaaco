@@ -8,7 +8,7 @@ const accountTokenSchema = new Schema<IAccountToken>(
     purpose: {
       type: String,
       required: true,
-      enum: ['invite', 'password_reset', 'login_challenge'],
+      enum: ['password_reset', 'login_challenge'],
     },
     tokenHash: { type: String, required: true, unique: true },
     expiresAt: { type: Date, required: true },

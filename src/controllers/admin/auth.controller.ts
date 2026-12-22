@@ -12,12 +12,7 @@ import {
 } from '../../services/auth.service.js';
 import type { SessionTokens } from '../../services/auth.service.js';
 import { logout } from '../../services/session.service.js';
-import {
-  acceptInvite,
-  checkLink,
-  forgotPassword,
-  resetPassword,
-} from '../../services/account.service.js';
+import { checkLink, forgotPassword, resetPassword } from '../../services/account.service.js';
 import {
   completeReenrolment,
   regenerateBackupCodes,
@@ -149,12 +144,6 @@ export async function changePasswordHandler(req: Request, res: Response): Promis
 
   // Every session is gone, including this one, so drop the cookie too.
   res.clearCookie(AUTH.refreshCookieName, cookieOptions());
-  res.status(204).end();
-}
-
-export async function acceptInviteHandler(req: Request, res: Response): Promise<void> {
-  const body = readBody(req, tokenPasswordBody);
-  await acceptInvite(body.token, body.password);
   res.status(204).end();
 }
 

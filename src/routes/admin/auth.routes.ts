@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import {
-  acceptInviteHandler,
   changePasswordHandler,
   checkLinkHandler,
   enableTwoFactorHandler,
@@ -50,14 +49,8 @@ adminAuthRoutes.post(
 adminAuthRoutes.post('/auth/refresh', ...open, requireTrustedOrigin, refreshHandler);
 adminAuthRoutes.post('/auth/logout', noStore, requireTrustedOrigin, logoutHandler);
 
-// Emailed links (ADR-080): rate limited like sign-in, since each is a guess
+// Reset links (ADR-080): rate limited like sign-in, since each is a guess
 // at a token or an address.
-adminAuthRoutes.post(
-  '/auth/invitations/accept',
-  ...open,
-  validate({ body: tokenPasswordBody }),
-  acceptInviteHandler
-);
 adminAuthRoutes.post(
   '/auth/password/forgot',
   ...open,

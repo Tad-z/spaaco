@@ -185,6 +185,7 @@ build, so they run with plain `node` and need no dev dependencies.
 | Apply database indexes                | `node dist/scripts/sync-indexes.js`                  |
 | Load the launch content               | `node dist/scripts/load-launch-content.js --confirm` |
 | Move accounts to the new roles (once) | `node dist/scripts/migrate-roles.js`                 |
+| Set up the four role accounts         | `node dist/scripts/setup-role-accounts.js`           |
 
 Render's Shell tab is a paid feature, so on the free plan run them **from your
 own machine instead** — they reach the database over the network and do not
@@ -195,6 +196,7 @@ and use the npm scripts, which load it:
 npm run db:sync-indexes
 npm run load-launch-content -- --confirm
 npm run db:migrate-roles
+npm run db:setup-role-accounts
 ```
 
 Mind which database that `.env` points at: these are the same commands you
@@ -249,7 +251,8 @@ docker run --rm --env-file .env spa-ajibade-api:<sha>   node dist/scripts/sync-i
 2. **Deploy.**
 3. **Run the release's one-off steps, if any.** From a machine whose `.env` points at the production database, after the deploy. All are idempotent:
    - `npm run db:sync-indexes` (every release that adds or drops indexes; A6 drops the old booking and message TTLs).
-   - `npm run db:migrate-roles` (A0.5 and the design fixes: one `role` per account). **Until it runs, accounts see nothing.**
+   - `npm run db:migrate-roles` (A0.5 and the design fixes: one `role` per account; round 4: the four roles of ADR-147). **Until it runs, accounts see nothing.**
+   - `npm run db:setup-role-accounts` (round 4, ADR-161), after `db:migrate-roles`: renames `editor` to `business_dev` and creates any missing `admin`, `business_dev`, `coo`, `hr` account with its one-time password (`ADMIN_TEMP_PASSWORD`, `BUSINESS_DEV_TEMP_PASSWORD`, `COO_TEMP_PASSWORD`, `HR_TEMP_PASSWORD` in that local `.env`). Hand each one-time password to the account holder; they choose their own at first sign-in.
    - `npm run db:migrate-categories` (A3).
    - `npm run db:migrate-messages` (A6: `in_review` → `new`, `closed` → `handled`).
    - `npm run db:migrate-unsubscribed` (round 4, ADR-159: rebuilds the subscriber indexes, then unsubscribed people keep only a fingerprint of their address).
@@ -278,24 +281,34 @@ it will `SIGKILL` an editor's save mid-write.
 
 ## 4. Accounts
 
-Every person at the firm gets their own account (ADR-079, ADR-080). A super
-admin invites them from the dashboard; they choose a password from the emailed
-link and enrol an authenticator app at their first sign-in. Access is by role:
-`super_admin`, `comms_editor`, `reviewer`, `author`, `intake`, `hr`, plus any
-custom roles, each granting the permissions in the design's table
-(`src/constants/permissions.ts`).
+Staff sign in by picking their role account and typing its password (ADR-161).
+There are four role accounts, on the four built-in roles (ADR-147):
 
-The four original accounts still exist and are still created at first boot
-from the environment, now holding the new roles:
+| Username       | One-time password variable   | Role           |
+| -------------- | ---------------------------- | -------------- |
+| `admin`        | `ADMIN_TEMP_PASSWORD`        | `super_admin`  |
+| `business_dev` | `BUSINESS_DEV_TEMP_PASSWORD` | `business_dev` |
+| `coo`          | `COO_TEMP_PASSWORD`          | `coo`          |
+| `hr`           | `HR_TEMP_PASSWORD`           | `hr`           |
 
-| Username       | Password variable | Role           |
-| -------------- | ----------------- | -------------- |
-| `admin`        | `ADMIN_PASSWORD`  | `super_admin`  |
-| `editor`       | `EDITOR_PASSWORD` | `comms_editor` |
-| `hr`           | `HR_PASSWORD`     | `hr`           |
-| `business_dev` | `BIZDEV_PASSWORD` | `intake`       |
+`npm run db:setup-role-accounts` creates any that are missing with the
+one-time password from its variable (an unset variable is skipped and said so),
+and renames an old `editor` account to `business_dev`. It never touches an
+existing account's password, except `npm run db:setup-role-accounts -- --reset <username>`,
+which sets that account's one-time password again. A one-time password must be
+replaced at the first sign-in: until then the account can only read
+`/admin/auth/me` and change its password (`PASSWORD_CHANGE_REQUIRED`). Passwords
+are never logged.
 
-They sign in by **username**; invited accounts sign in by **email**.
+The IT manager can also add people from the dashboard with a one-time password
+(`POST /admin/users`), and give anyone who forgot theirs a new one
+(`POST /admin/users/:id/temporary-password`), which signs them out everywhere.
+There are no invitation emails any more. "Forgot password?" emails a reset link
+only to an account with an email, usually just the IT manager.
+
+At first boot the API still creates `admin`, `hr` and `business_dev` from
+`ADMIN_PASSWORD`, `HR_PASSWORD` and `BIZDEV_PASSWORD` if they are missing (no
+longer `editor`; `EDITOR_PASSWORD` is unused).
 
 Worth knowing:
 
@@ -307,7 +320,7 @@ Worth knowing:
 - **An account whose password variable is unset is not created**, and an
   existing account is never touched by a restart.
 - **Form notifications** go through the notification routing in
-  `/admin/settings` (ADR-081), falling back to the first active `intake`
+  `/admin/settings` (ADR-081), falling back to the first active `business_dev`
   account (enquiries, messages) or `hr` account (applications). Each person
   sets their notification email on My account.
 - Once people have their own accounts, consider deactivating the shared ones.
@@ -354,10 +367,12 @@ on the site at the same time, or revalidation silently stops.
 
 ### 6.2 A password
 
-People change their own password on My account, or use "Forgot password". A
-super admin can send someone a reset link
-(`POST /admin/users/:id/password-reset`). Every new password signs that account
-out everywhere.
+People change their own password on My account, or use "Forgot password" if
+their account has an email. Otherwise the IT manager gives them a new one-time
+password (`POST /admin/users/:id/temporary-password`, or
+`npm run db:setup-role-accounts -- --reset <username>`); a reset link
+(`POST /admin/users/:id/password-reset`) needs an email. Every new password
+signs that account out everywhere.
 
 For the four environment accounts, the API never overwrites an existing
 account, so changing the variable alone does nothing: change the password in

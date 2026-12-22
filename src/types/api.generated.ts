@@ -636,29 +636,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/auth/invitations/accept": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Choose a password from an invitation link
-         * @description Redeems the token from the invitation email (single use, 7 days) and
-         *     sets the account's first password, at least 12 characters. The user
-         *     then signs in and sets up two-step verification. An expired, used or
-         *     unknown token is a 400 naming `token`.
-         */
-        post: operations["acceptInvitation"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/auth/password/forgot": {
         parameters: {
             query?: never;
@@ -713,7 +690,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Who an invitation or reset link is for
+         * Who a reset link is for
          * @description For the "Choose a new password, for comms@..." screen. Does not use the
          *     token up. An expired, used or unknown token is a 400 naming `token`,
          *     so the page can say the link no longer works before anyone types.
@@ -813,8 +790,10 @@ export interface paths {
         put?: never;
         /**
          * Change your own password
-         * @description Requires the current password. Every refresh token for the account is
-         *     revoked, so a session opened with the old password cannot continue.
+         * @description Requires the current password (after a one-time password, that one).
+         *     Every refresh token for the account is revoked, so a session opened
+         *     with the old password cannot continue. Clears `mustChangePassword`
+         *     (ADR-161); a reset through a reset link clears it too.
          */
         post: operations["adminChangePassword"];
         delete?: never;
@@ -902,11 +881,12 @@ export interface paths {
         get: operations["listAdminUsers"];
         put?: never;
         /**
-         * Invite a user
-         * @description Requires `users_roles_settings`. Creates the account as `invited`
-         *     and emails a link to choose a password (single use, 7 days). The
-         *     username is taken from the email unless given. An email already on an
-         *     account is a 409. Audited as `user.invite`.
+         * Add a user with a one-time password
+         * @description Requires `users_roles_settings`. Creates an active account that signs
+         *     in with `username` and `temporaryPassword` and must then choose its
+         *     own password (`mustChangePassword`, ADR-161). No email is sent; tell
+         *     the person their password yourself. A username or email already on an
+         *     account is a 409. Audited as `user.create`.
          */
         post: operations["createAdminUser"];
         delete?: never;
@@ -964,6 +944,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{id}/temporary-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a user a new one-time password
+         * @description For staff who forgot their password (ADR-161). Requires
+         *     `users_roles_settings`. Replaces the password, sets
+         *     `mustChangePassword`, and ends every session and trusted device of
+         *     that user. Not one of their last five passwords (400). Audited as
+         *     `user.temporary_password` without the value.
+         */
+        post: operations["setTemporaryPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{id}/password-reset": {
         parameters: {
             query?: never;
@@ -976,7 +980,8 @@ export interface paths {
         /**
          * Email the user a password reset link
          * @description The same 30-minute link as "Forgot password", sent to the user's
-         *     email. 409 when they have no email or are not active. Audited as
+         *     email. 409 when they have no email or are not active: set a one-time
+         *     password instead (`…/temporary-password`). Audited as
          *     `user.password_reset.send`.
          */
         post: operations["sendUserPasswordReset"];
@@ -5470,9 +5475,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Invite and reset links while email is off
+         * Reset links while email is off
          * @description While the server's email is off (the log driver) and outside production, the last 20
-         *     set-password and reset-password links it would have emailed, newest first, so the dashboard
+         *     reset-password links it would have emailed, newest first, so the dashboard
          *     can be tested end to end (ADR-146). Kept in memory, so a restart empties it. A 404 once
          *     email is on or in production.
          */
@@ -6120,7 +6125,7 @@ export interface components {
             version: string;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_ERROR" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "FILE_REJECTED" | "RATE_LIMITED" | "INTERNAL";
+        ErrorCode: "VALIDATION_ERROR" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "FILE_REJECTED" | "RATE_LIMITED" | "INTERNAL" | "PASSWORD_CHANGE_REQUIRED";
         ErrorDetail: {
             /** @description A dotted path to the offending field. */
             path: string;
@@ -8164,6 +8169,13 @@ export interface components {
              */
             permissions: components["schemas"]["Permission"][];
             /**
+             * @description True after the IT manager set a one-time password (ADR-161). Until
+             *     the holder chooses their own with `POST /admin/auth/password`,
+             *     every admin route but `GET /admin/auth/me`, `POST /admin/auth/password`,
+             *     refresh and logout answers 403 `PASSWORD_CHANGE_REQUIRED`.
+             */
+            mustChangePassword: boolean;
+            /**
              * @description True when the IT manager picked this account's permissions
              *     (`permissions` on invite or `PATCH /admin/users/{id}`) instead of
              *     using the role's.
@@ -8176,8 +8188,9 @@ export interface components {
              */
             person: components["schemas"]["ObjectId"] | null;
             /**
-             * @description `invited` until the invitation is accepted; `deactivated` when
-             *     `isActive` is false.
+             * @description `deactivated` when `isActive` is false. `invited` only for an
+             *     account invited before ADR-161 that never chose a password; a
+             *     one-time password makes it `active`.
              * @enum {string}
              */
             status: "invited" | "active" | "deactivated";
@@ -8195,6 +8208,7 @@ export interface components {
             role: components["schemas"]["UserRole"];
             permissions: components["schemas"]["Permission"][];
             permissionsCustomised: boolean;
+            mustChangePassword: boolean;
             person: components["schemas"]["ObjectId"] | null;
             /** @enum {string} */
             status: "invited" | "active" | "deactivated";
@@ -8209,7 +8223,7 @@ export interface components {
         LoginRequest: {
             /**
              * Format: email
-             * @description The firm email, which invited accounts sign in with.
+             * @description An account's email, for accounts that have one.
              */
             email?: string;
             /** @description The username, which the ADR-043 role accounts sign in with. */
@@ -8259,7 +8273,7 @@ export interface components {
         };
         AccountLink: {
             /** @enum {string} */
-            purpose: "invite" | "password_reset";
+            purpose: "password_reset";
             email: string | null;
             name: string;
             /** Format: date-time */
@@ -8274,13 +8288,18 @@ export interface components {
         BackupCodes: {
             backupCodes: string[];
         };
-        InviteUserRequest: {
-            /** Format: email */
-            email: string;
+        CreateUserRequest: {
             name: string;
-            /** @description Optional; taken from the email when absent. */
-            username?: string;
+            /** @description What they sign in with. */
+            username: string;
             role: components["schemas"]["UserRole"];
+            /** @description A one-time password; they choose their own at first sign-in. */
+            temporaryPassword: string;
+            /**
+             * Format: email
+             * @description Optional. Needed only for "Forgot password?" and notifications.
+             */
+            email?: string | null;
             person?: components["schemas"]["ObjectId"] | null;
             /**
              * @description The pages and tools this person may use (ADR-148): exactly these
@@ -12354,6 +12373,7 @@ export interface operations {
                      *           ],
                      *           "person": null,
                      *           "permissionsCustomised": false,
+                     *           "mustChangePassword": false,
                      *           "status": "active",
                      *           "twoFactorEnabled": true,
                      *           "isActive": true,
@@ -12369,37 +12389,6 @@ export interface operations {
             };
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
-            429: components["responses"]["RateLimited"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    acceptInvitation: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                /**
-                 * @example {
-                 *       "token": "aW52aXRlLXRva2VuLWV4YW1wbGUtMzItYnl0ZXMtbG9uZw",
-                 *       "password": "a-short-sentence-works-well"
-                 *     }
-                 */
-                "application/json": components["schemas"]["TokenPasswordRequest"];
-            };
-        };
-        responses: {
-            /** @description Password set; the account is active. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["ValidationError"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
@@ -12546,6 +12535,7 @@ export interface operations {
                      *           ],
                      *           "person": null,
                      *           "permissionsCustomised": false,
+                     *           "mustChangePassword": false,
                      *           "status": "active",
                      *           "twoFactorEnabled": true,
                      *           "isActive": true,
@@ -12620,6 +12610,7 @@ export interface operations {
                      *         ],
                      *         "person": null,
                      *         "permissionsCustomised": false,
+                     *         "mustChangePassword": false,
                      *         "status": "active",
                      *         "twoFactorEnabled": true,
                      *         "isActive": true,
@@ -12674,6 +12665,7 @@ export interface operations {
                      *         ],
                      *         "person": null,
                      *         "permissionsCustomised": false,
+                     *         "mustChangePassword": false,
                      *         "status": "active",
                      *         "twoFactorEnabled": true,
                      *         "isActive": true,
@@ -12909,6 +12901,7 @@ export interface operations {
                      *           ],
                      *           "person": null,
                      *           "permissionsCustomised": false,
+                     *           "mustChangePassword": false,
                      *           "status": "active",
                      *           "twoFactorEnabled": true,
                      *           "isActive": true,
@@ -12946,17 +12939,18 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "email": "new.associate@spaajibade.com",
                  *       "name": "New Associate",
+                 *       "username": "new.associate",
                  *       "role": "hr",
+                 *       "temporaryPassword": "correct-horse-battery-1",
                  *       "person": "665f1a2b3c4d5e6f70819299"
                  *     }
                  */
-                "application/json": components["schemas"]["InviteUserRequest"];
+                "application/json": components["schemas"]["CreateUserRequest"];
             };
         };
         responses: {
-            /** @description The invited user. */
+            /** @description The new user. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -12976,7 +12970,8 @@ export interface operations {
                      *         ],
                      *         "person": "665f1a2b3c4d5e6f70819299",
                      *         "permissionsCustomised": false,
-                     *         "status": "invited",
+                     *         "mustChangePassword": true,
+                     *         "status": "active",
                      *         "twoFactorEnabled": false,
                      *         "isActive": true,
                      *         "lastLoginAt": null
@@ -13032,6 +13027,7 @@ export interface operations {
                      *         ],
                      *         "person": null,
                      *         "permissionsCustomised": false,
+                     *         "mustChangePassword": false,
                      *         "status": "active",
                      *         "twoFactorEnabled": true,
                      *         "isActive": true,
@@ -13098,6 +13094,7 @@ export interface operations {
                      *         ],
                      *         "person": null,
                      *         "permissionsCustomised": false,
+                     *         "mustChangePassword": false,
                      *         "status": "active",
                      *         "twoFactorEnabled": true,
                      *         "isActive": true,
@@ -13165,6 +13162,7 @@ export interface operations {
                      *         ],
                      *         "person": null,
                      *         "permissionsCustomised": false,
+                     *         "mustChangePassword": false,
                      *         "status": "active",
                      *         "twoFactorEnabled": true,
                      *         "isActive": true,
@@ -13182,6 +13180,69 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    setTemporaryPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "temporaryPassword": "correct-horse-battery-2"
+                 *     }
+                 */
+                "application/json": {
+                    temporaryPassword: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The user, with `mustChangePassword` true. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "665f1a2b3c4d5e6f70819294",
+                     *         "username": "hr",
+                     *         "name": "HR",
+                     *         "email": null,
+                     *         "role": "hr",
+                     *         "permissions": [
+                     *           "edit_own_profile",
+                     *           "careers"
+                     *         ],
+                     *         "permissionsCustomised": false,
+                     *         "mustChangePassword": true,
+                     *         "person": null,
+                     *         "status": "active",
+                     *         "twoFactorEnabled": true,
+                     *         "isActive": true,
+                     *         "lastLoginAt": "2026-12-20T09:12:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["AdminUser"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -13259,6 +13320,7 @@ export interface operations {
                      *           ],
                      *           "person": null,
                      *           "permissionsCustomised": false,
+                     *           "mustChangePassword": false,
                      *           "status": "deactivated",
                      *           "twoFactorEnabled": true,
                      *           "isActive": false,
@@ -13318,6 +13380,7 @@ export interface operations {
                      *         ],
                      *         "person": null,
                      *         "permissionsCustomised": false,
+                     *         "mustChangePassword": false,
                      *         "status": "active",
                      *         "twoFactorEnabled": true,
                      *         "isActive": true,
@@ -21052,9 +21115,9 @@ export interface operations {
                      * @example {
                      *       "data": [
                      *         {
-                     *           "to": "new.editor@spaajibade.com",
-                     *           "subject": "You have been invited to the SPA Ajibade admin",
-                     *           "link": "https://admin.example.com/set-password?token=3f9c2a",
+                     *           "to": "it@spaajibade.com",
+                     *           "subject": "Reset your SPA Ajibade admin password",
+                     *           "link": "https://admin.example.com/reset-password?token=3f9c2a",
                      *           "sentAt": "2026-12-16T09:00:00.000Z"
                      *         }
                      *       ]

@@ -125,7 +125,6 @@ export const AUTH = {
   refreshCookiePath: '/api/v1/admin/auth',
   /** Account security (ADR-080). */
   deviceCookieName: 'spa_device',
-  inviteTtlDays: 7,
   resetTtlMinutes: 30,
   challengeTtlSeconds: 10 * 60,
   maxChallengeAttempts: 5,

@@ -8,7 +8,7 @@ import type { IUser } from '../interfaces/user.interface.js';
 /**
  * Passwords: hashing, and the one path every new password takes (ADR-080).
  *
- * A change, a reset and an accepted invitation all go through `setPassword`,
+ * A change, a reset and a one-time password all go through `setPassword`,
  * so the history rule and "signs out every other device" cannot be forgotten
  * by one of them.
  */
@@ -64,6 +64,8 @@ export async function setPassword(userId: Types.ObjectId, plain: string): Promis
       passwordHash: await hashPassword(plain),
       passwordHistory: previous.slice(0, AUTH.passwordHistory),
       invitePending: false,
+      // Choosing your own password ends a one-time password's hold (ADR-161).
+      mustChangePassword: false,
       failedLoginCount: 0,
       lockedUntil: null,
     }
@@ -77,4 +79,13 @@ export async function confirmPassword(userId: Types.ObjectId, plain: string): Pr
   if (!user || !(await verifyPassword(user.passwordHash, plain))) {
     throw new UnauthenticatedError('Current password is incorrect');
   }
+}
+
+/**
+ * The IT manager's one-time password (ADR-161): stored like any password,
+ * signing the user out everywhere, and held until they choose their own.
+ */
+export async function setTemporaryPassword(userId: Types.ObjectId, plain: string): Promise<void> {
+  await setPassword(userId, plain);
+  await User.updateOne({ _id: userId }, { mustChangePassword: true });
 }

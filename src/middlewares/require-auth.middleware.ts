@@ -1,6 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { Types } from 'mongoose';
-import { UnauthenticatedError } from '../core/errors.js';
+import { PasswordChangeRequiredError, UnauthenticatedError } from '../core/errors.js';
 import { getUserById, resolvePermissions } from '../services/auth.service.js';
 import { bearerToken, verifyAccessToken } from './auth.middleware.js';
 import { namedHandler } from '../helpers/named-handler.helper.js';
@@ -68,6 +68,12 @@ export function requireAuth(): RequestHandler {
           return;
         }
 
+        // A one-time password opens only "choose your own" (ADR-161).
+        if (user.mustChangePassword === true && !allowedBeforePasswordChange(req)) {
+          next(new PasswordChangeRequiredError());
+          return;
+        }
+
         return resolvePermissions(user).then((permissions) => {
           req.user = {
             id: user._id,
@@ -83,6 +89,18 @@ export function requireAuth(): RequestHandler {
 
   // Named so the route inventory can see the guard; see namedHandler.
   return namedHandler('requireAuth', handler);
+}
+
+/**
+ * What an account holding a one-time password may still call: who am I, and
+ * changing the password. Refresh and logout carry no `requireAuth`.
+ */
+function allowedBeforePasswordChange(req: Request): boolean {
+  const path = (req.originalUrl.split('?')[0] ?? '').replace(/\/$/, '');
+  return (
+    (req.method === 'GET' && path.endsWith('/admin/auth/me')) ||
+    (req.method === 'POST' && path.endsWith('/admin/auth/password'))
+  );
 }
 
 /**

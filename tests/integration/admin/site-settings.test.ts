@@ -201,11 +201,11 @@ describe('privacy and data', () => {
 });
 
 describe('the test mailbox', () => {
-  it('lists the invite and reset links the log mailer would have sent', async () => {
-    const link = 'http://localhost:3001/set-password?token=abc123';
+  it('lists the reset links the log mailer would have sent', async () => {
+    const link = 'http://localhost:3001/reset-password?token=abc123';
     await logMailer.send({
       to: 'new.user@example.com',
-      subject: 'Invitation',
+      subject: 'Reset your password',
       text: `Set it: ${link}`,
     });
 

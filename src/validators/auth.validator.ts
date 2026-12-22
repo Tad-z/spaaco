@@ -7,7 +7,7 @@ const password = z.string().min(12, 'must be at least 12 characters').max(200);
 
 const email = z.string().trim().toLowerCase().email().max(254);
 
-/** The ADR-043 accounts sign in by username; invited accounts by email. */
+/** Accounts sign in by username, or by email where they have one. */
 const username = z
   .string()
   .trim()
@@ -81,12 +81,14 @@ export const passwordChangeBody = z.object({
   newPassword: password,
 });
 
-export const inviteUserBody = z
+/** A new account with a one-time password (ADR-161). */
+export const createUserBody = z
   .object({
-    email,
     name: z.string().trim().min(2).max(120),
-    username: username.optional(),
+    username,
     role: roleKey,
+    temporaryPassword: password,
+    email: email.nullable().optional(),
     person: objectIdRef.optional(),
     // The IT manager's pick of what this person may use (ADR-148).
     permissions: permissions.nullable().optional(),
@@ -103,6 +105,8 @@ export const updateUserBody = z
   .partial()
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: 'at least one field is required' });
+
+export const temporaryPasswordBody = z.object({ temporaryPassword: password }).strict();
 
 export const roleChangeBody = z
   .object({ role: roleKey, note: z.string().trim().max(500).nullable().optional() })
@@ -129,5 +133,5 @@ export const listActivityQuery = pagination.extend({
 });
 
 export type LoginBody = z.infer<typeof loginBody>;
-export type InviteUserBody = z.infer<typeof inviteUserBody>;
+export type CreateUserBody = z.infer<typeof createUserBody>;
 export type UpdateUserBody = z.infer<typeof updateUserBody>;

@@ -83,7 +83,7 @@ export async function exportAllContent(context: {
 }
 
 /**
- * The test mailbox (ADR-146): invite and reset links the log mailer would have
+ * The test mailbox (ADR-146): reset links the log mailer would have
  * sent. Only while email is off and outside production; otherwise a 404.
  */
 export function listTestMailbox(): readonly AccountLinkMail[] {

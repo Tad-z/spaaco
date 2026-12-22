@@ -65,5 +65,5 @@ adminPrivacyRoutes.get(
 
 adminPrivacyRoutes.get('/export', ...guarded, exportContentHandler);
 
-// While email is off: the invite and reset links it would have sent (ADR-146).
+// While email is off: the reset links it would have sent (ADR-146).
 adminPrivacyRoutes.get('/test-mailbox', ...guarded, testMailboxHandler);

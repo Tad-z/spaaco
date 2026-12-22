@@ -26,6 +26,7 @@ export const toAdminUser = (user: UserWithPermissions): AdminUser => ({
   role: user.role,
   permissions: user.permissions,
   permissionsCustomised: user.permissionsCustomised,
+  mustChangePassword: user.mustChangePassword === true,
   person: user.person?.toString() ?? null,
   status: !user.isActive ? 'deactivated' : user.invitePending === true ? 'invited' : 'active',
   twoFactorEnabled: user.twoFactorEnabled === true,
@@ -58,7 +59,7 @@ export const toLoginVerifyResult = (result: {
 });
 
 export const toAccountLink = (link: {
-  purpose: 'invite' | 'password_reset';
+  purpose: 'password_reset';
   email: string | null;
   name: string;
   expiresAt: Date;

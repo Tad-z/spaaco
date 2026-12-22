@@ -67,7 +67,7 @@ tags:
       The footer's "Subscribe for legal insights" block. An address is added as soon as it is
       submitted and removed when its owner asks; no emails are sent (ADR-067).
   - name: Admin auth
-    description: Sign-in with two-step verification, invitations, password resets and your own account (ADR-080).
+    description: Sign-in with two-step verification, one-time passwords, password resets and your own account (ADR-080).
   - name: Admin users
     description: Managing admin accounts, roles, the audit log and the activity log. Requires `users_roles_settings` (ADR-079).
   - name: Admin content
@@ -1295,6 +1295,7 @@ paths:
                       ]
                     person: null
                     permissionsCustomised: false
+                    mustChangePassword: false
                     status: active
                     twoFactorEnabled: true
                     isActive: true
@@ -1303,34 +1304,6 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
-        '429':
-          $ref: '#/components/responses/RateLimited'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
-  /api/v1/admin/auth/invitations/accept:
-    post:
-      tags: [Admin auth]
-      operationId: acceptInvitation
-      summary: Choose a password from an invitation link
-      description: |
-        Redeems the token from the invitation email (single use, 7 days) and
-        sets the account's first password, at least 12 characters. The user
-        then signs in and sets up two-step verification. An expired, used or
-        unknown token is a 400 naming `token`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/TokenPasswordRequest' }
-            example:
-              token: aW52aXRlLXRva2VuLWV4YW1wbGUtMzItYnl0ZXMtbG9uZw
-              password: a-short-sentence-works-well
-      responses:
-        '204':
-          description: Password set; the account is active.
-        '400':
-          $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/RateLimited'
         '500':
@@ -1393,7 +1366,7 @@ paths:
     post:
       tags: [Admin auth]
       operationId: checkAccountLink
-      summary: Who an invitation or reset link is for
+      summary: Who a reset link is for
       description: |
         For the "Choose a new password, for comms@..." screen. Does not use the
         token up. An expired, used or unknown token is a 400 naming `token`,
@@ -1478,6 +1451,7 @@ paths:
                       ]
                     person: null
                     permissionsCustomised: false
+                    mustChangePassword: false
                     status: active
                     twoFactorEnabled: true
                     isActive: true
@@ -1546,6 +1520,7 @@ paths:
                     ]
                   person: null
                   permissionsCustomised: false
+                  mustChangePassword: false
                   status: active
                   twoFactorEnabled: true
                   isActive: true
@@ -1595,6 +1570,7 @@ paths:
                   permissions: [edit_own_profile, careers]
                   person: null
                   permissionsCustomised: false
+                  mustChangePassword: false
                   status: active
                   twoFactorEnabled: true
                   isActive: true
@@ -1612,8 +1588,10 @@ paths:
       operationId: adminChangePassword
       summary: Change your own password
       description: |
-        Requires the current password. Every refresh token for the account is
-        revoked, so a session opened with the old password cannot continue.
+        Requires the current password (after a one-time password, that one).
+        Every refresh token for the account is revoked, so a session opened
+        with the old password cannot continue. Clears `mustChangePassword`
+        (ADR-161); a reset through a reset link clears it too.
       security:
         - bearerAuth: []
       requestBody:
@@ -1824,6 +1802,7 @@ paths:
                       ]
                     person: null
                     permissionsCustomised: false
+                    mustChangePassword: false
                     status: active
                     twoFactorEnabled: true
                     isActive: true
@@ -1840,27 +1819,29 @@ paths:
     post:
       tags: [Admin users]
       operationId: createAdminUser
-      summary: Invite a user
+      summary: Add a user with a one-time password
       description: |
-        Requires `users_roles_settings`. Creates the account as `invited`
-        and emails a link to choose a password (single use, 7 days). The
-        username is taken from the email unless given. An email already on an
-        account is a 409. Audited as `user.invite`.
+        Requires `users_roles_settings`. Creates an active account that signs
+        in with `username` and `temporaryPassword` and must then choose its
+        own password (`mustChangePassword`, ADR-161). No email is sent; tell
+        the person their password yourself. A username or email already on an
+        account is a 409. Audited as `user.create`.
       security:
         - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/InviteUserRequest' }
+            schema: { $ref: '#/components/schemas/CreateUserRequest' }
             example:
-              email: new.associate@spaajibade.com
               name: New Associate
+              username: new.associate
               role: hr
+              temporaryPassword: correct-horse-battery-1
               person: 665f1a2b3c4d5e6f70819299
       responses:
         '201':
-          description: The invited user.
+          description: The new user.
           content:
             application/json:
               schema:
@@ -1880,7 +1861,8 @@ paths:
                   permissions: [edit_own_profile, careers]
                   person: 665f1a2b3c4d5e6f70819299
                   permissionsCustomised: false
-                  status: invited
+                  mustChangePassword: true
+                  status: active
                   twoFactorEnabled: false
                   isActive: true
                   lastLoginAt: null
@@ -1937,6 +1919,7 @@ paths:
                     ]
                   person: null
                   permissionsCustomised: false
+                  mustChangePassword: false
                   status: active
                   twoFactorEnabled: true
                   isActive: true
@@ -2001,6 +1984,7 @@ paths:
                     ]
                   person: null
                   permissionsCustomised: false
+                  mustChangePassword: false
                   status: active
                   twoFactorEnabled: true
                   isActive: true
@@ -2069,6 +2053,7 @@ paths:
                     ]
                   person: null
                   permissionsCustomised: false
+                  mustChangePassword: false
                   status: active
                   twoFactorEnabled: true
                   isActive: true
@@ -2086,6 +2071,73 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/admin/users/{id}/temporary-password:
+    post:
+      tags: [Admin users]
+      operationId: setTemporaryPassword
+      summary: Give a user a new one-time password
+      description: |
+        For staff who forgot their password (ADR-161). Requires
+        `users_roles_settings`. Replaces the password, sets
+        `mustChangePassword`, and ends every session and trusted device of
+        that user. Not one of their last five passwords (400). Audited as
+        `user.temporary_password` without the value.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ObjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [temporaryPassword]
+              properties:
+                temporaryPassword:
+                  type: string
+                  minLength: 12
+                  maxLength: 200
+            example:
+              temporaryPassword: correct-horse-battery-2
+      responses:
+        '200':
+          description: The user, with `mustChangePassword` true.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AdminUser' }
+              example:
+                data:
+                  id: 665f1a2b3c4d5e6f70819294
+                  username: hr
+                  name: HR
+                  email: null
+                  role: hr
+                  permissions: [edit_own_profile, careers]
+                  permissionsCustomised: false
+                  mustChangePassword: true
+                  person: null
+                  status: active
+                  twoFactorEnabled: true
+                  isActive: true
+                  lastLoginAt: '2026-12-20T09:12:00.000Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/v1/admin/users/{id}/password-reset:
     post:
       tags: [Admin users]
@@ -2093,7 +2145,8 @@ paths:
       summary: Email the user a password reset link
       description: |
         The same 30-minute link as "Forgot password", sent to the user's
-        email. 409 when they have no email or are not active. Audited as
+        email. 409 when they have no email or are not active: set a one-time
+        password instead (`…/temporary-password`). Audited as
         `user.password_reset.send`.
       security:
         - bearerAuth: []
@@ -2169,6 +2222,7 @@ paths:
                       ]
                     person: null
                     permissionsCustomised: false
+                    mustChangePassword: false
                     status: deactivated
                     twoFactorEnabled: true
                     isActive: false
@@ -2229,6 +2283,7 @@ paths:
                     ]
                   person: null
                   permissionsCustomised: false
+                  mustChangePassword: false
                   status: active
                   twoFactorEnabled: true
                   isActive: true
@@ -11206,10 +11261,10 @@ paths:
     get:
       tags: [Admin privacy]
       operationId: testMailbox
-      summary: Invite and reset links while email is off
+      summary: Reset links while email is off
       description: |
         While the server's email is off (the log driver) and outside production, the last 20
-        set-password and reset-password links it would have emailed, newest first, so the dashboard
+        reset-password links it would have emailed, newest first, so the dashboard
         can be tested end to end (ADR-146). Kept in memory, so a restart empties it. A 404 once
         email is on or in production.
       security:
@@ -11237,9 +11292,9 @@ paths:
                         sentAt: { type: string, format: date-time }
               example:
                 data:
-                  - to: new.editor@spaajibade.com
-                    subject: You have been invited to the SPA Ajibade admin
-                    link: https://admin.example.com/set-password?token=3f9c2a
+                  - to: it@spaajibade.com
+                    subject: Reset your SPA Ajibade admin password
+                    link: https://admin.example.com/reset-password?token=3f9c2a
                     sentAt: '2026-12-16T09:00:00.000Z'
         '401':
           $ref: '#/components/responses/Unauthenticated'
@@ -13131,6 +13186,7 @@ components:
         - FILE_REJECTED
         - RATE_LIMITED
         - INTERNAL
+        - PASSWORD_CHANGE_REQUIRED
 
     ErrorDetail:
       type: object
@@ -16988,6 +17044,7 @@ components:
           role,
           permissions,
           permissionsCustomised,
+          mustChangePassword,
           person,
           status,
           twoFactorEnabled,
@@ -17024,6 +17081,13 @@ components:
             account's own list when `permissionsCustomised` is true (ADR-148).
           items:
             $ref: '#/components/schemas/Permission'
+        mustChangePassword:
+          type: boolean
+          description: |
+            True after the IT manager set a one-time password (ADR-161). Until
+            the holder chooses their own with `POST /admin/auth/password`,
+            every admin route but `GET /admin/auth/me`, `POST /admin/auth/password`,
+            refresh and logout answers 403 `PASSWORD_CHANGE_REQUIRED`.
         permissionsCustomised:
           type: boolean
           description: |
@@ -17042,8 +17106,9 @@ components:
           type: string
           enum: [invited, active, deactivated]
           description: |
-            `invited` until the invitation is accepted; `deactivated` when
-            `isActive` is false.
+            `deactivated` when `isActive` is false. `invited` only for an
+            account invited before ADR-161 that never chose a password; a
+            one-time password makes it `active`.
         twoFactorEnabled:
           type: boolean
         isActive:
@@ -17064,6 +17129,7 @@ components:
           role,
           permissions,
           permissionsCustomised,
+          mustChangePassword,
           person,
           status,
           twoFactorEnabled,
@@ -17082,6 +17148,7 @@ components:
           type: array
           items: { $ref: '#/components/schemas/Permission' }
         permissionsCustomised: { type: boolean }
+        mustChangePassword: { type: boolean }
         person:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'
@@ -17105,7 +17172,7 @@ components:
           type: string
           format: email
           maxLength: 254
-          description: The firm email, which invited accounts sign in with.
+          description: An account's email, for accounts that have one.
         username:
           type: string
           minLength: 2
@@ -17213,7 +17280,7 @@ components:
       properties:
         purpose:
           type: string
-          enum: [invite, password_reset]
+          enum: [password_reset]
         email:
           type: [string, 'null']
         name:
@@ -17251,15 +17318,11 @@ components:
           maxItems: 10
           items: { type: string }
 
-    InviteUserRequest:
+    CreateUserRequest:
       type: object
       additionalProperties: false
-      required: [email, name, role]
+      required: [name, username, role, temporaryPassword]
       properties:
-        email:
-          type: string
-          format: email
-          maxLength: 254
         name:
           type: string
           minLength: 2
@@ -17269,8 +17332,18 @@ components:
           minLength: 2
           maxLength: 40
           pattern: '^[a-z][a-z0-9._-]*$'
-          description: Optional; taken from the email when absent.
+          description: What they sign in with.
         role: { $ref: '#/components/schemas/UserRole' }
+        temporaryPassword:
+          type: string
+          minLength: 12
+          maxLength: 200
+          description: A one-time password; they choose their own at first sign-in.
+        email:
+          type: [string, 'null']
+          format: email
+          maxLength: 254
+          description: Optional. Needed only for "Forgot password?" and notifications.
         person:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'
