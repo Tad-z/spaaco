@@ -13,7 +13,7 @@ import {
   makePersonDoc,
   makePracticeAreaDoc,
 } from '../../support/factories.js';
-import { Insight, Media, Page, Person, PracticeArea } from '../../../src/models/index.js';
+import { Insight, Media, Page, Person, PracticeArea, Role } from '../../../src/models/index.js';
 
 /**
  * Insights editorial (ADR-091 to ADR-094): post types, categories, the review
@@ -31,7 +31,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  token = (await createTestUser({ role: 'comms_editor' })).token;
+  token = (await createTestUser({ role: 'business_dev' })).token;
 });
 
 type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
@@ -271,8 +271,10 @@ describe('the review workflow (ADR-093)', () => {
 
   it('runs submit, comment, send back, resolve, resubmit and approve with a schedule', async () => {
     const writer = await Person.create(makePersonDoc({ lastName: 'Writer' }));
-    const author = await createTestUser({ role: 'author', person: writer._id });
-    const reviewer = await createTestUser({ role: 'reviewer' });
+    // Saves but does not publish, so the reviewer's lock applies (ADR-133).
+    await Role.create({ key: 'writer', name: 'Writer', permissions: ['edit_pages'] });
+    const author = await createTestUser({ role: 'writer', person: writer._id });
+    const reviewer = await createTestUser({ role: 'coo' });
     const post = await Insight.create(
       makeInsightDoc({
         title: 'New tax rules',
@@ -341,8 +343,10 @@ describe('the review workflow (ADR-093)', () => {
 
   it('lets the author edit until the reviewer opens the post (ADR-133)', async () => {
     const writer = await Person.create(makePersonDoc({ lastName: 'Writer' }));
-    const author = await createTestUser({ role: 'author', person: writer._id });
-    const reviewer = await createTestUser({ role: 'reviewer' });
+    // Saves but does not publish, so the reviewer's lock applies (ADR-133).
+    await Role.create({ key: 'writer', name: 'Writer', permissions: ['edit_pages'] });
+    const author = await createTestUser({ role: 'writer', person: writer._id });
+    const reviewer = await createTestUser({ role: 'coo' });
     const post = await Insight.create(makeInsightDoc({ title: 'Draft', author: writer._id }));
     const id = post._id.toString();
     await as(author.token, 'post', `/insights/${id}/submit`)
@@ -363,7 +367,7 @@ describe('the review workflow (ADR-093)', () => {
 
   it('refuses a submission without a reviewer, or to someone who cannot approve', async () => {
     const post = await Insight.create(makeInsightDoc());
-    const author = await createTestUser({ role: 'author' });
+    const author = await createTestUser({ role: 'hr' });
 
     const missing = await admin('post', `/insights/${post._id.toString()}/submit`).send({});
     const notAReviewer = await admin('post', `/insights/${post._id.toString()}/submit`).send({
@@ -376,7 +380,7 @@ describe('the review workflow (ADR-093)', () => {
 
   it('answers 404 for a post that does not exist and 409 for a comment outside review', async () => {
     const post = await Insight.create(makeInsightDoc());
-    const reviewer = await createTestUser({ role: 'reviewer' });
+    const reviewer = await createTestUser({ role: 'coo' });
 
     const missing = await admin('post', '/insights/665f1a2b3c4d5e6f70819293/submit').send({
       reviewer: reviewer.user._id.toString(),

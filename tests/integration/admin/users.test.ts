@@ -84,7 +84,7 @@ describe('POST /api/v1/admin/users (invite)', () => {
     const res = await request(app)
       .post('/api/v1/admin/users')
       .set('Authorization', `Bearer ${token}`)
-      .send({ email: 'New.Associate@Spaajibade.Test', name: 'New Associate', role: 'author' });
+      .send({ email: 'New.Associate@Spaajibade.Test', name: 'New Associate', role: 'hr' });
 
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     expectToMatchContract(res, 'post', '/api/v1/admin/users');
@@ -106,7 +106,7 @@ describe('POST /api/v1/admin/users (invite)', () => {
     const res = await request(app)
       .post('/api/v1/admin/users')
       .set('Authorization', `Bearer ${token}`)
-      .send({ email: 'taken@spaajibade.test', name: 'Someone Else', role: 'author' });
+      .send({ email: 'taken@spaajibade.test', name: 'Someone Else', role: 'hr' });
 
     expect(res.status).toBe(409);
     expectToMatchContract(res, 'post', '/api/v1/admin/users');
@@ -126,8 +126,8 @@ describe('PATCH /api/v1/admin/users/{id}', () => {
   it('links an account to a People profile, once (ADR-079)', async () => {
     const token = await asAdmin();
     const person = await Person.create(makePersonDoc());
-    const first = await createTestUser({ role: 'author' });
-    const second = await createTestUser({ role: 'author' });
+    const first = await createTestUser({ role: 'hr' });
+    const second = await createTestUser({ role: 'hr' });
 
     const link = (id: string): request.Test =>
       request(app)
@@ -155,7 +155,7 @@ describe('PATCH /api/v1/admin/users/{id}', () => {
   });
 
   it('refuses roles here, which change only with a note', async () => {
-    const { user } = await createTestUser({ role: 'author' });
+    const { user } = await createTestUser({ role: 'hr' });
 
     const res = await request(app)
       .patch(`/api/v1/admin/users/${user._id.toString()}`)

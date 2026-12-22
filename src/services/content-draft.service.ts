@@ -5,6 +5,7 @@ import type { AdminCollection } from '../constants/content-collections.js';
 import { ConflictError, ValidationError } from '../core/errors.js';
 import { toPlainJson } from '../helpers/plain.helper.js';
 import { record } from './audit.service.js';
+import { changedFields } from '../helpers/audit-diff.helper.js';
 import { assertMediaKinds } from './media.service.js';
 import {
   applyPublishedAt,
@@ -135,7 +136,7 @@ async function assertAuthorMayEdit(post: ContentDoc, context: ActorContext): Pro
   if (context.actorId !== undefined && String(review.reviewer?.user) === String(context.actorId)) {
     return;
   }
-  if ((await permissionsFor(context.role)).includes('approve_insights')) return;
+  if ((await permissionsFor(context.role)).includes('publish_pages')) return;
   throw new ConflictError('The reviewer has opened this post, so it cannot be changed now', [
     { path: 'review', message: 'wait until it is sent back or approved' },
   ]);
@@ -151,13 +152,15 @@ export async function saveContent(
 ): Promise<ContentDoc> {
   const live = await getContent(collection, id);
   if (collection === 'insights') await assertAuthorMayEdit(live, context);
+  const draft = await findDraft(collection, id);
+  const before = overlay(live, draft);
 
   if (live.status !== 'published') {
     await writeContentLive(collection, id, expectedRevision, input, context);
+    await recordSave(collection, before, input, context);
     return getContentForAdmin(collection, id);
   }
 
-  const draft = await findDraft(collection, id);
   const changes = { ...(draft?.data ?? {}), ...input };
   const checked = await checkStagedEdit(collection, live, changes, context);
 
@@ -171,8 +174,28 @@ export async function saveContent(
     liveRevision: live.revision,
     actorId: context.actorId ?? null,
   });
+  await recordSave(collection, before, checked, context);
 
   return getContentForAdmin(collection, id);
+}
+
+/** The fields an edit changed, for the activity log (ADR-149); nothing if none. */
+async function recordSave(
+  collection: AdminCollection,
+  before: ContentDoc,
+  input: Record<string, unknown>,
+  context: ActorContext
+): Promise<void> {
+  const fields = changedFields(before, input, Object.keys(input));
+  if (fields.length === 0) return;
+  await record({
+    actor: context.actorId ?? null,
+    action: `${collection}.save`,
+    entity: CONTENT_COLLECTIONS[collection].model,
+    entityId: before._id,
+    meta: { slug: before.slug },
+    changedFields: fields,
+  });
 }
 
 /**
@@ -234,26 +257,27 @@ export async function applyDraftAndPublish(
   }
   await deleteDraft(collection, id);
 
-  if (live.status !== 'published') {
-    await setPublished(collection, id, true, context);
-  } else {
-    await record({
-      actor: context.actorId ?? null,
-      action: `${collection}.publish`,
-      entity: CONTENT_COLLECTIONS[collection].model,
-      entityId: live._id,
-      meta: { slug: live.slug, changes: Object.keys(draft?.data ?? {}) },
-    });
-  }
+  if (live.status !== 'published') await setPublished(collection, id, true, context, false);
 
   // Every publish, first or not, is a version (ADR-076); a scheduled one
   // carries the note it was scheduled with.
-  await recordVersion({
+  const published = await getContent(collection, id);
+  const version = await recordVersion({
     entity: collection,
     key: id,
-    data: contentSnapshot(await getContent(collection, id)),
+    data: contentSnapshot(published),
     actorId: context.actorId ?? null,
     note: note ?? draft?.note ?? null,
+  });
+  const fields = hasChanges(draft) ? Object.keys(draft.data) : [];
+  await record({
+    actor: context.actorId ?? null,
+    action: `${collection}.publish`,
+    entity: CONTENT_COLLECTIONS[collection].model,
+    entityId: live._id,
+    meta: { slug: published.slug, changes: fields },
+    changedFields: changedFields(live, published, fields),
+    version,
   });
 
   return getContentForAdmin(collection, id);

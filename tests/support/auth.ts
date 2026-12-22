@@ -67,6 +67,8 @@ export interface TestUserOptions {
   readonly person?: Types.ObjectId | null;
   /** False for an account that has not set up two-step verification yet. */
   readonly twoFactor?: boolean;
+  /** The IT manager's pick instead of the role's (ADR-148). */
+  readonly permissions?: string[];
 }
 
 export const TEST_PASSWORD = 'a-correct-horse-battery-staple';
@@ -87,6 +89,7 @@ export async function createTestUser(
     role: options.role ?? 'super_admin',
     isActive: options.isActive ?? true,
     person: options.person ?? null,
+    ...(options.permissions ? { permissions: options.permissions } : {}),
     twoFactorEnabled: options.twoFactor ?? true,
     totpSecret:
       options.twoFactor === false ? null : encryptSecret(TEST_TOTP_SECRET, ENCRYPTION_KEY),
@@ -105,7 +108,7 @@ export async function createTestUser(
  * real editor; tests about *refusing* preview still use the bare signer.
  */
 export async function previewToken(): Promise<string> {
-  const { token } = await createTestUser({ role: 'comms_editor' });
+  const { token } = await createTestUser({ role: 'business_dev' });
   return token;
 }
 

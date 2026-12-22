@@ -8,7 +8,12 @@ import { assertRoleExists } from './role.service.js';
 import { signOutEverywhere } from './password.service.js';
 import { listAuditLogs, record } from './audit.service.js';
 import type { AuditLogWithActor } from './audit.service.js';
-import { isLastSuperAdmin, lastSuperAdminConflict, SUPER_ADMIN } from './user.service.js';
+import {
+  isLastSuperAdmin,
+  lastSuperAdminConflict,
+  recordUserChange,
+  SUPER_ADMIN,
+} from './user.service.js';
 import type { IUser, UserWithPermissions } from '../interfaces/user.interface.js';
 
 /**
@@ -60,12 +65,10 @@ export async function changeRole(
   const updated = await User.findByIdAndUpdate(id, { role }, { new: true }).lean<IUser | null>();
   if (!updated) throw new NotFoundError('User');
 
-  await record({
-    actor,
-    action: 'user.role.change',
-    entity: 'User',
-    entityId: updated._id,
-    meta: { from: before.role, to: role, note: note ?? null },
+  await recordUserChange(actor, updated._id, 'user.role.change', before, updated, ['role'], {
+    from: before.role,
+    to: role,
+    note: note ?? null,
   });
   return withUserPermissions(updated);
 }
@@ -114,6 +117,7 @@ export async function deactivateUser(
     entity: 'User',
     entityId: target._id,
     meta: { reassignedTo: heir?.toString() ?? null, reassigned },
+    changes: [{ field: 'isActive', before: target.isActive, after: false }],
   });
 
   const user = await User.findById(target._id).lean<IUser | null>();
@@ -125,14 +129,27 @@ export async function reactivateUser(
   id: string,
   actor: Types.ObjectId
 ): Promise<UserWithPermissions> {
-  const user = await User.findByIdAndUpdate(
+  const before = await User.findByIdAndUpdate(
     id,
     { isActive: true, deactivatedAt: null, failedLoginCount: 0, lockedUntil: null },
-    { new: true }
+    { new: false }
   ).lean<IUser | null>();
-  if (!user) throw new NotFoundError('User');
+  if (!before) throw new NotFoundError('User');
+  const user = {
+    ...before,
+    isActive: true,
+    deactivatedAt: null,
+    failedLoginCount: 0,
+    lockedUntil: null,
+  };
 
-  await record({ actor, action: 'user.reactivate', entity: 'User', entityId: user._id });
+  await record({
+    actor,
+    action: 'user.reactivate',
+    entity: 'User',
+    entityId: user._id,
+    changes: [{ field: 'isActive', before: before.isActive, after: true }],
+  });
   return withUserPermissions(user);
 }
 

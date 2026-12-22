@@ -5,7 +5,10 @@ import { toSkip } from '../helpers/pagination.helper.js';
 import { withUserPermissions } from './auth.service.js';
 import { withPermissions } from './role.service.js';
 import { signOutEverywhere } from './password.service.js';
+import { record } from './audit.service.js';
+import { fieldChanges } from '../helpers/audit-diff.helper.js';
 import type { IUser, UserWithPermissions } from '../interfaces/user.interface.js';
+import type { Permission } from '../constants/permissions.js';
 
 /**
  * Admin account management. `users_roles_settings` only; the routes enforce
@@ -85,20 +88,77 @@ export async function listUsers(
 }
 
 export interface UpdateUserInput {
-  readonly name?: string;
-  readonly person?: string | null;
+  readonly name?: string | undefined;
+  readonly person?: string | null | undefined;
+  /** The IT manager's pick (ADR-148); null goes back to the role's. */
+  readonly permissions?: readonly Permission[] | null | undefined;
 }
 
-export async function updateUser(id: string, input: UpdateUserInput): Promise<UserWithPermissions> {
-  await assertPersonLinkable(input.person, id);
+/**
+ * Would this pick leave the firm with nobody able to manage users? The last
+ * active super admin keeps `users_roles_settings` whatever is picked.
+ */
+export async function assertKeepsUserAdmin(
+  id: string,
+  permissions: readonly Permission[] | null | undefined
+): Promise<void> {
+  if (!Array.isArray(permissions) || permissions.includes('users_roles_settings')) return;
+  if (await isLastSuperAdmin(id)) throw lastSuperAdminConflict();
+}
 
-  const updated = await User.findByIdAndUpdate(id, input, {
+export async function updateUser(
+  id: string,
+  input: UpdateUserInput,
+  actor: Types.ObjectId
+): Promise<UserWithPermissions> {
+  await assertPersonLinkable(input.person, id);
+  await assertKeepsUserAdmin(id, input.permissions);
+
+  const before = await User.findById(id).select('name person permissions').lean<IUser | null>();
+  if (!before) throw new NotFoundError('User');
+
+  const { permissions, ...rest } = input;
+  const update: Record<string, unknown> = { $set: rest };
+  if (permissions === null) update.$unset = { permissions: '' };
+  else if (permissions !== undefined) update.$set = { ...rest, permissions };
+
+  const updated = await User.findByIdAndUpdate(id, update, {
     new: true,
     runValidators: true,
   }).lean<IUser | null>();
   if (!updated) throw new NotFoundError('User');
 
+  const fields = Object.keys(input).filter((field) => field !== 'permissions');
+  await recordUserChange(actor, updated._id, 'user.update', before, updated, fields);
+  if (permissions !== undefined) {
+    await recordUserChange(actor, updated._id, 'user.permissions.change', before, updated, [
+      'permissions',
+    ]);
+  }
+
   return withUserPermissions(updated);
+}
+
+/** Audit a change to an account with its old and new values (ADR-149), if any. */
+export async function recordUserChange(
+  actor: Types.ObjectId,
+  userId: Types.ObjectId,
+  action: string,
+  before: Partial<IUser>,
+  after: Partial<IUser>,
+  fields: readonly string[],
+  meta?: Record<string, unknown>
+): Promise<void> {
+  const changes = fieldChanges(before, after, fields);
+  if (changes.length === 0) return;
+  await record({
+    actor,
+    action,
+    entity: 'User',
+    entityId: userId,
+    changes,
+    ...(meta ? { meta } : {}),
+  });
 }
 
 /**

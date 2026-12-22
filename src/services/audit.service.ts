@@ -2,7 +2,7 @@ import type { Types } from 'mongoose';
 import { AuditLog } from '../models/index.js';
 import { logger } from '../core/logger.js';
 import { toSkip } from '../helpers/pagination.helper.js';
-import type { IAuditLog } from '../interfaces/audit-log.interface.js';
+import type { IAuditChange, IAuditLog } from '../interfaces/audit-log.interface.js';
 import type { IUser } from '../interfaces/user.interface.js';
 
 /**
@@ -14,6 +14,8 @@ import type { IUser } from '../interfaces/user.interface.js';
  *
  * `meta` must never carry personal data. Submission entries record the
  * reference, not the submitter.
+ *
+ * Entries are only ever added: nothing edits or deletes one (ADR-149).
  */
 
 export interface AuditEntry {
@@ -23,6 +25,12 @@ export interface AuditEntry {
   readonly entityId?: Types.ObjectId | null;
   readonly meta?: Record<string, unknown>;
   readonly ipHash?: string | null;
+  /** Settings, users and roles: old and new values (ADR-149). */
+  readonly changes?: readonly IAuditChange[] | null;
+  /** Pages and content: the fields that changed (ADR-149). */
+  readonly changedFields?: readonly string[] | null;
+  /** The version a publish created. */
+  readonly version?: number | null;
 }
 
 export async function record(entry: AuditEntry): Promise<void> {
@@ -54,6 +62,9 @@ async function write(entry: AuditEntry): Promise<void> {
     entityId: entry.entityId ?? null,
     meta: entry.meta ?? {},
     ipHash: entry.ipHash ?? null,
+    ...(entry.changes ? { changes: entry.changes } : {}),
+    ...(entry.changedFields ? { changedFields: entry.changedFields } : {}),
+    version: entry.version ?? null,
     at: new Date(),
   });
 }
@@ -80,6 +91,42 @@ export async function listAuditLogs(
     AuditLog.find(filter)
       .populate('actor', 'username name')
       .sort({ at: -1 })
+      .skip(toSkip(options.page, options.pageSize))
+      .limit(options.pageSize)
+      .lean<AuditLogWithActor[]>(),
+    AuditLog.countDocuments(filter),
+  ]);
+
+  return { items, total };
+}
+
+export interface ListActivityOptions {
+  readonly actor?: string | undefined;
+  readonly entity?: string | undefined;
+  readonly from?: Date | undefined;
+  readonly to?: Date | undefined;
+  readonly page: number;
+  readonly pageSize: number;
+}
+
+/** The activity log (ADR-149): every entry, newest first, filtered. */
+export async function listActivity(
+  options: ListActivityOptions
+): Promise<{ items: AuditLogWithActor[]; total: number }> {
+  const filter: Record<string, unknown> = {};
+  if (options.actor !== undefined) filter.actor = options.actor;
+  if (options.entity !== undefined) filter.entity = options.entity;
+  if (options.from !== undefined || options.to !== undefined) {
+    filter.at = {
+      ...(options.from === undefined ? {} : { $gte: options.from }),
+      ...(options.to === undefined ? {} : { $lte: options.to }),
+    };
+  }
+
+  const [items, total] = await Promise.all([
+    AuditLog.find(filter)
+      .populate('actor', 'username name')
+      .sort({ at: -1, _id: -1 })
       .skip(toSkip(options.page, options.pageSize))
       .limit(options.pageSize)
       .lean<AuditLogWithActor[]>(),

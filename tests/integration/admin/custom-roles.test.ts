@@ -21,7 +21,7 @@ const create = (token: string, body: Record<string, unknown>): request.Test =>
   request(app).post('/api/v1/admin/roles').set('Authorization', `Bearer ${token}`).send(body);
 
 describe('GET /api/v1/admin/roles', () => {
-  it('lists the six built-in roles first, with counts', async () => {
+  it('lists the four built-in roles first, with counts', async () => {
     const token = await asAdmin();
     await create(token, { name: 'Events coordinator', permissions: ['edit_pages'] });
 
@@ -33,11 +33,9 @@ describe('GET /api/v1/admin/roles', () => {
     expectToMatchContract(res, 'get', '/api/v1/admin/roles');
     expect(res.body.data.map((role: { key: string }) => role.key)).toEqual([
       'super_admin',
-      'comms_editor',
-      'reviewer',
-      'author',
-      'intake',
+      'business_dev',
       'hr',
+      'coo',
       'events_coordinator',
     ]);
     expect(res.body.data[0].userCount).toBe(1);
@@ -95,7 +93,7 @@ describe('PATCH /api/v1/admin/roles/{key}', () => {
 
   it('refuses to change a built-in role', async () => {
     const res = await request(app)
-      .patch('/api/v1/admin/roles/author')
+      .patch('/api/v1/admin/roles/hr')
       .set('Authorization', `Bearer ${await asAdmin()}`)
       .send({ permissions: ['users_roles_settings'] });
 

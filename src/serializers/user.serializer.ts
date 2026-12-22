@@ -1,5 +1,7 @@
+import { activitySummary } from '../helpers/activity-summary.helper.js';
 import type {
   AccountLink,
+  ActivityEntry,
   AdminUser,
   AdminUserDetail,
   AuditLogEntry,
@@ -23,6 +25,7 @@ export const toAdminUser = (user: UserWithPermissions): AdminUser => ({
   email: user.email ?? null,
   role: user.role,
   permissions: user.permissions,
+  permissionsCustomised: user.permissionsCustomised,
   person: user.person?.toString() ?? null,
   status: !user.isActive ? 'deactivated' : user.invitePending === true ? 'invited' : 'active',
   twoFactorEnabled: user.twoFactorEnabled === true,
@@ -85,3 +88,41 @@ export const toAuditLogEntry = (entry: AuditLogSource): AuditLogEntry => ({
   meta: entry.meta,
   at: entry.at.toISOString(),
 });
+
+/** The page key or slug an entry is about; site settings have only the one. */
+function entryKey(entry: AuditLogSource): string | null {
+  if (entry.entity === 'Settings') return null;
+  // An empty `meta` is minimised away when stored.
+  const { key, slug } = (entry.meta as Record<string, unknown> | undefined) ?? {};
+  if (typeof key === 'string') return key;
+  return typeof slug === 'string' ? slug : null;
+}
+
+/** One line of the activity log (ADR-149). */
+export const toActivityEntry = (entry: AuditLogSource): ActivityEntry => {
+  const key = entryKey(entry);
+  return {
+    id: entry._id.toString(),
+    at: entry.at.toISOString(),
+    actor: entry.actor
+      ? {
+          id: entry.actor._id.toString(),
+          username: entry.actor.username,
+          name: entry.actor.name,
+        }
+      : null,
+    action: entry.action,
+    entity: entry.entity,
+    entityId: entry.entityId?.toString() ?? null,
+    key,
+    summary: activitySummary(entry.action, key),
+    changes:
+      entry.changes?.map((change) => ({
+        field: change.field,
+        before: change.before ?? null,
+        after: change.after ?? null,
+      })) ?? null,
+    changedFields: entry.changedFields ? [...entry.changedFields] : null,
+    version: entry.version ?? null,
+  };
+};

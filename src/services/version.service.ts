@@ -41,8 +41,9 @@ const ATTEMPTS = 3;
  * The unique `{ entity, key, number }` index settles a race: the loser reads
  * the new highest number and tries again. A history write that still fails is
  * logged, not thrown, because the publish it describes has already happened.
+ * Returns the number stored, or null when none was.
  */
-export async function recordVersion(input: RecordVersionInput): Promise<void> {
+export async function recordVersion(input: RecordVersionInput): Promise<number | null> {
   const data = toPlainJson(input.data) as Record<string, unknown>;
   const note = input.note ?? (await automaticNote(input.entity, input.key, data));
 
@@ -52,26 +53,28 @@ export async function recordVersion(input: RecordVersionInput): Promise<void> {
       .select('number')
       .lean<{ number: number } | null>();
 
+    const number = (latest?.number ?? 0) + 1;
     try {
       await Version.create({
         entity: input.entity,
         key: input.key,
-        number: (latest?.number ?? 0) + 1,
+        number,
         data,
         publishedBy: input.actorId ?? null,
         publishedAt: new Date(),
         note,
       });
-      return;
+      return number;
     } catch (error) {
       if ((error as { code?: unknown }).code !== 11000) {
         logger.error({ err: error, entity: input.entity }, 'could not record a version');
-        return;
+        return null;
       }
     }
   }
 
   logger.error({ entity: input.entity }, 'could not record a version after retries');
+  return null;
 }
 
 /** With no note given, label the publish by what changed since the last (ADR-136). */

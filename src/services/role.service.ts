@@ -4,18 +4,21 @@ import {
   BUILT_IN_ROLES,
   ROLE_PERMISSIONS,
   isBuiltInRole,
+  isPermission,
   type Permission,
 } from '../constants/permissions.js';
 import { record } from './audit.service.js';
+import { fieldChanges } from '../helpers/audit-diff.helper.js';
 import type { Types } from 'mongoose';
 import type { IRole } from '../interfaces/role.interface.js';
 
 /**
  * Roles and what they grant (ADR-079).
  *
- * The six built-in roles are constants; custom roles are documents. A user
- * holds exactly one role (ADR-131), resolved on every request so a role edit
- * takes effect at once, like a deactivation does.
+ * The four built-in roles are constants (ADR-147); custom roles are documents.
+ * A user holds exactly one role (ADR-131), resolved on every request so a role
+ * edit takes effect at once, like a deactivation does. The IT manager may pick
+ * a person's permissions instead (ADR-148), which then replace the role's.
  */
 
 export interface RoleView {
@@ -37,10 +40,28 @@ export async function permissionsFor(role: string | null | undefined): Promise<P
   return doc === null ? [] : [...doc.permissions];
 }
 
-/** Attach each user's resolved permissions, with one query for custom roles. */
-export async function withPermissions<T extends { role: string }>(
+/** A person's own pick, when the IT manager made one (ADR-148); else null. */
+export const ownPermissions = (user: {
+  readonly permissions?: readonly string[] | null;
+}): Permission[] | null =>
+  Array.isArray(user.permissions) ? user.permissions.filter(isPermission) : null;
+
+/** What one account may do: its own pick, else its role's. */
+export async function effectivePermissions(user: {
+  readonly role?: string | null;
+  readonly permissions?: readonly string[] | null;
+}): Promise<Permission[]> {
+  return ownPermissions(user) ?? permissionsFor(user.role);
+}
+
+/** Attach each user's effective permissions, with one query for custom roles. */
+export async function withPermissions<
+  T extends { role: string; permissions?: readonly string[] | null },
+>(
   users: readonly T[]
-): Promise<(T & { permissions: Permission[] })[]> {
+): Promise<
+  (Omit<T, 'permissions'> & { permissions: Permission[]; permissionsCustomised: boolean })[]
+> {
   const customKeys = [...new Set(users.map((u) => u.role).filter((r) => !isBuiltInRole(r)))];
   const custom = new Map<string, readonly Permission[]>();
 
@@ -52,8 +73,9 @@ export async function withPermissions<T extends { role: string }>(
   }
 
   return users.map((user) => {
+    const own = ownPermissions(user);
     const list = isBuiltInRole(user.role) ? ROLE_PERMISSIONS[user.role] : custom.get(user.role);
-    return { ...user, permissions: [...(list ?? [])] };
+    return { ...user, permissions: own ?? [...(list ?? [])], permissionsCustomised: own !== null };
   });
 }
 
@@ -132,6 +154,7 @@ export async function createRole(input: RoleInput, actor: Types.ObjectId): Promi
     entity: 'Role',
     entityId: created._id,
     meta: { key },
+    changes: fieldChanges({}, { name: input.name, permissions: input.permissions }),
   });
 
   return toView(created.toObject<IRole>(), 0);
@@ -140,7 +163,7 @@ export async function createRole(input: RoleInput, actor: Types.ObjectId): Promi
 function refuseBuiltIn(key: string): void {
   if (isBuiltInRole(key)) {
     throw new ConflictError('Built-in roles cannot be changed', [
-      { path: 'key', message: 'the six built-in roles are fixed (ADR-079)' },
+      { path: 'key', message: 'the four built-in roles are fixed (ADR-147)' },
     ]);
   }
 }
@@ -152,12 +175,17 @@ export async function updateRole(
 ): Promise<RoleView> {
   refuseBuiltIn(key);
 
-  const updated = await Role.findOneAndUpdate(
+  const before = await Role.findOneAndUpdate(
     { key },
     { $set: input },
-    { new: true }
+    { new: false }
   ).lean<IRole | null>();
-  if (!updated) throw new NotFoundError('Role');
+  if (!before) throw new NotFoundError('Role');
+  const updated: IRole = {
+    ...before,
+    ...input,
+    permissions: [...(input.permissions ?? before.permissions)],
+  };
 
   await record({
     actor,
@@ -165,6 +193,10 @@ export async function updateRole(
     entity: 'Role',
     entityId: updated._id,
     meta: { key, permissions: updated.permissions },
+    changes: fieldChanges(
+      { name: before.name, permissions: before.permissions },
+      { name: updated.name, permissions: updated.permissions }
+    ),
   });
 
   const counts = await countHolders([key]);
@@ -174,7 +206,7 @@ export async function updateRole(
 export async function deleteRole(key: string, actor: Types.ObjectId): Promise<void> {
   refuseBuiltIn(key);
 
-  const role = await Role.findOne({ key }).select('_id').lean<{ _id: Types.ObjectId } | null>();
+  const role = await Role.findOne({ key }).select('_id name permissions').lean<IRole | null>();
   if (!role) throw new NotFoundError('Role');
 
   const holders = await User.countDocuments({ role: key });
@@ -185,5 +217,12 @@ export async function deleteRole(key: string, actor: Types.ObjectId): Promise<vo
   }
 
   await Role.deleteOne({ _id: role._id });
-  await record({ actor, action: 'role.delete', entity: 'Role', entityId: role._id, meta: { key } });
+  await record({
+    actor,
+    action: 'role.delete',
+    entity: 'Role',
+    entityId: role._id,
+    meta: { key },
+    changes: fieldChanges({ name: role.name, permissions: role.permissions }, {}),
+  });
 }

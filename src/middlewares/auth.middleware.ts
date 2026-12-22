@@ -56,8 +56,8 @@ export const bearerToken = (req: Request): string | undefined =>
 
 /**
  * Preview is a content permission (ADR-079): a user holding any of
- * `PREVIEW_PERMISSIONS` may see drafts. Intake handles enquiries and has no
- * business reading an embargoed insight or an unannounced hire.
+ * `PREVIEW_PERMISSIONS` may see drafts. An account that only handles the
+ * inbox has no business reading an embargoed insight or an unannounced hire.
  */
 
 /**
@@ -95,7 +95,7 @@ export function optionalPreviewAuth(req: Request, _res: Response, next: NextFunc
 
   getUserById(new Types.ObjectId(claims.sub))
     .then(async (user) => {
-      const permissions = user ? await resolvePermissions(user.role) : [];
+      const permissions = user ? await resolvePermissions(user) : [];
       const permitted =
         user !== null &&
         user.isActive &&

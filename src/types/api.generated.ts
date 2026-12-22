@@ -800,7 +800,7 @@ export interface paths {
         /**
          * Change your own display name and notification address
          * @description The email set here is where this role's notifications go — enquiries
-         *     and messages for `intake`, job applications for `hr` — so the
+         *     and messages for `business_dev`, job applications for `hr` — so the
          *     person holding the account sets it themselves rather than an
          *     administrator setting it for them (ADR-043).
          *
@@ -1073,6 +1073,28 @@ export interface paths {
          *     media replacement, and every view of a submission or a CV.
          */
         get: operations["listAuditLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The activity log
+         * @description Every recorded admin action, newest first (ADR-149). Requires
+         *     `users_roles_settings`. Read only: no endpoint edits or deletes an
+         *     entry.
+         */
+        get: operations["listActivity"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5371,7 +5393,7 @@ export interface paths {
         };
         /**
          * List roles and their permissions
-         * @description The six built-in roles first, in the design's order, then custom roles
+         * @description The four built-in roles first, in the design's order, then custom roles
          *     by name. Requires `users_roles_settings`.
          */
         get: operations["listRoles"];
@@ -6085,7 +6107,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a post for review
-         * @description Sends the post to `reviewer` with an optional note; it reads as in review and the reviewer is told (bell and email). After changes were requested this is the resubmission: the comments and `review.previous` stay so the reviewer sees what changed. Your own posts, with `write_insights`. A post already in review is a 409.
+         * @description Sends the post to `reviewer` with an optional note; it reads as in review and the reviewer is told (bell and email). After changes were requested this is the resubmission: the comments and `review.previous` stay so the reviewer sees what changed. Needs `edit_pages`. A post already in review is a 409.
          */
         post: operations["submitInsightForReview"];
         delete?: never;
@@ -6136,7 +6158,7 @@ export interface paths {
         head?: never;
         /**
          * Resolve a comment
-         * @description Marks a comment dealt with (`resolved: true`), or opens it again. Your own posts, with `write_insights`.
+         * @description Marks a comment dealt with (`resolved: true`), or opens it again. Needs `edit_pages`.
          */
         patch: operations["resolveInsightComment"];
         trace?: never;
@@ -8857,26 +8879,27 @@ export interface components {
          * @description A role key: one of the `BuiltInRole` values, or the key of a custom
          *     role from `GET /admin/roles` (ADR-079). What a role may do is its
          *     `permissions`; see the permission table in docs/API.md.
-         * @example comms_editor
+         * @example business_dev
          */
         UserRole: components["schemas"]["BuiltInRole"] | string;
         /**
-         * @description The six roles in the design, whose permissions are fixed (ADR-079).
+         * @description The four built-in roles (ADR-147), whose permissions are fixed: `super_admin` (IT
+         *     manager), `business_dev` (Business development), `hr` (HR) and `coo` (COO).
          * @enum {string}
          */
-        BuiltInRole: "super_admin" | "comms_editor" | "reviewer" | "author" | "intake" | "hr";
+        BuiltInRole: "super_admin" | "business_dev" | "hr" | "coo";
         /**
-         * @description One row of the design's permission table (ADR-079). `write_insights`
-         *     alone covers only your own insights (yours as author, or created by
-         *     you); with `approve_insights` it covers every insight.
+         * @description One row of the design's permission table (ADR-079, ADR-147). Insights
+         *     are pages like any other: `edit_pages` saves, `publish_pages` publishes.
+         *     `careers` also opens the Careers page (`/admin/pages/careers`).
          *     `edit_own_profile` covers only the person your account is linked to.
          * @enum {string}
          */
-        Permission: "edit_pages" | "publish_pages" | "write_insights" | "approve_insights" | "edit_own_profile" | "edit_any_profile" | "bookings_messages" | "careers" | "media_library" | "users_roles_settings";
+        Permission: "edit_pages" | "publish_pages" | "edit_own_profile" | "edit_any_profile" | "bookings_messages" | "careers" | "media_library" | "users_roles_settings";
         Role: {
             key: components["schemas"]["UserRole"];
             name: string;
-            /** @description The six built-in roles cannot be edited or deleted. */
+            /** @description The four built-in roles cannot be edited or deleted. */
             builtIn: boolean;
             permissions: components["schemas"]["Permission"][];
             /** @description Accounts holding this role, active or not. */
@@ -8912,10 +8935,17 @@ export interface components {
             email: string | null;
             role: components["schemas"]["UserRole"];
             /**
-             * @description The role's permissions, for the dashboard to decide
-             *     what to show. The API enforces the same set.
+             * @description The account's effective permissions, for the dashboard to decide
+             *     what to show. The API enforces the same set: the role's, or the
+             *     account's own list when `permissionsCustomised` is true (ADR-148).
              */
             permissions: components["schemas"]["Permission"][];
+            /**
+             * @description True when the IT manager picked this account's permissions
+             *     (`permissions` on invite or `PATCH /admin/users/{id}`) instead of
+             *     using the role's.
+             */
+            permissionsCustomised: boolean;
             /**
              * @description The People profile this account belongs to, or null. It is the
              *     profile `edit_own_profile` covers, and the author whose insights
@@ -8941,6 +8971,7 @@ export interface components {
             email: string | null;
             role: components["schemas"]["UserRole"];
             permissions: components["schemas"]["Permission"][];
+            permissionsCustomised: boolean;
             person: components["schemas"]["ObjectId"] | null;
             /** @enum {string} */
             status: "invited" | "active" | "deactivated";
@@ -9028,6 +9059,11 @@ export interface components {
             username?: string;
             role: components["schemas"]["UserRole"];
             person?: components["schemas"]["ObjectId"] | null;
+            /**
+             * @description The pages and tools this person may use (ADR-148): exactly these
+             *     permissions instead of the role's. Null or absent uses the role's.
+             */
+            permissions?: components["schemas"]["Permission"][] | null;
         };
         RoleChangeRequest: {
             role: components["schemas"]["UserRole"];
@@ -9072,12 +9108,18 @@ export interface components {
         };
         /**
          * @description At least one field. Roles change through `/role`, activation through
-         *     `/deactivate` and `/reactivate` (ADR-080).
+         *     `/deactivate` and `/reactivate` (ADR-080). `permissions` picks what
+         *     this person may use (ADR-148).
          */
         UpdateUserRequest: {
             name?: string;
             /** @description Link the account to a People profile (ADR-079). */
             person?: components["schemas"]["ObjectId"] | null;
+            /**
+             * @description The pages and tools this person may use (ADR-148): exactly these
+             *     permissions instead of the role's. Null goes back to the role's.
+             */
+            permissions?: components["schemas"]["Permission"][] | null;
         };
         /**
          * @description Identified by username rather than email: the username is the stable
@@ -9106,6 +9148,51 @@ export interface components {
             };
             /** Format: date-time */
             at: string;
+        };
+        /**
+         * @description One line of the activity log (ADR-149). Settings, users and roles carry
+         *     `changes` with the old and new values; pages and content carry
+         *     `changedFields`, and on a publish the `version` it made, for the
+         *     version comparison (`…/versions/{number}`). Entries are never edited or
+         *     deleted.
+         */
+        ActivityEntry: {
+            id: components["schemas"]["ObjectId"];
+            /** Format: date-time */
+            at: string;
+            /** @description Null for the system (a scheduled publish) or a deleted account. */
+            actor: components["schemas"]["AuditActor"] | null;
+            /**
+             * @description What happened, as `<thing>.<verb>`. For content the part before the
+             *     dot is the collection (`insights.publish`), for pages `page.publish`.
+             * @example insights.publish
+             */
+            action: string;
+            /** @description The kind of record, such as `Settings`, `User`, `Role`, `Page`, `Insight`. */
+            entity: string;
+            entityId: string | null;
+            /** @description The page key or content slug, when there is one. */
+            key: string | null;
+            /**
+             * @description A short readable line for the list.
+             * @example Published insights "regulatory-update"
+             */
+            summary: string;
+            /** @description Settings, users and roles only; null otherwise. */
+            changes: components["schemas"]["ActivityChange"][] | null;
+            /** @description Pages and content only; the top-level fields that changed. */
+            changedFields: string[] | null;
+            /** @description The version a publish created; null otherwise. */
+            version: number | null;
+        };
+        /**
+         * @description One changed field. Passwords, tokens and secrets are never stored:
+         *     for those `before` and `after` are both null.
+         */
+        ActivityChange: {
+            field: string;
+            before: unknown;
+            after: unknown;
         };
         /** @description A media preview. For a document, `alt` carries its title. */
         ExpandedMedia: {
@@ -13470,18 +13557,18 @@ export interface operations {
                      *           "username": "ada",
                      *           "name": "Ada Nwosu",
                      *           "email": "ada@spaajibade.com",
-                     *           "role": "comms_editor",
+                     *           "role": "business_dev",
                      *           "permissions": [
                      *             "edit_pages",
                      *             "publish_pages",
-                     *             "write_insights",
-                     *             "approve_insights",
                      *             "edit_own_profile",
                      *             "edit_any_profile",
+                     *             "bookings_messages",
                      *             "careers",
                      *             "media_library"
                      *           ],
                      *           "person": null,
+                     *           "permissionsCustomised": false,
                      *           "status": "active",
                      *           "twoFactorEnabled": true,
                      *           "isActive": true,
@@ -13662,18 +13749,18 @@ export interface operations {
                      *           "username": "editor",
                      *           "name": "Ada Nwosu",
                      *           "email": "editor@spaajibade.com",
-                     *           "role": "comms_editor",
+                     *           "role": "business_dev",
                      *           "permissions": [
                      *             "edit_pages",
                      *             "publish_pages",
-                     *             "write_insights",
-                     *             "approve_insights",
                      *             "edit_own_profile",
                      *             "edit_any_profile",
+                     *             "bookings_messages",
                      *             "careers",
                      *             "media_library"
                      *           ],
                      *           "person": null,
+                     *           "permissionsCustomised": false,
                      *           "status": "active",
                      *           "twoFactorEnabled": true,
                      *           "isActive": true,
@@ -13736,18 +13823,18 @@ export interface operations {
                      *         "username": "editor",
                      *         "name": "Ada Nwosu",
                      *         "email": "editor@spaajibade.com",
-                     *         "role": "comms_editor",
+                     *         "role": "business_dev",
                      *         "permissions": [
                      *           "edit_pages",
                      *           "publish_pages",
-                     *           "write_insights",
-                     *           "approve_insights",
                      *           "edit_own_profile",
                      *           "edit_any_profile",
+                     *           "bookings_messages",
                      *           "careers",
                      *           "media_library"
                      *         ],
                      *         "person": null,
+                     *         "permissionsCustomised": false,
                      *         "status": "active",
                      *         "twoFactorEnabled": true,
                      *         "isActive": true,
@@ -13795,12 +13882,13 @@ export interface operations {
                      *         "username": "business_dev",
                      *         "name": "Chinelo Okafor",
                      *         "email": "chinelo@spaajibade.com",
-                     *         "role": "intake",
+                     *         "role": "hr",
                      *         "permissions": [
                      *           "edit_own_profile",
-                     *           "bookings_messages"
+                     *           "careers"
                      *         ],
                      *         "person": null,
+                     *         "permissionsCustomised": false,
                      *         "status": "active",
                      *         "twoFactorEnabled": true,
                      *         "isActive": true,
@@ -14024,18 +14112,18 @@ export interface operations {
                      *           "username": "editor",
                      *           "name": "Ada Nwosu",
                      *           "email": "editor@spaajibade.com",
-                     *           "role": "comms_editor",
+                     *           "role": "business_dev",
                      *           "permissions": [
                      *             "edit_pages",
                      *             "publish_pages",
-                     *             "write_insights",
-                     *             "approve_insights",
                      *             "edit_own_profile",
                      *             "edit_any_profile",
+                     *             "bookings_messages",
                      *             "careers",
                      *             "media_library"
                      *           ],
                      *           "person": null,
+                     *           "permissionsCustomised": false,
                      *           "status": "active",
                      *           "twoFactorEnabled": true,
                      *           "isActive": true,
@@ -14075,7 +14163,7 @@ export interface operations {
                  * @example {
                  *       "email": "new.associate@spaajibade.com",
                  *       "name": "New Associate",
-                 *       "role": "author",
+                 *       "role": "hr",
                  *       "person": "665f1a2b3c4d5e6f70819299"
                  *     }
                  */
@@ -14096,13 +14184,13 @@ export interface operations {
                      *         "username": "new.associate",
                      *         "name": "New Associate",
                      *         "email": "new.associate@spaajibade.com",
-                     *         "role": "author",
+                     *         "role": "hr",
                      *         "permissions": [
-                     *           "write_insights",
                      *           "edit_own_profile",
-                     *           "media_library"
+                     *           "careers"
                      *         ],
                      *         "person": "665f1a2b3c4d5e6f70819299",
+                     *         "permissionsCustomised": false,
                      *         "status": "invited",
                      *         "twoFactorEnabled": false,
                      *         "isActive": true,
@@ -14147,18 +14235,18 @@ export interface operations {
                      *         "username": "ada",
                      *         "name": "Ada Nwosu",
                      *         "email": "ada@spaajibade.com",
-                     *         "role": "comms_editor",
+                     *         "role": "business_dev",
                      *         "permissions": [
                      *           "edit_pages",
                      *           "publish_pages",
-                     *           "write_insights",
-                     *           "approve_insights",
                      *           "edit_own_profile",
                      *           "edit_any_profile",
+                     *           "bookings_messages",
                      *           "careers",
                      *           "media_library"
                      *         ],
                      *         "person": null,
+                     *         "permissionsCustomised": false,
                      *         "status": "active",
                      *         "twoFactorEnabled": true,
                      *         "isActive": true,
@@ -14213,18 +14301,18 @@ export interface operations {
                      *         "username": "ada",
                      *         "name": "Ada Nwosu",
                      *         "email": "ada@spaajibade.com",
-                     *         "role": "comms_editor",
+                     *         "role": "business_dev",
                      *         "permissions": [
                      *           "edit_pages",
                      *           "publish_pages",
-                     *           "write_insights",
-                     *           "approve_insights",
                      *           "edit_own_profile",
                      *           "edit_any_profile",
+                     *           "bookings_messages",
                      *           "careers",
                      *           "media_library"
                      *         ],
                      *         "person": null,
+                     *         "permissionsCustomised": false,
                      *         "status": "active",
                      *         "twoFactorEnabled": true,
                      *         "isActive": true,
@@ -14280,18 +14368,18 @@ export interface operations {
                      *         "username": "ada",
                      *         "name": "Ada Nwosu",
                      *         "email": "ada@spaajibade.com",
-                     *         "role": "comms_editor",
+                     *         "role": "business_dev",
                      *         "permissions": [
                      *           "edit_pages",
                      *           "publish_pages",
-                     *           "write_insights",
-                     *           "approve_insights",
                      *           "edit_own_profile",
                      *           "edit_any_profile",
+                     *           "bookings_messages",
                      *           "careers",
                      *           "media_library"
                      *         ],
                      *         "person": null,
+                     *         "permissionsCustomised": false,
                      *         "status": "active",
                      *         "twoFactorEnabled": true,
                      *         "isActive": true,
@@ -14374,18 +14462,18 @@ export interface operations {
                      *           "username": "ada",
                      *           "name": "Ada Nwosu",
                      *           "email": "ada@spaajibade.com",
-                     *           "role": "comms_editor",
+                     *           "role": "business_dev",
                      *           "permissions": [
                      *             "edit_pages",
                      *             "publish_pages",
-                     *             "write_insights",
-                     *             "approve_insights",
                      *             "edit_own_profile",
                      *             "edit_any_profile",
+                     *             "bookings_messages",
                      *             "careers",
                      *             "media_library"
                      *           ],
                      *           "person": null,
+                     *           "permissionsCustomised": false,
                      *           "status": "deactivated",
                      *           "twoFactorEnabled": true,
                      *           "isActive": false,
@@ -14433,18 +14521,18 @@ export interface operations {
                      *         "username": "ada",
                      *         "name": "Ada Nwosu",
                      *         "email": "ada@spaajibade.com",
-                     *         "role": "comms_editor",
+                     *         "role": "business_dev",
                      *         "permissions": [
                      *           "edit_pages",
                      *           "publish_pages",
-                     *           "write_insights",
-                     *           "approve_insights",
                      *           "edit_own_profile",
                      *           "edit_any_profile",
+                     *           "bookings_messages",
                      *           "careers",
                      *           "media_library"
                      *         ],
                      *         "person": null,
+                     *         "permissionsCustomised": false,
                      *         "status": "active",
                      *         "twoFactorEnabled": true,
                      *         "isActive": true,
@@ -14580,6 +14668,101 @@ export interface operations {
                      */
                     "application/json": {
                         data: components["schemas"]["AuditLogEntry"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listActivity: {
+        parameters: {
+            query?: {
+                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. */
+                pageSize?: components["parameters"]["PageSize"];
+                /** @description Only this user's actions. */
+                actor?: components["schemas"]["ObjectId"];
+                /** @description Only this kind of record, such as `Settings`, `User` or `Insight`. */
+                entity?: string;
+                /** @description On or after this time. */
+                from?: string;
+                /** @description On or before this time. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of entries, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "665f1a2b3c4d5e6f70819293",
+                     *           "at": "2026-12-22T09:12:00.000Z",
+                     *           "actor": {
+                     *             "id": "665f1a2b3c4d5e6f70819294",
+                     *             "username": "admin",
+                     *             "name": "IT Manager"
+                     *           },
+                     *           "action": "user.role.change",
+                     *           "entity": "User",
+                     *           "entityId": "665f1a2b3c4d5e6f70819295",
+                     *           "key": null,
+                     *           "summary": "Changed a user's role",
+                     *           "changes": [
+                     *             {
+                     *               "field": "role",
+                     *               "before": "hr",
+                     *               "after": "business_dev"
+                     *             }
+                     *           ],
+                     *           "changedFields": null,
+                     *           "version": null
+                     *         },
+                     *         {
+                     *           "id": "665f1a2b3c4d5e6f70819296",
+                     *           "at": "2026-12-22T09:10:00.000Z",
+                     *           "actor": {
+                     *             "id": "665f1a2b3c4d5e6f70819297",
+                     *             "username": "editor",
+                     *             "name": "Ada Nwosu"
+                     *           },
+                     *           "action": "insights.publish",
+                     *           "entity": "Insight",
+                     *           "entityId": "665f1a2b3c4d5e6f70819298",
+                     *           "key": "regulatory-update",
+                     *           "summary": "Published insights \"regulatory-update\"",
+                     *           "changes": null,
+                     *           "changedFields": [
+                     *             "title",
+                     *             "body"
+                     *           ],
+                     *           "version": 3
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "page": 1,
+                     *         "pageSize": 20,
+                     *         "total": 2,
+                     *         "totalPages": 1
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ActivityEntry"][];
                         meta: components["schemas"]["PaginationMeta"];
                     };
                 };
@@ -21815,13 +21998,11 @@ export interface operations {
                      *       "data": [
                      *         {
                      *           "key": "super_admin",
-                     *           "name": "Super admin",
+                     *           "name": "IT manager",
                      *           "builtIn": true,
                      *           "permissions": [
                      *             "edit_pages",
                      *             "publish_pages",
-                     *             "write_insights",
-                     *             "approve_insights",
                      *             "edit_own_profile",
                      *             "edit_any_profile",
                      *             "bookings_messages",

@@ -43,17 +43,13 @@ import {
 
 /**
  * Insights editorial beyond the post itself (ADR-092 to ADR-094). Reading is
- * for anyone who works on insights; changing what is live — categories, the
- * site menu — is `approve_insights`.
+ * `edit_pages`; changing what is live — categories, the site menu — is
+ * `publish_pages`, as for any content (ADR-147).
  */
 export const adminInsightRoutes: Router = Router();
 
-const readers = [
-  noStore,
-  requireAuth(),
-  requirePermission('write_insights', 'approve_insights'),
-] as const;
-const approvers = [noStore, requireAuth(), requirePermission('approve_insights')] as const;
+const readers = [noStore, requireAuth(), requirePermission('edit_pages')] as const;
+const approvers = [noStore, requireAuth(), requirePermission('publish_pages')] as const;
 
 adminInsightRoutes.get('/insight-categories', ...readers, listCategoriesHandler);
 adminInsightRoutes.post(
@@ -82,7 +78,7 @@ adminInsightRoutes.delete(
 );
 
 // The review workflow (ADR-093). An author submits and resolves comments on
-// their own posts; reviewing is approve_insights.
+// their own posts; reviewing is publish_pages.
 const author = [noStore, requireAuth(), requireContentPermission('edit', 'insights')] as const;
 
 adminInsightRoutes.get('/insights/reviewers', ...readers, listReviewersHandler);

@@ -1,11 +1,11 @@
 import type { Types } from 'mongoose';
-import { Insight, User } from '../models/index.js';
+import { User } from '../models/index.js';
 import { AUTH } from '../config/constants.js';
 import { ConflictError, ForbiddenError, UnauthenticatedError } from '../core/errors.js';
 import { logger } from '../core/logger.js';
 import type { IUser, UserWithPermissions } from '../interfaces/user.interface.js';
 import type { Permission } from '../constants/permissions.js';
-import { permissionsFor, withPermissions } from './role.service.js';
+import { effectivePermissions, withPermissions } from './role.service.js';
 import { confirmPassword, setPassword, verifyPassword } from './password.service.js';
 import { issueSession, rotate } from './session.service.js';
 import type { SessionTokens } from './session.service.js';
@@ -33,7 +33,7 @@ export type { SessionTokens };
 
 export async function withUserPermissions(user: IUser): Promise<UserWithPermissions> {
   const [resolved] = await withPermissions([user]);
-  return resolved ?? { ...user, permissions: [] };
+  return resolved ?? { ...user, permissions: [], permissionsCustomised: false };
 }
 
 const invalidCredentials = (): UnauthenticatedError =>
@@ -174,7 +174,14 @@ export async function changePassword(
 ): Promise<void> {
   await confirmPassword(userId, currentPassword);
   await setPassword(userId, newPassword);
-  await record({ actor: userId, action: 'auth.password.change', entity: 'User', entityId: userId });
+  await record({
+    actor: userId,
+    action: 'auth.password.change',
+    entity: 'User',
+    entityId: userId,
+    // Named, never stored (ADR-149).
+    changes: [{ field: 'password', before: null, after: null }],
+  });
 }
 
 /**
@@ -184,7 +191,7 @@ export async function changePassword(
 export const getUserById = (userId: Types.ObjectId): Promise<IUser | null> =>
   User.findById(userId)
     .select(
-      '_id username name email role person isActive invitePending twoFactorEnabled lastLoginAt credentialsChangedAt'
+      '_id username name email role permissions person isActive invitePending twoFactorEnabled lastLoginAt credentialsChangedAt'
     )
     .lean<IUser | null>();
 
@@ -195,27 +202,10 @@ export async function getMe(userId: Types.ObjectId): Promise<UserWithPermissions
   return withUserPermissions(user);
 }
 
-/** Permissions for a role key, for the guards (ADR-079). */
-export const resolvePermissions = (role: string | undefined): Promise<Permission[]> =>
-  permissionsFor(role);
-
-/**
- * Whether an insight is this user's own: they are its author through their
- * linked profile, or they created it (ADR-079). `write_insights` alone reaches
- * only these. A missing insight counts as theirs so the handler answers 404.
- */
-export async function ownsInsight(
-  insightId: string,
-  user: { readonly id: Types.ObjectId; readonly person: Types.ObjectId | null }
-): Promise<boolean> {
-  const insight = await Insight.findById(insightId)
-    .select('author createdBy')
-    .lean<{ author?: Types.ObjectId | null; createdBy?: Types.ObjectId | null } | null>();
-
-  if (!insight) return true;
-  if (insight.createdBy?.equals(user.id) === true) return true;
-  return user.person !== null && insight.author?.equals(user.person) === true;
-}
+/** An account's effective permissions, for the guards (ADR-079, ADR-148). */
+export const resolvePermissions = (
+  user: Pick<IUser, 'role' | 'permissions'>
+): Promise<Permission[]> => effectivePermissions(user);
 
 export interface ProfileUpdate {
   readonly name?: string;

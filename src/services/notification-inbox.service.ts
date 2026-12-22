@@ -3,6 +3,7 @@ import { NotFoundError } from '../core/errors.js';
 import { toSkip } from '../helpers/pagination.helper.js';
 import { Notification, Settings, User } from '../models/index.js';
 import { record } from './audit.service.js';
+import { fieldChanges } from '../helpers/audit-diff.helper.js';
 import type {
   INotification,
   INotificationPreferences,
@@ -100,15 +101,27 @@ export async function saveRouting(
   routing: SettingsNotificationsBody,
   actor: Types.ObjectId
 ): Promise<unknown> {
-  const updated = await Settings.findOneAndUpdate(
+  const before = await Settings.findOneAndUpdate(
     { key: 'site' },
     { $set: { notifications: routing } },
-    { new: true, runValidators: true }
+    { new: false, runValidators: true }
   )
     .select('notifications')
     .lean<{ notifications?: ISettingsNotifications } | null>();
-  if (!updated) throw new NotFoundError('Site settings');
+  if (!before) throw new NotFoundError('Site settings');
 
-  await record({ actor, action: 'settings.notifications.update', entity: 'Settings' });
-  return updated.notifications;
+  const updated = await Settings.findOne({ key: 'site' })
+    .select('notifications')
+    .lean<{ notifications?: ISettingsNotifications } | null>();
+  await record({
+    actor,
+    action: 'settings.notifications.update',
+    entity: 'Settings',
+    // Old and new routing per kind of alert (ADR-149).
+    changes: fieldChanges(
+      { ...(before.notifications ?? {}) },
+      { ...(updated?.notifications ?? {}) }
+    ),
+  });
+  return updated?.notifications;
 }

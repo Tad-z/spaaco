@@ -2,7 +2,7 @@ import { Schema, model } from 'mongoose';
 import type { Model } from 'mongoose';
 import type { IUser } from '../interfaces/user.interface.js';
 import { notificationPreferencesSchema } from './schemas/notification.schemas.js';
-import { ROLE_KEY_PATTERN } from '../constants/permissions.js';
+import { PERMISSIONS, ROLE_KEY_PATTERN } from '../constants/permissions.js';
 
 const userSchema = new Schema<IUser>(
   {
@@ -47,6 +47,8 @@ const userSchema = new Schema<IUser>(
     // One built-in or custom role key (ADR-079, ADR-131); the service checks
     // a custom key exists, since a schema cannot see the roles collection.
     role: { type: String, match: ROLE_KEY_PATTERN, required: true },
+    // The IT manager's pick for this person (ADR-148); absent means the role's.
+    permissions: { type: [String], enum: PERMISSIONS.values, default: undefined },
     // The People profile this account belongs to (ADR-079).
     person: { type: Schema.Types.ObjectId, ref: 'Person', default: null },
     isActive: { type: Boolean, default: true },

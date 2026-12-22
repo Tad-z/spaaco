@@ -53,7 +53,7 @@ const accounts = (passwords: RolePasswords): RoleAccount[] => [
   {
     username: 'editor',
     name: 'Website Editor',
-    role: 'comms_editor',
+    role: 'business_dev',
     password: passwords.EDITOR_PASSWORD,
     variable: 'EDITOR_PASSWORD',
   },
@@ -67,7 +67,7 @@ const accounts = (passwords: RolePasswords): RoleAccount[] => [
   {
     username: 'business_dev',
     name: 'Business Development',
-    role: 'intake',
+    role: 'business_dev',
     password: passwords.BIZDEV_PASSWORD,
     variable: 'BIZDEV_PASSWORD',
   },

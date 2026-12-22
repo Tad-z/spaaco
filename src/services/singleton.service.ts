@@ -8,6 +8,7 @@ import { resolveLayout } from '../helpers/page-layout.helper.js';
 import { invalidateEntity } from './cache.service.js';
 import { assertMediaKinds } from './media.service.js';
 import { record } from './audit.service.js';
+import { changedFields, fieldChanges } from '../helpers/audit-diff.helper.js';
 import { deleteDraft, findDraft, saveDraft, scheduleDraft, toDraftState } from './draft.service.js';
 import { recordVersion } from './version.service.js';
 import { LegalPage, Page, Settings } from '../models/index.js';
@@ -258,6 +259,7 @@ async function write(
   await assertMediaKinds(config.model.modelName, next);
 
   const live = await getLive(config);
+  const before = editablePart(await getSingleton(config));
 
   if (config.stages(live, next)) {
     await saveDraft({
@@ -268,6 +270,7 @@ async function write(
       liveRevision: live.revision,
       actorId: context.actorId ?? null,
     });
+    await recordEdit(config, context, 'save', before, next);
     return getSingleton(config);
   }
 
@@ -281,7 +284,8 @@ async function write(
     publishes ? stamped(config, next) : next
   );
   if (draft) await deleteDraft(config.draft.entity, config.draft.key);
-  if (publishes) await recordPublished(config, context, null);
+  const version = publishes ? await recordPublished(config, context, null) : null;
+  await recordEdit(config, context, publishes ? 'publish' : 'save', before, next, version);
 
   return getSingleton(config);
 }
@@ -292,14 +296,44 @@ const stamped = (
   next: Record<string, unknown>
 ): Record<string, unknown> => ({ ...next, ...config.publishSets?.() });
 
+/**
+ * The audit entry for a save or a publish (ADR-149): site settings with the
+ * old and new value of each changed section, pages and legal pages with the
+ * names of the changed sections and, on a publish, the version it made. A
+ * save that changed nothing is not recorded.
+ */
+async function recordEdit(
+  config: SingletonConfig,
+  context: ActorContext,
+  action: 'save' | 'publish',
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  version: number | null = null
+): Promise<void> {
+  const fields = sectionNames(config.schema);
+  const changes = config.entity === 'settings' ? fieldChanges(before, after, fields) : null;
+  const changed = changes === null ? changedFields(before, after, fields) : null;
+  if (action === 'save' && (changes ?? changed ?? []).length === 0) return;
+
+  await record({
+    actor: context.actorId ?? null,
+    action: `${config.entity}.${action}`,
+    entity: config.model.modelName,
+    meta: auditKey(config),
+    changes,
+    changedFields: changed,
+    version,
+  });
+}
+
 /** Snapshot the live document into the version history (ADR-076). */
 async function recordPublished(
   config: SingletonConfig,
   context: ActorContext,
   note: string | null
-): Promise<void> {
+): Promise<number | null> {
   const { draftState: _draftState, ...data } = await getSingleton(config);
-  await recordVersion({
+  return recordVersion({
     entity: config.draft.entity,
     key: config.draft.key,
     data,
@@ -384,6 +418,7 @@ export async function publishSingleton(
 
   // Validated again: the schema may have tightened since the draft was saved.
   const next = validated(config, draft.data);
+  const before = editablePart(narrow(config, live));
   await assertMediaKinds(config.model.modelName, next);
 
   const updated = await config.model
@@ -398,13 +433,8 @@ export async function publishSingleton(
   await deleteDraft(config.draft.entity, config.draft.key);
   invalidateEntity(config.entity, config.cacheKey);
   // A scheduled publish carries the note it was scheduled with.
-  await recordPublished(config, context, note ?? draft.note ?? null);
-  await record({
-    actor: context.actorId ?? null,
-    action: `${config.entity}.publish`,
-    entity: config.model.modelName,
-    meta: auditKey(config),
-  });
+  const version = await recordPublished(config, context, note ?? draft.note ?? null);
+  await recordEdit(config, context, 'publish', before, next, version);
 
   return getSingleton(config);
 }

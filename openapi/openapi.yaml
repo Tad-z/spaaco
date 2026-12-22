@@ -69,13 +69,18 @@ tags:
   - name: Admin auth
     description: Sign-in with two-step verification, invitations, password resets and your own account (ADR-080).
   - name: Admin users
-    description: Managing admin accounts, roles and the audit log. Requires `users_roles_settings` (ADR-079).
+    description: Managing admin accounts, roles, the audit log and the activity log. Requires `users_roles_settings` (ADR-079).
   - name: Admin content
     description: |
       CRUD for the nine content collections. One handler serves them all, but each
       collection has its own explicit paths and schemas (ADR-033).
   - name: Admin singletons
-    description: Site settings, the ten page documents and the two legal pages.
+    description: |
+      Site settings, the ten page documents and the two legal pages. Pages and legal pages need
+      `edit_pages` to read and save and `publish_pages` to publish, schedule or discard; the
+      Careers page (`careers`) also opens with `careers`. Site settings (`/admin/settings` and
+      everything under it, including the menu, footer, announcement and the other shared blocks
+      stored there) need `users_roles_settings`: IT manager only (ADR-147).
   - name: Admin media
     description: The media library the firm uploads through — images, and PDF documents.
   - name: Admin trash
@@ -111,8 +116,8 @@ tags:
   - name: Admin insights
     description: |
       Insights editorial beyond the post itself (ADR-092 to ADR-094): categories, the review
-      workflow, bulk changes and the unpublish options. Read with `write_insights` or
-      `approve_insights`; changes to live posts and categories need `approve_insights`.
+      workflow, bulk changes and the unpublish options. Read with `edit_pages`; changes to live
+      posts and categories need `publish_pages` (ADR-147).
   - name: Redirects
     description: What the site asks before showing a 404 (ADR-083).
 
@@ -1294,19 +1299,19 @@ paths:
                     username: ada
                     name: Ada Nwosu
                     email: ada@spaajibade.com
-                    role: comms_editor
+                    role: business_dev
                     permissions:
                       [
                         edit_pages,
                         publish_pages,
-                        write_insights,
-                        approve_insights,
                         edit_own_profile,
                         edit_any_profile,
+                        bookings_messages,
                         careers,
                         media_library,
                       ]
                     person: null
+                    permissionsCustomised: false
                     status: active
                     twoFactorEnabled: true
                     isActive: true
@@ -1477,19 +1482,19 @@ paths:
                     username: editor
                     name: Ada Nwosu
                     email: editor@spaajibade.com
-                    role: comms_editor
+                    role: business_dev
                     permissions:
                       [
                         edit_pages,
                         publish_pages,
-                        write_insights,
-                        approve_insights,
                         edit_own_profile,
                         edit_any_profile,
+                        bookings_messages,
                         careers,
                         media_library,
                       ]
                     person: null
+                    permissionsCustomised: false
                     status: active
                     twoFactorEnabled: true
                     isActive: true
@@ -1545,19 +1550,19 @@ paths:
                   username: editor
                   name: Ada Nwosu
                   email: editor@spaajibade.com
-                  role: comms_editor
+                  role: business_dev
                   permissions:
                     [
                       edit_pages,
                       publish_pages,
-                      write_insights,
-                      approve_insights,
                       edit_own_profile,
                       edit_any_profile,
+                      bookings_messages,
                       careers,
                       media_library,
                     ]
                   person: null
+                  permissionsCustomised: false
                   status: active
                   twoFactorEnabled: true
                   isActive: true
@@ -1572,7 +1577,7 @@ paths:
       summary: Change your own display name and notification address
       description: |
         The email set here is where this role's notifications go — enquiries
-        and messages for `intake`, job applications for `hr` — so the
+        and messages for `business_dev`, job applications for `hr` — so the
         person holding the account sets it themselves rather than an
         administrator setting it for them (ADR-043).
 
@@ -1603,9 +1608,10 @@ paths:
                   username: business_dev
                   name: Chinelo Okafor
                   email: chinelo@spaajibade.com
-                  role: intake
-                  permissions: [edit_own_profile, bookings_messages]
+                  role: hr
+                  permissions: [edit_own_profile, careers]
                   person: null
+                  permissionsCustomised: false
                   status: active
                   twoFactorEnabled: true
                   isActive: true
@@ -1822,19 +1828,19 @@ paths:
                     username: editor
                     name: Ada Nwosu
                     email: editor@spaajibade.com
-                    role: comms_editor
+                    role: business_dev
                     permissions:
                       [
                         edit_pages,
                         publish_pages,
-                        write_insights,
-                        approve_insights,
                         edit_own_profile,
                         edit_any_profile,
+                        bookings_messages,
                         careers,
                         media_library,
                       ]
                     person: null
+                    permissionsCustomised: false
                     status: active
                     twoFactorEnabled: true
                     isActive: true
@@ -1867,7 +1873,7 @@ paths:
             example:
               email: new.associate@spaajibade.com
               name: New Associate
-              role: author
+              role: hr
               person: 665f1a2b3c4d5e6f70819299
       responses:
         '201':
@@ -1887,9 +1893,10 @@ paths:
                   username: new.associate
                   name: New Associate
                   email: new.associate@spaajibade.com
-                  role: author
-                  permissions: [write_insights, edit_own_profile, media_library]
+                  role: hr
+                  permissions: [edit_own_profile, careers]
                   person: 665f1a2b3c4d5e6f70819299
+                  permissionsCustomised: false
                   status: invited
                   twoFactorEnabled: false
                   isActive: true
@@ -1934,19 +1941,19 @@ paths:
                   username: ada
                   name: Ada Nwosu
                   email: ada@spaajibade.com
-                  role: comms_editor
+                  role: business_dev
                   permissions:
                     [
                       edit_pages,
                       publish_pages,
-                      write_insights,
-                      approve_insights,
                       edit_own_profile,
                       edit_any_profile,
+                      bookings_messages,
                       careers,
                       media_library,
                     ]
                   person: null
+                  permissionsCustomised: false
                   status: active
                   twoFactorEnabled: true
                   isActive: true
@@ -1998,19 +2005,19 @@ paths:
                   username: ada
                   name: Ada Nwosu
                   email: ada@spaajibade.com
-                  role: comms_editor
+                  role: business_dev
                   permissions:
                     [
                       edit_pages,
                       publish_pages,
-                      write_insights,
-                      approve_insights,
                       edit_own_profile,
                       edit_any_profile,
+                      bookings_messages,
                       careers,
                       media_library,
                     ]
                   person: null
+                  permissionsCustomised: false
                   status: active
                   twoFactorEnabled: true
                   isActive: true
@@ -2066,19 +2073,19 @@ paths:
                   username: ada
                   name: Ada Nwosu
                   email: ada@spaajibade.com
-                  role: comms_editor
+                  role: business_dev
                   permissions:
                     [
                       edit_pages,
                       publish_pages,
-                      write_insights,
-                      approve_insights,
                       edit_own_profile,
                       edit_any_profile,
+                      bookings_messages,
                       careers,
                       media_library,
                     ]
                   person: null
+                  permissionsCustomised: false
                   status: active
                   twoFactorEnabled: true
                   isActive: true
@@ -2166,19 +2173,19 @@ paths:
                     username: ada
                     name: Ada Nwosu
                     email: ada@spaajibade.com
-                    role: comms_editor
+                    role: business_dev
                     permissions:
                       [
                         edit_pages,
                         publish_pages,
-                        write_insights,
-                        approve_insights,
                         edit_own_profile,
                         edit_any_profile,
+                        bookings_messages,
                         careers,
                         media_library,
                       ]
                     person: null
+                    permissionsCustomised: false
                     status: deactivated
                     twoFactorEnabled: true
                     isActive: false
@@ -2226,19 +2233,19 @@ paths:
                   username: ada
                   name: Ada Nwosu
                   email: ada@spaajibade.com
-                  role: comms_editor
+                  role: business_dev
                   permissions:
                     [
                       edit_pages,
                       publish_pages,
-                      write_insights,
-                      approve_insights,
                       edit_own_profile,
                       edit_any_profile,
+                      bookings_messages,
                       careers,
                       media_library,
                     ]
                   person: null
+                  permissionsCustomised: false
                   status: active
                   twoFactorEnabled: true
                   isActive: true
@@ -2358,6 +2365,88 @@ paths:
                     meta: { slug: regulatory-update }
                     at: '2026-09-23T09:12:00.000Z'
                 meta: { page: 1, pageSize: 9, total: 1, totalPages: 1 }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/activity:
+    get:
+      tags: [Admin users]
+      operationId: listActivity
+      summary: The activity log
+      description: |
+        Every recorded admin action, newest first (ADR-149). Requires
+        `users_roles_settings`. Read only: no endpoint edits or deletes an
+        entry.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: actor
+          in: query
+          required: false
+          description: Only this user's actions.
+          schema: { $ref: '#/components/schemas/ObjectId' }
+        - name: entity
+          in: query
+          required: false
+          description: Only this kind of record, such as `Settings`, `User` or `Insight`.
+          schema: { type: string, maxLength: 80 }
+        - name: from
+          in: query
+          required: false
+          description: On or after this time.
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: false
+          description: On or before this time.
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: A page of entries, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/ActivityEntry' }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+              example:
+                data:
+                  - id: 665f1a2b3c4d5e6f70819293
+                    at: '2026-12-22T09:12:00.000Z'
+                    actor: { id: 665f1a2b3c4d5e6f70819294, username: admin, name: IT Manager }
+                    action: user.role.change
+                    entity: User
+                    entityId: 665f1a2b3c4d5e6f70819295
+                    key: null
+                    summary: Changed a user's role
+                    changes: [{ field: role, before: hr, after: business_dev }]
+                    changedFields: null
+                    version: null
+                  - id: 665f1a2b3c4d5e6f70819296
+                    at: '2026-12-22T09:10:00.000Z'
+                    actor: { id: 665f1a2b3c4d5e6f70819297, username: editor, name: Ada Nwosu }
+                    action: insights.publish
+                    entity: Insight
+                    entityId: 665f1a2b3c4d5e6f70819298
+                    key: regulatory-update
+                    summary: Published insights "regulatory-update"
+                    changes: null
+                    changedFields: [title, body]
+                    version: 3
+                meta: { page: 1, pageSize: 20, total: 2, totalPages: 1 }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -10861,7 +10950,7 @@ paths:
       operationId: listRoles
       summary: List roles and their permissions
       description: |
-        The six built-in roles first, in the design's order, then custom roles
+        The four built-in roles first, in the design's order, then custom roles
         by name. Requires `users_roles_settings`.
       security:
         - bearerAuth: []
@@ -10881,14 +10970,12 @@ paths:
               example:
                 data:
                   - key: super_admin
-                    name: Super admin
+                    name: IT manager
                     builtIn: true
                     permissions:
                       [
                         edit_pages,
                         publish_pages,
-                        write_insights,
-                        approve_insights,
                         edit_own_profile,
                         edit_any_profile,
                         bookings_messages,
@@ -12354,7 +12441,7 @@ paths:
       operationId: submitInsightForReview
       summary: Submit a post for review
       description: |
-        Sends the post to `reviewer` with an optional note; it reads as in review and the reviewer is told (bell and email). After changes were requested this is the resubmission: the comments and `review.previous` stay so the reviewer sees what changed. Your own posts, with `write_insights`. A post already in review is a 409.
+        Sends the post to `reviewer` with an optional note; it reads as in review and the reviewer is told (bell and email). After changes were requested this is the resubmission: the comments and `review.previous` stay so the reviewer sees what changed. Needs `edit_pages`. A post already in review is a 409.
       security:
         - bearerAuth: []
       requestBody:
@@ -12422,7 +12509,7 @@ paths:
       operationId: resolveInsightComment
       summary: Resolve a comment
       description: |
-        Marks a comment dealt with (`resolved: true`), or opens it again. Your own posts, with `write_insights`.
+        Marks a comment dealt with (`resolved: true`), or opens it again. Needs `edit_pages`.
       security:
         - bearerAuth: []
       requestBody:
@@ -18177,20 +18264,20 @@ components:
         A role key: one of the `BuiltInRole` values, or the key of a custom
         role from `GET /admin/roles` (ADR-079). What a role may do is its
         `permissions`; see the permission table in docs/API.md.
-      examples: [comms_editor]
+      examples: [business_dev]
 
     BuiltInRole:
       type: string
-      enum: [super_admin, comms_editor, reviewer, author, intake, hr]
-      description: The six roles in the design, whose permissions are fixed (ADR-079).
+      enum: [super_admin, business_dev, hr, coo]
+      description: |
+        The four built-in roles (ADR-147), whose permissions are fixed: `super_admin` (IT
+        manager), `business_dev` (Business development), `hr` (HR) and `coo` (COO).
 
     Permission:
       type: string
       enum:
         - edit_pages
         - publish_pages
-        - write_insights
-        - approve_insights
         - edit_own_profile
         - edit_any_profile
         - bookings_messages
@@ -18198,9 +18285,9 @@ components:
         - media_library
         - users_roles_settings
       description: |
-        One row of the design's permission table (ADR-079). `write_insights`
-        alone covers only your own insights (yours as author, or created by
-        you); with `approve_insights` it covers every insight.
+        One row of the design's permission table (ADR-079, ADR-147). Insights
+        are pages like any other: `edit_pages` saves, `publish_pages` publishes.
+        `careers` also opens the Careers page (`/admin/pages/careers`).
         `edit_own_profile` covers only the person your account is linked to.
 
     Role:
@@ -18214,7 +18301,7 @@ components:
           type: string
         builtIn:
           type: boolean
-          description: The six built-in roles cannot be edited or deleted.
+          description: The four built-in roles cannot be edited or deleted.
         permissions:
           type: array
           items: { $ref: '#/components/schemas/Permission' }
@@ -18265,6 +18352,7 @@ components:
           email,
           role,
           permissions,
+          permissionsCustomised,
           person,
           status,
           twoFactorEnabled,
@@ -18296,10 +18384,17 @@ components:
         permissions:
           type: array
           description: |
-            The role's permissions, for the dashboard to decide
-            what to show. The API enforces the same set.
+            The account's effective permissions, for the dashboard to decide
+            what to show. The API enforces the same set: the role's, or the
+            account's own list when `permissionsCustomised` is true (ADR-148).
           items:
             $ref: '#/components/schemas/Permission'
+        permissionsCustomised:
+          type: boolean
+          description: |
+            True when the IT manager picked this account's permissions
+            (`permissions` on invite or `PATCH /admin/users/{id}`) instead of
+            using the role's.
         person:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'
@@ -18333,6 +18428,7 @@ components:
           email,
           role,
           permissions,
+          permissionsCustomised,
           person,
           status,
           twoFactorEnabled,
@@ -18350,6 +18446,7 @@ components:
         permissions:
           type: array
           items: { $ref: '#/components/schemas/Permission' }
+        permissionsCustomised: { type: boolean }
         person:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'
@@ -18543,6 +18640,16 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'
             - type: 'null'
+        permissions:
+          oneOf:
+            - type: array
+              uniqueItems: true
+              maxItems: 20
+              items: { $ref: '#/components/schemas/Permission' }
+            - type: 'null'
+          description: |
+            The pages and tools this person may use (ADR-148): exactly these
+            permissions instead of the role's. Null or absent uses the role's.
 
     RoleChangeRequest:
       type: object
@@ -18630,7 +18737,8 @@ components:
       minProperties: 1
       description: |
         At least one field. Roles change through `/role`, activation through
-        `/deactivate` and `/reactivate` (ADR-080).
+        `/deactivate` and `/reactivate` (ADR-080). `permissions` picks what
+        this person may use (ADR-148).
       properties:
         name:
           type: string
@@ -18641,6 +18749,16 @@ components:
             - $ref: '#/components/schemas/ObjectId'
             - type: 'null'
           description: Link the account to a People profile (ADR-079).
+        permissions:
+          oneOf:
+            - type: array
+              uniqueItems: true
+              maxItems: 20
+              items: { $ref: '#/components/schemas/Permission' }
+            - type: 'null'
+          description: |
+            The pages and tools this person may use (ADR-148): exactly these
+            permissions instead of the role's. Null goes back to the role's.
 
     AuditActor:
       type: object
@@ -18686,6 +18804,70 @@ components:
         at:
           type: string
           format: date-time
+
+    ActivityEntry:
+      type: object
+      additionalProperties: false
+      required:
+        [id, at, actor, action, entity, entityId, key, summary, changes, changedFields, version]
+      description: |
+        One line of the activity log (ADR-149). Settings, users and roles carry
+        `changes` with the old and new values; pages and content carry
+        `changedFields`, and on a publish the `version` it made, for the
+        version comparison (`…/versions/{number}`). Entries are never edited or
+        deleted.
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        at: { type: string, format: date-time }
+        actor:
+          oneOf:
+            - $ref: '#/components/schemas/AuditActor'
+            - type: 'null'
+          description: Null for the system (a scheduled publish) or a deleted account.
+        action:
+          type: string
+          description: |
+            What happened, as `<thing>.<verb>`. For content the part before the
+            dot is the collection (`insights.publish`), for pages `page.publish`.
+          examples: ['insights.publish']
+        entity:
+          type: string
+          description: The kind of record, such as `Settings`, `User`, `Role`, `Page`, `Insight`.
+        entityId: { type: [string, 'null'] }
+        key:
+          type: [string, 'null']
+          description: The page key or content slug, when there is one.
+        summary:
+          type: string
+          description: A short readable line for the list.
+          examples: ['Published insights "regulatory-update"']
+        changes:
+          oneOf:
+            - type: array
+              items: { $ref: '#/components/schemas/ActivityChange' }
+            - type: 'null'
+          description: Settings, users and roles only; null otherwise.
+        changedFields:
+          oneOf:
+            - type: array
+              items: { type: string }
+            - type: 'null'
+          description: Pages and content only; the top-level fields that changed.
+        version:
+          type: [integer, 'null']
+          description: The version a publish created; null otherwise.
+
+    ActivityChange:
+      type: object
+      additionalProperties: false
+      required: [field, before, after]
+      description: |
+        One changed field. Passwords, tokens and secrets are never stored:
+        for those `before` and `after` are both null.
+      properties:
+        field: { type: string }
+        before: {}
+        after: {}
 
     ExpandedMedia:
       type: object

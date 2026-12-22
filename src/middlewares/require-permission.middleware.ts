@@ -1,7 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { ForbiddenError, UnauthenticatedError } from '../core/errors.js';
 import { namedHandler } from '../helpers/named-handler.helper.js';
-import { ownsInsight } from '../services/auth.service.js';
 import type { Permission } from '../constants/permissions.js';
 import type { AuthenticatedUser } from './require-auth.middleware.js';
 
@@ -65,37 +64,27 @@ function decide(user: AuthenticatedUser, collection: string, action: ContentActi
       if (has(user, 'edit_any_profile')) return true;
       if (!has(user, 'edit_own_profile')) return false;
       // Your own profile: read the list to find it, save drafts of it. Going
-      // live is someone else's call, as it is for an author's insight.
+      // live is someone else's call.
       if (action === 'read') return true;
       return action === 'edit' ? 'own' : false;
 
-    case 'insights':
-      if (action === 'read') return has(user, 'write_insights') || has(user, 'approve_insights');
-      if (action === 'create') return has(user, 'write_insights');
-      if (action === 'edit') {
-        if (!has(user, 'write_insights')) return false;
-        return has(user, 'approve_insights') ? true : 'own';
-      }
-      return has(user, 'approve_insights');
-
+    // Insights are content like any other: no review flow (ADR-147).
     default:
       return has(user, action === 'publish' ? 'publish_pages' : 'edit_pages');
   }
 }
 
-/** Is `:id` the user's own item in this collection? */
-async function isOwn(user: AuthenticatedUser, collection: string, id: unknown): Promise<boolean> {
+/** Is `:id` the user's own profile? Only `people` decides 'own'. */
+function isOwn(user: AuthenticatedUser, id: unknown): boolean {
   // A malformed id is the validator's 400, not a 403.
   if (typeof id !== 'string' || !/^[0-9a-f]{24}$/i.test(id)) return true;
-
-  if (collection === 'people') return user.person?.toHexString() === id.toLowerCase();
-  return ownsInsight(id, { id: user.id, person: user.person });
+  return user.person?.toHexString() === id.toLowerCase();
 }
 
 /**
  * The guard for `/admin/content/:collection/...`, where the permission depends
- * on the collection and, for profiles and insights, on whose item it is. Routes
- * outside that path name their collection (`/admin/insights/:id/submit`).
+ * on the collection and, for profiles, on whose item it is. Routes outside that
+ * path name their collection (`/admin/insights/:id/submit`).
  */
 export function requireContentPermission(
   action: ContentAction,
@@ -116,12 +105,35 @@ export function requireContentPermission(
       return;
     }
 
-    isOwn(user, collection, req.params.id)
-      .then((own) => {
-        next(own ? undefined : new ForbiddenError('You can only change your own'));
-      })
-      .catch(next);
+    next(
+      isOwn(user, req.params.id) ? undefined : new ForbiddenError('You can only change your own')
+    );
   };
 
   return namedHandler('requireContentPermission', handler);
+}
+
+/** The page `careers` also opens: HR edits and publishes the Careers page only (ADR-147). */
+const CAREERS_PAGE = 'careers';
+
+/**
+ * The guard for `/admin/pages/:key/...`: `edit_pages` to read and save,
+ * `publish_pages` to publish, schedule, discard or restore. The Careers page
+ * also opens with `careers`.
+ */
+export function requirePagePermission(action: 'edit' | 'publish'): RequestHandler {
+  const handler: RequestHandler = (req: Request, _res: Response, next: NextFunction): void => {
+    const user = req.user;
+    if (!user) {
+      next(new UnauthenticatedError());
+      return;
+    }
+
+    const allowed =
+      has(user, action === 'publish' ? 'publish_pages' : 'edit_pages') ||
+      (req.params.key === CAREERS_PAGE && has(user, 'careers'));
+    next(allowed ? undefined : new ForbiddenError());
+  };
+
+  return namedHandler('requirePagePermission', handler);
 }

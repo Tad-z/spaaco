@@ -435,7 +435,9 @@ export async function setPublished(
   collection: AdminCollection,
   id: string,
   published: boolean,
-  context: ActorContext = {}
+  context: ActorContext = {},
+  /** False when the caller records the publish itself, with its version (ADR-149). */
+  audit = true
 ): Promise<ContentDoc> {
   const model = modelFor(collection);
   const existing = await model.findById(id).lean<ContentDoc | null>();
@@ -467,6 +469,7 @@ export async function setPublished(
   if (published && path !== null) await clearAutoRedirectFrom(path, context);
 
   invalidateEntity(config(collection).cacheEntity, updated.slug);
+  if (!audit) return updated;
   await record({
     actor: context.actorId ?? null,
     action: `${collection}.${published ? 'publish' : 'unpublish'}`,

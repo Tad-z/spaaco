@@ -47,9 +47,13 @@ let applicationId = '';
 beforeEach(async () => {
   await runSeed();
 
-  for (const role of ['super_admin', 'intake', 'hr', 'comms_editor'] as const) {
+  for (const role of ['super_admin', 'business_dev', 'hr'] as const) {
     tokens[role] = (await createTestUser({ role: role })).token;
   }
+  // Someone picked for the inbox only (ADR-148).
+  tokens.inbox = (
+    await createTestUser({ role: 'business_dev', permissions: ['bookings_messages'] })
+  ).token;
 
   const [area, office, job] = await Promise.all([
     PracticeArea.findOne({ slug: 'tax' }).lean(),
@@ -108,7 +112,7 @@ describe('enquiries', () => {
   it('lists them for business development', async () => {
     const res = await request(app)
       .get('/api/v1/admin/enquiries')
-      .set('Authorization', as('intake'));
+      .set('Authorization', as('business_dev'));
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expectToMatchContract(res, 'get', '/api/v1/admin/enquiries');
@@ -182,7 +186,7 @@ describe('enquiries', () => {
   });
 
   it('updates the status and who is handling it', async () => {
-    const assignee = await createTestUser({ role: 'intake', email: 'bd@spaajibade.test' });
+    const assignee = await createTestUser({ role: 'business_dev', email: 'bd@spaajibade.test' });
 
     const res = await request(app)
       .patch(`/api/v1/admin/enquiries/${enquiryId}`)
@@ -218,7 +222,9 @@ describe('enquiries', () => {
 
 describe('messages', () => {
   it('lists them for business development', async () => {
-    const res = await request(app).get('/api/v1/admin/messages').set('Authorization', as('intake'));
+    const res = await request(app)
+      .get('/api/v1/admin/messages')
+      .set('Authorization', as('business_dev'));
 
     expect(res.status).toBe(200);
     expectToMatchContract(res, 'get', '/api/v1/admin/messages');
@@ -249,13 +255,13 @@ describe('messages', () => {
   it('searches, filters by status and counts the new ones', async () => {
     const found = await request(app)
       .get('/api/v1/admin/messages?q=trademark&status=new')
-      .set('Authorization', as('intake'));
+      .set('Authorization', as('business_dev'));
     expect(found.body.data).toHaveLength(1);
     expect(found.body.meta.newCount).toBe(1);
 
     const none = await request(app)
       .get('/api/v1/admin/messages?q=probate')
-      .set('Authorization', as('intake'));
+      .set('Authorization', as('business_dev'));
     expect(none.body.data).toHaveLength(0);
 
     const entry = await AuditLog.findOne({ action: 'message.list' }).sort({ _id: -1 }).lean();
@@ -281,7 +287,7 @@ describe('replying to and forwarding a message', () => {
   const post = (path: string, body: object): request.Test =>
     request(app)
       .post(`/api/v1/admin/messages/${path}`)
-      .set('Authorization', as('intake'))
+      .set('Authorization', as('business_dev'))
       .send(body);
 
   it('emails the reply from the office address and keeps it on the message', async () => {
@@ -469,7 +475,7 @@ describe('who can see what', () => {
   it('writes no audit entry for a read that was refused', async () => {
     await request(app)
       .get(`/api/v1/admin/applications/${applicationId}`)
-      .set('Authorization', as('intake'));
+      .set('Authorization', as('inbox'));
 
     expect(await AuditLog.countDocuments({ action: 'application.view' })).toBe(0);
   });

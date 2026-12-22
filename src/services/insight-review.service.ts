@@ -84,7 +84,7 @@ export async function listReviewers(): Promise<
 
   const reviewers = [];
   for (const user of users) {
-    if ((await permissionsFor(user.role)).includes('approve_insights')) {
+    if ((await permissionsFor(user.role)).includes('publish_pages')) {
       reviewers.push({ _id: user._id, name: user.name ?? '', person: user.person ?? null });
     }
   }
@@ -106,7 +106,7 @@ export async function submitForReview(
   const reviewer = await User.findOne({ _id: reviewerId, isActive: true })
     .select('name role')
     .lean<{ _id: Types.ObjectId; name?: string; role: string } | null>();
-  if (!reviewer || !(await permissionsFor(reviewer.role)).includes('approve_insights')) {
+  if (!reviewer || !(await permissionsFor(reviewer.role)).includes('publish_pages')) {
     throw new ValidationError('The reviewer must be able to approve insights', [
       { path: 'reviewer', message: 'not an active reviewer' },
     ]);

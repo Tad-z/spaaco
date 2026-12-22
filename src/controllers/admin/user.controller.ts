@@ -10,8 +10,9 @@ import {
   reactivateUser,
 } from '../../services/user-lifecycle.service.js';
 import { inviteUser, sendResetFor } from '../../services/account.service.js';
-import { listAuditLogs, record } from '../../services/audit.service.js';
+import { listActivity, listAuditLogs, record } from '../../services/audit.service.js';
 import {
+  toActivityEntry,
   toAdminUser,
   toAdminUserDetail,
   toAuditLogEntry,
@@ -23,6 +24,7 @@ import { idParams, pagination } from '../../validators/common.validator.js';
 import {
   deactivateBody,
   inviteUserBody,
+  listActivityQuery,
   listAuditQuery,
   roleChangeBody,
   updateUserBody,
@@ -52,7 +54,7 @@ export async function getUserHandler(req: Request, res: Response): Promise<void>
 
 export async function updateUserHandler(req: Request, res: Response): Promise<void> {
   const { id } = readParams(req, idParams);
-  const user = await updateUser(id, readBody(req, updateUserBody));
+  const user = await updateUser(id, readBody(req, updateUserBody), actor(req));
 
   res.json({ data: toAdminUser(user) });
 }
@@ -94,6 +96,17 @@ export async function listAuditLogsHandler(req: Request, res: Response): Promise
 
   res.json({
     data: items.map(toAuditLogEntry),
+    meta: toMeta(query.page, query.pageSize, total),
+  });
+}
+
+/** The activity log (ADR-149): read only. */
+export async function listActivityHandler(req: Request, res: Response): Promise<void> {
+  const query = readQuery(req, listActivityQuery);
+  const { items, total } = await listActivity(query);
+
+  res.json({
+    data: items.map(toActivityEntry),
     meta: toMeta(query.page, query.pageSize, total),
   });
 }

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { objectIdRef, pagination } from './common.validator.js';
-import { roleKey } from './role.validator.js';
+import { permissions, roleKey } from './role.validator.js';
 
 /** At least 12 characters (ADR-080); the history rule is the service's. */
 const password = z.string().min(12, 'must be at least 12 characters').max(200);
@@ -88,6 +88,8 @@ export const inviteUserBody = z
     username: username.optional(),
     role: roleKey,
     person: objectIdRef.optional(),
+    // The IT manager's pick of what this person may use (ADR-148).
+    permissions: permissions.nullable().optional(),
   })
   .strict();
 
@@ -96,6 +98,7 @@ export const updateUserBody = z
   .object({
     name: z.string().trim().min(2).max(120),
     person: objectIdRef,
+    permissions: permissions.nullable(),
   })
   .partial()
   .strict()
@@ -113,6 +116,16 @@ export const listAuditQuery = pagination.extend({
     .string()
     .regex(/^[0-9a-f]{24}$/i)
     .optional(),
+});
+
+export const listActivityQuery = pagination.extend({
+  actor: z
+    .string()
+    .regex(/^[0-9a-f]{24}$/i)
+    .optional(),
+  entity: z.string().trim().min(1).max(80).optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
 });
 
 export type LoginBody = z.infer<typeof loginBody>;

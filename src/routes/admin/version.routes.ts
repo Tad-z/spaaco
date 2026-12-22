@@ -8,8 +8,11 @@ import {
   restoreSingletonVersionHandler,
 } from '../../controllers/admin/version.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
-import { requirePermission } from '../../middlewares/require-permission.middleware.js';
-import { requireContentPermission } from '../../middlewares/require-permission.middleware.js';
+import {
+  requireContentPermission,
+  requirePagePermission,
+  requirePermission,
+} from '../../middlewares/require-permission.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
 import { pageKeyParams } from '../../validators/page.validator.js';
@@ -28,11 +31,22 @@ import {
  * belongs to (ADR-079): reading versions needs what reading the record needs
  * (`edit_pages`, or the content read permission); restoring, which can publish,
  * needs what publishing it needs (`publish_pages`, or the content publish one).
+ * Pages open with `careers` too for the Careers page, and settings need
+ * `users_roles_settings` throughout (ADR-147).
  */
 export const adminVersionRoutes: Router = Router();
 
-const singletonGuards = [noStore, requireAuth(), requirePermission('edit_pages')] as const;
-const singletonRestore = [noStore, requireAuth(), requirePermission('publish_pages')] as const;
+const editPages = [noStore, requireAuth(), requirePermission('edit_pages')] as const;
+const publishPages = [noStore, requireAuth(), requirePermission('publish_pages')] as const;
+const settingsOnly = [noStore, requireAuth(), requirePermission('users_roles_settings')] as const;
+const guardsFor = {
+  page: {
+    read: [noStore, requireAuth(), requirePagePermission('edit')],
+    restore: [noStore, requireAuth(), requirePagePermission('publish')],
+  },
+  settings: { read: settingsOnly, restore: settingsOnly },
+  legal: { read: editPages, restore: publishPages },
+} as const;
 const contentRead = [noStore, requireAuth(), requireContentPermission('read')] as const;
 const contentRestore = [noStore, requireAuth(), requireContentPermission('publish')] as const;
 
@@ -43,9 +57,10 @@ const singletons = [
 ] as const;
 
 for (const { kind, base, params, numbered } of singletons) {
+  const { read, restore } = guardsFor[kind];
   adminVersionRoutes.get(
     `${base}/versions`,
-    ...singletonGuards,
+    ...read,
     validate(
       params === undefined ? { query: listVersionsQuery } : { params, query: listVersionsQuery }
     ),
@@ -53,13 +68,13 @@ for (const { kind, base, params, numbered } of singletons) {
   );
   adminVersionRoutes.get(
     `${base}/versions/:number`,
-    ...singletonGuards,
+    ...read,
     validate({ params: numbered }),
     getSingletonVersionHandler(kind)
   );
   adminVersionRoutes.post(
     `${base}/versions/:number/restore`,
-    ...singletonRestore,
+    ...restore,
     validate({ params: numbered }),
     restoreSingletonVersionHandler(kind)
   );

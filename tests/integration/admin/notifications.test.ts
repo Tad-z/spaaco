@@ -166,10 +166,10 @@ describe('routing by office', () => {
     const lagos = await Office.create({ name: 'Lagos', address: 'Onikan', hours: '8–4' });
     const abuja = await Office.create({ name: 'Abuja', address: 'Maitama', hours: '8–4' });
     const intake = await createTestUser({
-      role: 'intake',
+      role: 'business_dev',
       email: 'intake@spaajibade.test',
     });
-    const quiet = await createTestUser({ role: 'comms_editor', email: 'quiet@spaajibade.test' });
+    const quiet = await createTestUser({ role: 'business_dev', email: 'quiet@spaajibade.test' });
     await mongoose
       .model('User')
       .updateOne({ _id: quiet.user._id }, { 'notificationPreferences.new_booking': false });

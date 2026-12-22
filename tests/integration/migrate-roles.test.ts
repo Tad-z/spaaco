@@ -5,7 +5,7 @@ import { migrateRoles } from '../../scripts/migrate-roles.js';
 import { User } from '../../src/models/index.js';
 
 /**
- * ADR-079's migration from the four ADR-043 roles to the design's six, and
+ * The migration to ADR-147's four roles, from ADR-043's and ADR-079's, and
  * ADR-131's from a list of roles to exactly one.
  */
 
@@ -24,7 +24,8 @@ describe('migrateRoles', () => {
         return user._id;
       })
     );
-    const already = await createTestUser({ role: 'reviewer' });
+    const sixRole = await createTestUser({ role: 'comms_editor' });
+    const already = await createTestUser({ role: 'coo' });
 
     const first = await migrateRoles();
     const second = await migrateRoles();
@@ -39,14 +40,15 @@ describe('migrateRoles', () => {
     );
     expect(after.map((user) => user?.role)).toEqual([
       'super_admin',
-      'comms_editor',
+      'business_dev',
       'hr',
-      'intake',
+      'business_dev',
       'super_admin',
     ]);
     expect(after.every((user) => user?.roles === undefined)).toBe(true);
-    expect((await User.findById(already.user._id).lean())?.role).toBe('reviewer');
-    expect(first.updated).toBe(5);
+    expect((await User.findById(sixRole.user._id).lean())?.role).toBe('business_dev');
+    expect((await User.findById(already.user._id).lean())?.role).toBe('coo');
+    expect(first.updated).toBe(6);
     expect(second.updated).toBe(0);
   });
 });

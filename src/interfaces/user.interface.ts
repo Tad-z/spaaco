@@ -35,6 +35,11 @@ export interface IUser {
   deactivatedAt?: Date | null;
   /** A built-in or custom role key (ADR-079); exactly one (ADR-131). */
   role: string;
+  /**
+   * Exactly what this account may do, when the IT manager picked it (ADR-148).
+   * Absent or null: the role's permissions.
+   */
+  permissions?: Permission[] | null;
   /** The People profile this account belongs to, if any. */
   person?: Types.ObjectId | null;
   isActive: boolean;
@@ -56,5 +61,9 @@ export interface IUser {
   updatedAt: Date;
 }
 
-/** A user as the API returns it: the stored account plus its resolved permissions. */
-export type UserWithPermissions = IUser & { permissions: Permission[] };
+/** A user as the API returns it: the stored account plus its effective permissions. */
+export type UserWithPermissions = Omit<IUser, 'permissions'> & {
+  permissions: Permission[];
+  /** Whether `permissions` is the account's own pick rather than the role's. */
+  permissionsCustomised: boolean;
+};

@@ -96,7 +96,7 @@ describe('creating the role accounts', () => {
 
 describe('editing your own profile', () => {
   it('sets the notification address', async () => {
-    const { token } = await createTestUser({ role: 'intake', username: 'bd' });
+    const { token } = await createTestUser({ role: 'business_dev', username: 'bd' });
 
     const res = await request(app)
       .patch('/api/v1/admin/auth/me')
@@ -135,7 +135,7 @@ describe('editing your own profile', () => {
   });
 
   it('refuses an attempt to grant yourself a role', async () => {
-    const { token } = await createTestUser({ role: 'comms_editor', username: 'ambitious' });
+    const { token } = await createTestUser({ role: 'business_dev', username: 'ambitious' });
 
     const res = await request(app)
       .patch('/api/v1/admin/auth/me')
@@ -147,7 +147,7 @@ describe('editing your own profile', () => {
     expect(res.status).toBe(400);
 
     const unchanged = await User.findOne({ username: 'ambitious' }).lean();
-    expect(unchanged?.role).toBe('comms_editor');
+    expect(unchanged?.role).toBe('business_dev');
   });
 
   it('refuses an empty patch', async () => {

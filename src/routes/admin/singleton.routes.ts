@@ -17,7 +17,10 @@ import {
   replaceAdminSettingsHandler,
 } from '../../controllers/admin/singleton.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
-import { requirePermission } from '../../middlewares/require-permission.middleware.js';
+import {
+  requirePagePermission,
+  requirePermission,
+} from '../../middlewares/require-permission.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { ifMatch } from '../../middlewares/if-match.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
@@ -32,7 +35,9 @@ import { publishBody } from '../../validators/publish.validator.js';
  *
  * Reads and saves need `edit_pages`; publishing (now or at a time) and
  * discarding a draft need `publish_pages` (ADR-079). A page's schedule is
- * changed by publishing again; no screen cancels one (ADR-132).
+ * changed by publishing again; no screen cancels one (ADR-132). The Careers
+ * page also opens with `careers`, and site settings, with the shared blocks
+ * stored in them, are `users_roles_settings` only (ADR-147).
  */
 export const adminSingletonRoutes: Router = Router();
 
@@ -40,17 +45,20 @@ export const adminSingletonRoutes: Router = Router();
 // admin routers, so a path-less guard would apply to all of them.
 const guards = [noStore, requireAuth(), requirePermission('edit_pages')] as const;
 const publishGuards = [noStore, requireAuth(), requirePermission('publish_pages')] as const;
+const pageGuards = [noStore, requireAuth(), requirePagePermission('edit')] as const;
+const pagePublishGuards = [noStore, requireAuth(), requirePagePermission('publish')] as const;
+const settingsGuards = [noStore, requireAuth(), requirePermission('users_roles_settings')] as const;
 
 adminSingletonRoutes.get(
   '/pages/:key',
-  ...guards,
+  ...pageGuards,
   validate({ params: pageKeyParams }),
   getAdminPageHandler
 );
 
 adminSingletonRoutes.put(
   '/pages/:key',
-  ...guards,
+  ...pageGuards,
   ifMatch,
   validate({ params: pageKeyParams, body: replaceBody }),
   replaceAdminPageHandler
@@ -58,17 +66,17 @@ adminSingletonRoutes.put(
 
 adminSingletonRoutes.patch(
   '/pages/:key',
-  ...guards,
+  ...pageGuards,
   ifMatch,
   validate({ params: pageKeyParams, body: patchBody }),
   patchAdminPageHandler
 );
 
-adminSingletonRoutes.get('/settings', ...guards, getAdminSettingsHandler);
+adminSingletonRoutes.get('/settings', ...settingsGuards, getAdminSettingsHandler);
 
 adminSingletonRoutes.put(
   '/settings',
-  ...guards,
+  ...settingsGuards,
   ifMatch,
   validate({ body: replaceBody }),
   replaceAdminSettingsHandler
@@ -76,7 +84,7 @@ adminSingletonRoutes.put(
 
 adminSingletonRoutes.patch(
   '/settings',
-  ...guards,
+  ...settingsGuards,
   ifMatch,
   validate({ body: patchBody }),
   patchAdminSettingsHandler
@@ -103,24 +111,24 @@ adminSingletonRoutes.put(
 // concern here: each sits under its own fixed prefix.
 adminSingletonRoutes.post(
   '/pages/:key/publish',
-  ...publishGuards,
+  ...pagePublishGuards,
   validate({ params: pageKeyParams, body: publishBody }),
   publishAdminPageHandler
 );
 adminSingletonRoutes.delete(
   '/pages/:key/draft',
-  ...publishGuards,
+  ...pagePublishGuards,
   validate({ params: pageKeyParams }),
   discardAdminPageDraftHandler
 );
 
 adminSingletonRoutes.post(
   '/settings/publish',
-  ...publishGuards,
+  ...settingsGuards,
   validate({ body: publishBody }),
   publishAdminSettingsHandler
 );
-adminSingletonRoutes.delete('/settings/draft', ...publishGuards, discardAdminSettingsDraftHandler);
+adminSingletonRoutes.delete('/settings/draft', ...settingsGuards, discardAdminSettingsDraftHandler);
 
 adminSingletonRoutes.post(
   '/legal/:key/publish',
@@ -138,7 +146,7 @@ adminSingletonRoutes.delete(
 // "Delete section" (ADR-078).
 adminSingletonRoutes.delete(
   '/pages/:key/sections/:section',
-  ...guards,
+  ...pageGuards,
   validate({ params: pageSectionParams }),
   deletePageSectionHandler
 );

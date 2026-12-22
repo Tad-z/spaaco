@@ -198,6 +198,7 @@ export type PasswordChangeRequest = Schemas['PasswordChangeRequest'];
 export type UpdateUserRequest = Schemas['UpdateUserRequest'];
 export type AuditActor = Schemas['AuditActor'];
 export type AuditLogEntry = Schemas['AuditLogEntry'];
+export type ActivityEntry = Schemas['ActivityEntry'];
 
 // --- roles and permissions (ADR-079) ---
 export type Role = Schemas['Role'];

@@ -1,8 +1,9 @@
 #!/usr/bin/env tsx
 /**
- * Moves accounts from the ADR-043 roles to the design's (ADR-079):
- * admin → super_admin, editor → comms_editor, hr → hr, business_dev → intake,
- * and from a list of roles to exactly one (ADR-131): `roles: [x]` becomes
+ * Moves accounts to the four roles of ADR-147, from the ADR-043 roles
+ * (admin → super_admin, editor → business_dev) and from ADR-079's six
+ * (comms_editor, reviewer, author and intake → business_dev; hr and
+ * business_dev stay), and from a list of roles to exactly one (ADR-131): `roles: [x]` becomes
  * `role: x`. An account that held several keeps `super_admin` if it had it,
  * else its first, so nobody who could manage users loses that.
  *

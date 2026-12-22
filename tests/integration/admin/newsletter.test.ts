@@ -28,7 +28,7 @@ beforeAll(async () => {
 const consent = { given: true as const, textVersion: '2026-10', at: new Date() };
 
 beforeEach(async () => {
-  token = (await createTestUser({ role: 'intake' })).token;
+  token = (await createTestUser({ role: 'business_dev' })).token;
 
   const first = await NewsletterSubscriber.create({
     email: 'adaeze.nwosu@example.com',

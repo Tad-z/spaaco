@@ -43,7 +43,7 @@ const missing = new mongoose.Types.ObjectId().toString();
 describe('GET /api/v1/admin/users/{id}', () => {
   it('returns the user with their unpublished work counted', async () => {
     const { auth } = await as();
-    const { user } = await createTestUser({ role: 'author' });
+    const { user } = await createTestUser({ role: 'hr' });
     await Insight.create(makeInsightDoc({ createdBy: user._id }));
 
     const res = await request(app)
@@ -67,27 +67,28 @@ describe('GET /api/v1/admin/users/{id}', () => {
 describe('POST /api/v1/admin/users/{id}/role', () => {
   it('changes the role and saves the note in the audit log', async () => {
     const { auth } = await as();
-    const { user } = await createTestUser({ role: 'comms_editor' });
+    const { user } = await createTestUser({ role: 'business_dev' });
 
     const res = await request(app)
       .post(`/api/v1/admin/users/${user._id.toString()}/role`)
       .set('Authorization', auth)
-      .send({ role: 'reviewer', note: 'Covering for the IT lead in December.' });
+      .send({ role: 'coo', note: 'Covering for the IT lead in December.' });
 
     expect(res.status).toBe(200);
     expectToMatchContract(res, 'post', '/api/v1/admin/users/{id}/role');
-    expect(res.body.data.role).toBe('reviewer');
+    expect(res.body.data.role).toBe('coo');
     const entry = await AuditLog.findOne({ action: 'user.role.change' }).lean();
+    expect(entry?.changes).toEqual([{ field: 'role', before: 'business_dev', after: 'coo' }]);
     expect(entry?.meta).toMatchObject({
-      from: 'comms_editor',
-      to: 'reviewer',
+      from: 'business_dev',
+      to: 'coo',
       note: 'Covering for the IT lead in December.',
     });
   });
 
   it('refuses an unknown role', async () => {
     const { auth } = await as();
-    const { user } = await createTestUser({ role: 'author' });
+    const { user } = await createTestUser({ role: 'hr' });
 
     const res = await request(app)
       .post(`/api/v1/admin/users/${user._id.toString()}/role`)
@@ -104,7 +105,7 @@ describe('POST /api/v1/admin/users/{id}/role', () => {
     const res = await request(app)
       .post(`/api/v1/admin/users/${id}/role`)
       .set('Authorization', auth)
-      .send({ role: 'author' });
+      .send({ role: 'hr' });
 
     expect(res.status).toBe(409);
   });
@@ -133,7 +134,7 @@ describe('POST /api/v1/admin/users/{id}/password-reset', () => {
 describe('deactivating and reactivating', () => {
   it('signs them out, moves their drafts, keeps published work, and refuses their sign-in', async () => {
     const { id: adminId, auth } = await as();
-    const { user } = await createTestUser({ username: 'leaver', role: 'author' });
+    const { user } = await createTestUser({ username: 'leaver', role: 'hr' });
     await signIn(app, { username: 'leaver' });
     const draft = await Insight.create(makeInsightDoc({ createdBy: user._id }));
     const live = await Insight.create(
@@ -174,7 +175,7 @@ describe('deactivating and reactivating', () => {
 
   it('refuses to reassign to an unknown user', async () => {
     const { auth } = await as();
-    const { user } = await createTestUser({ role: 'author' });
+    const { user } = await createTestUser({ role: 'hr' });
 
     const res = await request(app)
       .post(`/api/v1/admin/users/${user._id.toString()}/deactivate`)

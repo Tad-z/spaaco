@@ -4,6 +4,7 @@ import {
   deactivateUserHandler,
   getUserHandler,
   inviteUserHandler,
+  listActivityHandler,
   listAuditLogsHandler,
   listUserActivityHandler,
   listUsersHandler,
@@ -20,6 +21,7 @@ import { idParams, pagination } from '../../validators/common.validator.js';
 import {
   deactivateBody,
   inviteUserBody,
+  listActivityQuery,
   listAuditQuery,
   roleChangeBody,
   updateUserBody,
@@ -77,4 +79,12 @@ adminUserRoutes.get(
   ...guards,
   validate({ query: listAuditQuery }),
   listAuditLogsHandler
+);
+
+// The activity log (ADR-149). Read only: no route edits or deletes an entry.
+adminUserRoutes.get(
+  '/activity',
+  ...guards,
+  validate({ query: listActivityQuery }),
+  listActivityHandler
 );

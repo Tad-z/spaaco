@@ -9,8 +9,8 @@ import { registeredAdminRoutes } from '../../support/routes.js';
 import { runSeed } from '../../../scripts/seed.js';
 import { BUILT_IN_ROLES, ROLE_PERMISSIONS } from '../../../src/constants/permissions.js';
 import type { Permission } from '../../../src/constants/permissions.js';
-import { Insight, Person, Role } from '../../../src/models/index.js';
-import { makeInsightDoc, makePersonDoc } from '../../support/factories.js';
+import { Person, Role } from '../../../src/models/index.js';
+import { makePersonDoc } from '../../support/factories.js';
 
 /**
  * The single home for access enforcement (ADR-029), and the route inventory that
@@ -48,6 +48,7 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/users/:id/reactivate': ['users_roles_settings'],
   '/api/v1/admin/users/:id/activity': ['users_roles_settings'],
   '/api/v1/admin/audit-logs': ['users_roles_settings'],
+  '/api/v1/admin/activity': ['users_roles_settings'],
   '/api/v1/admin/roles': ['users_roles_settings'],
   '/api/v1/admin/roles/:key': ['users_roles_settings'],
   // Site settings: privacy, export and integrations (ADR-144).
@@ -74,14 +75,16 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/content/:collection/:id/versions/:number': ['careers'],
   '/api/v1/admin/content/:collection/:id/versions/:number/restore': ['careers'],
 
-  // Pages, settings (the shared blocks) and legal pages: edit to read and
-  // save, publish to publish or discard.
+  // Pages and legal pages: edit to read and save, publish to publish or
+  // discard. (`:key` is `home` here; the Careers page also opens with
+  // `careers`, tested below.) Site settings, with the shared blocks stored in
+  // them, are the IT manager's (ADR-147).
   '/api/v1/admin/pages/:key': ['edit_pages'],
   '/api/v1/admin/pages/:key/publish': ['publish_pages'],
   '/api/v1/admin/pages/:key/draft': ['publish_pages'],
-  '/api/v1/admin/settings': ['edit_pages'],
-  '/api/v1/admin/settings/publish': ['publish_pages'],
-  '/api/v1/admin/settings/draft': ['publish_pages'],
+  '/api/v1/admin/settings': ['users_roles_settings'],
+  '/api/v1/admin/settings/publish': ['users_roles_settings'],
+  '/api/v1/admin/settings/draft': ['users_roles_settings'],
   // Notification routing saves live, in Site settings (ADR-131).
   '/api/v1/admin/settings/notifications': ['users_roles_settings'],
   '/api/v1/admin/legal': ['edit_pages'],
@@ -95,9 +98,9 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/pages/:key/versions': ['edit_pages'],
   '/api/v1/admin/pages/:key/versions/:number': ['edit_pages'],
   '/api/v1/admin/pages/:key/versions/:number/restore': ['publish_pages'],
-  '/api/v1/admin/settings/versions': ['edit_pages'],
-  '/api/v1/admin/settings/versions/:number': ['edit_pages'],
-  '/api/v1/admin/settings/versions/:number/restore': ['publish_pages'],
+  '/api/v1/admin/settings/versions': ['users_roles_settings'],
+  '/api/v1/admin/settings/versions/:number': ['users_roles_settings'],
+  '/api/v1/admin/settings/versions/:number/restore': ['users_roles_settings'],
   '/api/v1/admin/legal/:key/versions': ['edit_pages'],
   '/api/v1/admin/legal/:key/versions/:number': ['edit_pages'],
   '/api/v1/admin/legal/:key/versions/:number/restore': ['publish_pages'],
@@ -162,23 +165,23 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   // Practice areas: a copy is a new draft; archiving takes a page off the site (ADR-086).
   '/api/v1/admin/content/practice-areas/:id/duplicate': ['edit_pages'],
   '/api/v1/admin/content/practice-areas/:id/archive': ['publish_pages'],
-  // Insights editorial (ADR-092 to ADR-094): anyone on insights reads the
-  // categories; changing them, like anything live, is approve_insights.
-  'get /api/v1/admin/insight-categories': ['write_insights', 'approve_insights'],
-  'post /api/v1/admin/insight-categories': ['approve_insights'],
-  '/api/v1/admin/insight-categories/order': ['approve_insights'],
-  '/api/v1/admin/insight-categories/:id': ['approve_insights'],
-  '/api/v1/admin/insights/reviewers': ['write_insights', 'approve_insights'],
-  '/api/v1/admin/insights/:id/submit': ['write_insights'],
-  '/api/v1/admin/insights/:id/comments': ['approve_insights'],
-  '/api/v1/admin/insights/:id/comments/:commentId': ['write_insights'],
-  '/api/v1/admin/insights/:id/send-back': ['approve_insights'],
-  '/api/v1/admin/insights/:id/approve': ['approve_insights'],
-  '/api/v1/admin/insights/bulk': ['approve_insights'],
-  '/api/v1/admin/insights/:id/unpublish': ['approve_insights'],
-  '/api/v1/admin/insights/:id/duplicates': ['write_insights', 'approve_insights'],
+  // Insights editorial (ADR-092 to ADR-094): content like any other since
+  // ADR-147, edit_pages to read and save, publish_pages for what is live.
+  'get /api/v1/admin/insight-categories': ['edit_pages'],
+  'post /api/v1/admin/insight-categories': ['publish_pages'],
+  '/api/v1/admin/insight-categories/order': ['publish_pages'],
+  '/api/v1/admin/insight-categories/:id': ['publish_pages'],
+  '/api/v1/admin/insights/reviewers': ['edit_pages'],
+  '/api/v1/admin/insights/:id/submit': ['edit_pages'],
+  '/api/v1/admin/insights/:id/comments': ['publish_pages'],
+  '/api/v1/admin/insights/:id/comments/:commentId': ['edit_pages'],
+  '/api/v1/admin/insights/:id/send-back': ['publish_pages'],
+  '/api/v1/admin/insights/:id/approve': ['publish_pages'],
+  '/api/v1/admin/insights/bulk': ['publish_pages'],
+  '/api/v1/admin/insights/:id/unpublish': ['publish_pages'],
+  '/api/v1/admin/insights/:id/duplicates': ['edit_pages'],
   // Only a post's schedule can be cancelled (ADR-132).
-  '/api/v1/admin/content/insights/:id/schedule': ['approve_insights'],
+  '/api/v1/admin/content/insights/:id/schedule': ['publish_pages'],
 
   // Custom pages: unpublishing with a redirect choice takes a page off the site (ADR-103).
   '/api/v1/admin/content/custom-pages/:id/archive': ['publish_pages'],
@@ -222,7 +225,12 @@ const isAuthRoute = (path: string): boolean => path.includes('/auth/');
  * these were split.
  */
 const AUTH_GUARD = 'requireAuth';
-const ROLE_GUARDS = ['requirePermission', 'requireContentPermission', 'allowSignedIn'];
+const ROLE_GUARDS = [
+  'requirePermission',
+  'requireContentPermission',
+  'requirePagePermission',
+  'allowSignedIn',
+];
 
 const adminRoutes = registeredAdminRoutes();
 const roleGoverned = adminRoutes.filter((route) => !isAuthRoute(route.path));
@@ -247,9 +255,9 @@ const BODIES: Record<string, Record<string, unknown>> = {
   'post /api/v1/admin/users': {
     name: 'Role Check',
     email: 'role-check@spaajibade.test',
-    role: 'comms_editor',
+    role: 'business_dev',
   },
-  'post /api/v1/admin/users/:id/role': { role: 'author' },
+  'post /api/v1/admin/users/:id/role': { role: 'hr' },
   'patch /api/v1/admin/users/:id': { name: 'Renamed' },
   'post /api/v1/admin/roles': { name: 'Role check', permissions: ['edit_pages'] },
   'patch /api/v1/admin/roles/:key': { name: 'Renamed' },
@@ -398,7 +406,7 @@ describe('collection-level access', () => {
 
   /** For every built-in role, what the content collections allow on read. */
   const READS: Record<string, readonly Permission[]> = {
-    insights: ['write_insights', 'approve_insights'],
+    insights: ['edit_pages'],
     people: ['edit_any_profile', 'edit_own_profile'],
     faqs: ['edit_pages'],
     'practice-areas': ['edit_pages'],
@@ -440,14 +448,14 @@ describe('collection-level access', () => {
   });
 });
 
-describe('own profile and own insights (ADR-079)', () => {
+describe('own profile (ADR-079)', () => {
   const makePerson = async (lastName: string): Promise<{ _id: Types.ObjectId; revision: number }> =>
     (await Person.create(makePersonDoc({ lastName }))).toObject();
 
-  it('lets an author edit only the profile their account is linked to', async () => {
+  it('lets edit_own_profile edit only the profile their account is linked to', async () => {
     const mine = await makePerson('Mine');
     const theirs = await makePerson('Theirs');
-    const { token } = await createTestUser({ role: 'author', person: mine._id });
+    const { token } = await createTestUser({ role: 'hr', person: mine._id });
 
     const own = await request(app)
       .patch(`/api/v1/admin/content/people/${mine._id.toString()}`)
@@ -468,51 +476,44 @@ describe('own profile and own insights (ADR-079)', () => {
     expect(other.status).toBe(403);
     expect(publish.status).toBe(403);
   });
+});
 
-  it('lets an author edit their own insights only', async () => {
-    const mine = await makePerson('Writer');
-    const { token, user } = await createTestUser({ role: 'author', person: mine._id });
-
-    const authored = await Insight.create(makeInsightDoc({ title: 'By me', author: mine._id }));
-    const created = await Insight.create(
-      makeInsightDoc({ title: 'Started by me', createdBy: user._id })
-    );
-    const foreign = await Insight.create(makeInsightDoc({ title: 'Not mine' }));
-
-    const patch = (id: string, revision: number): request.Test =>
-      request(app)
-        .patch(`/api/v1/admin/content/insights/${id}`)
-        .set('Authorization', `Bearer ${token}`)
-        .set('If-Match', String(revision))
-        .send({ title: 'Edited' });
-
-    expect((await patch(authored._id.toString(), authored.revision)).status).toBe(200);
-    expect((await patch(created._id.toString(), created.revision)).status).toBe(200);
-    expect((await patch(foreign._id.toString(), foreign.revision)).status).toBe(403);
-
-    const publish = await request(app)
-      .post(`/api/v1/admin/content/insights/${authored._id.toString()}/publish`)
-      .set('Authorization', `Bearer ${token}`)
-      .send({});
-    expect(publish.status).toBe(403);
+describe('the Careers page (ADR-147)', () => {
+  beforeEach(async () => {
+    await runSeed();
   });
 
-  it('lets a reviewer edit and approve any insight', async () => {
-    const { token } = await createTestUser({ role: 'reviewer' });
-    const insight = await Insight.create(makeInsightDoc({ title: 'Anyone' }));
+  it('opens to HR, and no other page does', async () => {
+    const { token } = await createTestUser({ role: 'hr' });
+    const get = (key: string): request.Test =>
+      request(app).get(`/api/v1/admin/pages/${key}`).set('Authorization', `Bearer ${token}`);
+
+    expect((await get('careers')).status).toBe(200);
+    expect((await get('home')).status).toBe(403);
 
     const publish = await request(app)
-      .post(`/api/v1/admin/content/insights/${insight._id.toString()}/publish`)
+      .post('/api/v1/admin/pages/careers/publish')
       .set('Authorization', `Bearer ${token}`)
       .send({});
+    // Nothing saved yet: past the guard, a 409.
+    expect(publish.status).toBe(409);
+  });
+});
 
-    expect(publish.status, JSON.stringify(publish.body)).toBe(200);
+describe('per-person permissions (ADR-148)', () => {
+  it('uses the pick made for the account instead of the role', async () => {
+    const { token } = await createTestUser({ role: 'business_dev', permissions: ['careers'] });
+    const get = (path: string): request.Test =>
+      request(app).get(`/api/v1/admin${path}`).set('Authorization', `Bearer ${token}`);
+
+    expect((await get('/content/jobs')).status).toBe(200);
+    expect((await get('/content/faqs')).status).toBe(403);
   });
 });
 
 describe('field-level access', () => {
   it('refuses a content import from anyone but a super admin (ADR-059)', async () => {
-    const editor = await createTestUser({ role: 'comms_editor' });
+    const editor = await createTestUser({ role: 'business_dev' });
 
     const res = await request(app)
       .post('/api/v1/admin/content/insights')

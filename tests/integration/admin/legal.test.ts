@@ -186,7 +186,7 @@ describe('numbered sections', () => {
 
 describe('approval (ADR-090)', () => {
   it('sends a change to an approver, who is told, and sends it back to the requester', async () => {
-    const approver = await createTestUser({ role: 'comms_editor' });
+    const approver = await createTestUser({ role: 'business_dev' });
     const approverId = approver.user._id.toHexString();
 
     const approvers = await request(app)
@@ -220,7 +220,7 @@ describe('approval (ADR-090)', () => {
   });
 
   it('returns 400 for an approver who cannot publish', async () => {
-    const author = await createTestUser({ role: 'author' });
+    const author = await createTestUser({ role: 'hr' });
 
     const res = await request(app)
       .post('/api/v1/admin/legal/terms/approval')

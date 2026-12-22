@@ -68,7 +68,7 @@ export function requireAuth(): RequestHandler {
           return;
         }
 
-        return resolvePermissions(user.role).then((permissions) => {
+        return resolvePermissions(user).then((permissions) => {
           req.user = {
             id: user._id,
             role: user.role,

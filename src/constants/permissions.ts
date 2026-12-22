@@ -10,8 +10,6 @@ export const PERMISSIONS = {
   values: [
     'edit_pages',
     'publish_pages',
-    'write_insights',
-    'approve_insights',
     'edit_own_profile',
     'edit_any_profile',
     'bookings_messages',
@@ -20,60 +18,65 @@ export const PERMISSIONS = {
     'users_roles_settings',
   ],
   labels: {
-    edit_pages: 'Edit pages and shared blocks',
-    publish_pages: 'Publish pages',
-    write_insights: 'Write Insights',
-    approve_insights: 'Approve Insights',
+    edit_pages: 'Edit pages, insights and shared content',
+    publish_pages: 'Publish pages and insights',
     edit_own_profile: 'Edit own People profile',
     edit_any_profile: 'Edit any People profile',
-    bookings_messages: 'Bookings and Messages',
-    careers: 'Careers roles',
+    bookings_messages: 'Messages, enquiries and subscribers',
+    careers: 'Careers roles and the Careers page',
     media_library: 'Media library',
-    users_roles_settings: 'Users, roles and settings',
+    users_roles_settings: 'Users, roles and site settings',
   },
 } as const satisfies { values: readonly string[]; labels: Record<string, string> };
 
 export type Permission = (typeof PERMISSIONS.values)[number];
 
+/** The four roles of the designer's round 4 answers (ADR-147). */
 export const BUILT_IN_ROLES = {
-  values: ['super_admin', 'comms_editor', 'reviewer', 'author', 'intake', 'hr'],
+  values: ['super_admin', 'business_dev', 'hr', 'coo'],
   labels: {
-    super_admin: 'Super admin',
-    comms_editor: 'Communications editor',
-    reviewer: 'Reviewer',
-    author: 'Author',
-    intake: 'Intake',
+    super_admin: 'IT manager',
+    business_dev: 'Business development',
     hr: 'HR',
+    coo: 'COO',
   },
 } as const satisfies { values: readonly string[]; labels: Record<string, string> };
 
 export type BuiltInRole = (typeof BUILT_IN_ROLES.values)[number];
 
-/** Exactly the ticks in the design's table (U0-1), column by column. */
+/** Business development edits and publishes all content, plus the inbox (ADR-147). */
+const BUSINESS_DEV: readonly Permission[] = [
+  'edit_pages',
+  'publish_pages',
+  'edit_own_profile',
+  'edit_any_profile',
+  'bookings_messages',
+  'careers',
+  'media_library',
+];
+
 export const ROLE_PERMISSIONS: Readonly<Record<BuiltInRole, readonly Permission[]>> = {
   super_admin: PERMISSIONS.values,
-  comms_editor: [
-    'edit_pages',
-    'publish_pages',
-    'write_insights',
-    'approve_insights',
-    'edit_own_profile',
-    'edit_any_profile',
-    'careers',
-    'media_library',
-  ],
-  reviewer: ['write_insights', 'approve_insights', 'edit_own_profile', 'media_library'],
-  author: ['write_insights', 'edit_own_profile', 'media_library'],
-  intake: ['edit_own_profile', 'bookings_messages'],
+  business_dev: BUSINESS_DEV,
   hr: ['edit_own_profile', 'careers'],
+  // Starts like Business development; the IT manager narrows it per person (ADR-148).
+  coo: BUSINESS_DEV,
 };
 
-/** The four ADR-043 roles and what each became (ADR-079's migration). */
+/**
+ * Every role key an account may still hold from before, and what it is now:
+ * ADR-043's four, then ADR-079's six (ADR-147). The current keys map to
+ * themselves, so the migration is idempotent.
+ */
 export const LEGACY_ROLES: Readonly<Record<string, BuiltInRole>> = {
   admin: 'super_admin',
-  editor: 'comms_editor',
+  editor: 'business_dev',
+  comms_editor: 'business_dev',
+  reviewer: 'business_dev',
+  author: 'business_dev',
+  intake: 'business_dev',
   hr: 'hr',
-  business_dev: 'intake',
+  business_dev: 'business_dev',
 };
 
 /** A role key: a built-in name or a custom role's generated key. */
@@ -88,14 +91,12 @@ export const isPermission = (value: string): value is Permission =>
 /**
  * Permissions that make a user a content worker, which is what lets them see
  * drafts through `?preview=true`. Not `edit_own_profile`, which every role
- * holds: Intake's real work is the inbox, and preview shows every draft on the
- * site, not just their own profile.
+ * holds, and not the inbox: preview shows every draft on the site, not just
+ * their own profile.
  */
 export const PREVIEW_PERMISSIONS: readonly Permission[] = [
   'edit_pages',
   'publish_pages',
-  'write_insights',
-  'approve_insights',
   'edit_any_profile',
   'careers',
 ];

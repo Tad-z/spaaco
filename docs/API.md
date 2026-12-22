@@ -193,7 +193,7 @@ Rule of thumb: whatever an admin GET returns, minus the fields the server owns, 
 
 **Newsletter (ADR-067):** `GET /newsletter/subscribers` (`?q=&page=&pageSize=`, audited), `GET /newsletter/subscribers/export` (CSV: `email,subscribedAt`; audited, and refused if the audit write fails), `DELETE /newsletter/subscribers/:id` (204). There is no admin create: an address must come with its owner's consent.
 
-**Users, roles & audit (`users_roles_settings`):** `GET /users`, `POST /users` (invite: `{ email, name, roles, person? }`), `GET /users/:id` (plus `unpublishedItems`), `PATCH /users/:id` (`name`, `person`), `POST /users/:id/invite` (resend), `POST /users/:id/role` (`{ role, note }`, audited with the note), `POST /users/:id/password-reset` (emails a reset link), `POST /users/:id/deactivate` (`{ reassignTo? }`: ends every session and trusted device, moves their unpublished items to `reassignTo`, keeps published work credited), `POST /users/:id/reactivate`, `GET /users/:id/activity` (their audit entries), `POST /users/:id/revoke-sessions`, `GET /audit-logs`, `GET|POST /roles`, `PATCH|DELETE /roles/:key` (custom roles only; a held role cannot be deleted). Every `AdminUser` carries its resolved `permissions`, linked `person`, `status` (`invited | active | deactivated`) and `twoFactorEnabled` (ADR-079, ADR-080).
+**Users, roles & audit (`users_roles_settings`):** `GET /users`, `POST /users` (invite: `{ email, name, roles, person? }`), `GET /users/:id` (plus `unpublishedItems`), `PATCH /users/:id` (`name`, `person`, `permissions`), `POST /users/:id/invite` (resend), `POST /users/:id/role` (`{ role, note }`, audited with the note), `POST /users/:id/password-reset` (emails a reset link), `POST /users/:id/deactivate` (`{ reassignTo? }`: ends every session and trusted device, moves their unpublished items to `reassignTo`, keeps published work credited), `POST /users/:id/reactivate`, `GET /users/:id/activity` (their audit entries), `POST /users/:id/revoke-sessions`, `GET /audit-logs`, `GET /activity` (the activity log, ADR-149), `GET|POST /roles`, `PATCH|DELETE /roles/:key` (custom roles only; a held role cannot be deleted). Every `AdminUser` carries its effective `permissions` and `permissionsCustomised` (ADR-148), linked `person`, `status` (`invited | active | deactivated`) and `twoFactorEnabled` (ADR-079, ADR-080).
 
 **Signing in (ADR-080).** Two steps, and two-step verification is required for every account:
 
@@ -207,49 +207,47 @@ The four ADR-043 accounts are still created at first boot from the environment, 
 | Username       | Role           |
 | -------------- | -------------- |
 | `admin`        | `super_admin`  |
-| `editor`       | `comms_editor` |
+| `editor`       | `business_dev` |
 | `hr`           | `hr`           |
-| `business_dev` | `intake`       |
+| `business_dev` | `business_dev` |
 
-`PATCH /admin/auth/me` lets the holder set their own display name and email — the address their role's form notifications go to (enquiries and messages to `intake`, job applications to `hr`) and, for invited accounts, the sign-in identifier, so it must be unique.
+`PATCH /admin/auth/me` lets the holder set their own display name and email — the address their role's form notifications go to (enquiries and messages to `business_dev`, job applications to `hr`) and, for invited accounts, the sign-in identifier, so it must be unique.
 
 ### Permission table
 
-Access is by permission, never by role name (ADR-079). A user's permissions are the union over their roles; custom roles (`/admin/roles`) choose any set. The built-in roles grant exactly what the design's "Roles and permissions" table ticks, and `tests/integration/admin/roles.test.ts` derives its route × role matrix from this table (`ROLE_PERMISSIONS` in `src/constants/permissions.ts`):
+Access is by permission, never by role name (ADR-079). There are four built-in roles (ADR-147); custom roles (`/admin/roles`) choose any set, and the IT manager may pick a person's permissions instead of their role's (`permissions` on `POST /users` and `PATCH /users/:id`, ADR-148). `tests/integration/admin/roles.test.ts` derives its route × role matrix from this table (`ROLE_PERMISSIONS` in `src/constants/permissions.ts`):
 
-| Permission             | Label                        | super_admin | comms_editor | reviewer | author | intake | hr  |
-| ---------------------- | ---------------------------- | ----------- | ------------ | -------- | ------ | ------ | --- |
-| `edit_pages`           | Edit pages and shared blocks | ✓           | ✓            | —        | —      | —      | —   |
-| `publish_pages`        | Publish pages                | ✓           | ✓            | —        | —      | —      | —   |
-| `write_insights`       | Write Insights               | ✓           | ✓            | ✓        | ✓      | —      | —   |
-| `approve_insights`     | Approve Insights             | ✓           | ✓            | ✓        | —      | —      | —   |
-| `edit_own_profile`     | Edit own People profile      | ✓           | ✓            | ✓        | ✓      | ✓      | ✓   |
-| `edit_any_profile`     | Edit any People profile      | ✓           | ✓            | —        | —      | —      | —   |
-| `bookings_messages`    | Bookings and Messages        | ✓           | —            | —        | —      | ✓      | —   |
-| `careers`              | Careers roles                | ✓           | ✓            | —        | —      | —      | ✓   |
-| `media_library`        | Media library                | ✓           | ✓            | ✓        | ✓      | —      | —   |
-| `users_roles_settings` | Users, roles and settings    | ✓           | —            | —        | —      | —      | —   |
+| Permission             | Label                                   | super_admin (IT manager) | business_dev (Business development) | hr (HR) | coo (COO) |
+| ---------------------- | --------------------------------------- | ------------------------ | ----------------------------------- | ------- | --------- |
+| `edit_pages`           | Edit pages, insights and shared content | ✓                        | ✓                                   | —       | ✓         |
+| `publish_pages`        | Publish pages and insights              | ✓                        | ✓                                   | —       | ✓         |
+| `edit_own_profile`     | Edit own People profile                 | ✓                        | ✓                                   | ✓       | ✓         |
+| `edit_any_profile`     | Edit any People profile                 | ✓                        | ✓                                   | —       | ✓         |
+| `bookings_messages`    | Messages, enquiries and subscribers     | ✓                        | ✓                                   | —       | ✓         |
+| `careers`              | Careers roles and the Careers page      | ✓                        | ✓                                   | ✓       | ✓         |
+| `media_library`        | Media library                           | ✓                        | ✓                                   | —       | ✓         |
+| `users_roles_settings` | Users, roles and site settings          | ✓                        | —                                   | —       | —         |
 
 What each permission opens:
 
-| Routes                                                                          | Permission                                                                                                                                                                                                  |
-| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET/PUT/PATCH /pages/:key`, `/settings`, `GET/PUT /legal/:key`                 | `edit_pages`                                                                                                                                                                                                |
-| `…/publish`, `…/draft`, `…/schedule` on pages, settings and legal pages         | `publish_pages`                                                                                                                                                                                             |
-| `/content/jobs/…`                                                               | `careers`                                                                                                                                                                                                   |
-| `/content/insights/…`                                                           | read: `write_insights` or `approve_insights`; create, edit, discard draft: `write_insights` (own only without `approve_insights`); publish, unpublish, cancel schedule, delete, reorder: `approve_insights` |
-| `/content/people/…`                                                             | `edit_any_profile` for everything; `edit_own_profile` reads the list and edits (drafts) only the linked profile                                                                                             |
-| other `/content/…` collections                                                  | `edit_pages`; publish, unpublish, cancel schedule: `publish_pages`                                                                                                                                          |
-| `/media/…`                                                                      | `media_library`                                                                                                                                                                                             |
-| `/enquiries/…`, `/messages/…`, `/newsletter/subscribers/…`                      | `bookings_messages`                                                                                                                                                                                         |
-| `/applications/…` (and CVs)                                                     | `careers`                                                                                                                                                                                                   |
-| `/users/…`, `/roles/…`, `/audit-logs`                                           | `users_roles_settings`                                                                                                                                                                                      |
-| `…/versions`, `…/versions/:number` on pages, settings, legal pages              | `edit_pages`                                                                                                                                                                                                |
-| `…/versions/:number/restore` on pages, settings, legal pages                    | `publish_pages` (a restore can publish)                                                                                                                                                                     |
-| `/content/:collection/:id/versions…`                                            | list and read: the collection's read permission; restore: its publish permission                                                                                                                            |
-| `DELETE /pages/:key/sections/:section`, `GET /trash`, `POST /trash/:id/restore` | `edit_pages`                                                                                                                                                                                                |
-| `DELETE /trash/:id` (purge)                                                     | `users_roles_settings`                                                                                                                                                                                      |
-| `/search`, `/link-targets`, `/redirects/…`                                      | `edit_pages`                                                                                                                                                                                                |
-| `/notifications/…`, `/me/notification-preferences`                              | any signed-in account (`allowSignedIn`), scoped to the caller                                                                                                                                               |
+| Routes                                                                          | Permission                                                                                                      |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `GET/PUT/PATCH /pages/:key`, `GET/PUT /legal/:key`                              | `edit_pages`; `/pages/careers` also `careers`                                                                   |
+| `…/publish`, `…/draft`, `…/schedule` on pages and legal pages                   | `publish_pages`; `/pages/careers` also `careers`                                                                |
+| `/settings` and everything under it (menu, footer, announcement, versions…)     | `users_roles_settings`                                                                                          |
+| `/content/jobs/…`                                                               | `careers`                                                                                                       |
+| `/content/people/…`                                                             | `edit_any_profile` for everything; `edit_own_profile` reads the list and edits (drafts) only the linked profile |
+| other `/content/…` collections                                                  | `edit_pages`; publish, unpublish, cancel schedule: `publish_pages`                                              |
+| `/media/…`                                                                      | `media_library`                                                                                                 |
+| `/enquiries/…`, `/messages/…`, `/newsletter/subscribers/…`                      | `bookings_messages`                                                                                             |
+| `/applications/…` (and CVs)                                                     | `careers`                                                                                                       |
+| `/users/…`, `/roles/…`, `/audit-logs`, `/activity`                              | `users_roles_settings`                                                                                          |
+| `…/versions`, `…/versions/:number` on pages, legal pages                        | `edit_pages`                                                                                                    |
+| `…/versions/:number/restore` on pages, legal pages                              | `publish_pages` (a restore can publish)                                                                         |
+| `/content/:collection/:id/versions…`                                            | list and read: the collection's read permission; restore: its publish permission                                |
+| `DELETE /pages/:key/sections/:section`, `GET /trash`, `POST /trash/:id/restore` | `edit_pages`                                                                                                    |
+| `DELETE /trash/:id` (purge)                                                     | `users_roles_settings`                                                                                          |
+| `/search`, `/link-targets`, `/redirects/…`                                      | `edit_pages`                                                                                                    |
+| `/notifications/…`, `/me/notification-preferences`                              | any signed-in account (`allowSignedIn`), scoped to the caller                                                   |
 
-An insight is a user's **own** when its `author` is the person their account is linked to, or they created it. `?preview=true` works for any user holding a content permission (not `edit_own_profile` alone, nor `bookings_messages`). Changing an insight's date and content imports (ADR-059, ADR-073) remain `super_admin` only.
+Insights are content like any other collection (ADR-147: no review flow, no "own insights"). `?preview=true` works for any user holding a content permission (not `edit_own_profile` alone, nor `bookings_messages`). Changing an insight's date and content imports (ADR-059, ADR-073) remain `super_admin` only.

@@ -45,7 +45,7 @@ async function invite(email: string): Promise<string> {
   await request(app)
     .post('/api/v1/admin/users')
     .set('Authorization', `Bearer ${token}`)
-    .send({ email, name: 'New Associate', role: 'author' });
+    .send({ email, name: 'New Associate', role: 'hr' });
   return lastToken();
 }
 

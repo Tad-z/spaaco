@@ -7,11 +7,13 @@ import { inviteEmail, resetEmail } from '../templates/emails/account.template.js
 import { setPassword } from './password.service.js';
 import { sendMail } from './notify.service.js';
 import { record } from './audit.service.js';
+import { fieldChanges } from '../helpers/audit-diff.helper.js';
 import { assertPersonLinkable } from './user.service.js';
 import { assertRoleExists } from './role.service.js';
 import { withUserPermissions } from './auth.service.js';
 import type { IUser, UserWithPermissions } from '../interfaces/user.interface.js';
 import type { AccountTokenPurpose } from '../interfaces/account-token.interface.js';
+import type { Permission } from '../constants/permissions.js';
 
 /**
  * Invitations and password resets (ADR-080).
@@ -86,6 +88,8 @@ export interface InviteInput {
   readonly username?: string | undefined;
   readonly role: string;
   readonly person?: string | null | undefined;
+  /** The IT manager's pick (ADR-148); absent or null uses the role's. */
+  readonly permissions?: readonly Permission[] | null | undefined;
 }
 
 export async function inviteUser(
@@ -114,11 +118,21 @@ export async function inviteUser(
     invitePending: true,
     role: input.role,
     person: input.person ?? null,
+    ...(Array.isArray(input.permissions) ? { permissions: input.permissions } : {}),
   });
 
   const token = await issueLink(created._id, 'invite');
   await sendMail({ to: email, ...inviteEmail(input.name, token, AUTH.inviteTtlDays) });
-  await record({ actor, action: 'user.invite', entity: 'User', entityId: created._id });
+  await record({
+    actor,
+    action: 'user.invite',
+    entity: 'User',
+    entityId: created._id,
+    changes: fieldChanges({}, created.toObject<IUser>() as unknown as Record<string, unknown>, [
+      'role',
+      'permissions',
+    ]),
+  });
 
   return withUserPermissions(created.toObject<IUser>());
 }
@@ -174,7 +188,13 @@ export async function sendResetFor(id: string, actor: Types.ObjectId): Promise<v
 export async function resetPassword(token: string, password: string): Promise<void> {
   const { user } = await redeem(token, 'password_reset');
   await setPassword(user, password);
-  await record({ actor: user, action: 'auth.password_reset', entity: 'User', entityId: user });
+  await record({
+    actor: user,
+    action: 'auth.password_reset',
+    entity: 'User',
+    entityId: user,
+    changes: [{ field: 'password', before: null, after: null }],
+  });
 }
 
 export interface LinkInfo {

@@ -52,7 +52,7 @@ const sees = (res: request.Response): boolean => JSON.stringify(res.body).includ
 
 describe('preview', () => {
   it('shows drafts to an active, enrolled editor', async () => {
-    const { token } = await createTestUser({ role: 'comms_editor' });
+    const { token } = await createTestUser({ role: 'business_dev' });
 
     expect(sees(await listing(token))).toBe(true);
   });
@@ -78,30 +78,31 @@ describe('preview', () => {
   });
 
   it('refuses an account that has been deactivated', async () => {
-    const { user, token } = await createTestUser({ role: 'comms_editor' });
+    const { user, token } = await createTestUser({ role: 'business_dev' });
     await User.updateOne({ _id: user._id }, { isActive: false });
 
     // The token is still within its fifteen minutes; the account is not.
     expect(sees(await listing(token))).toBe(false);
   });
 
-  it('refuses a role with no content permission', async () => {
-    // Business development handles enquiries and has no reason to read an
+  it('refuses an account with no content permission', async () => {
+    // Someone picked for the inbox only (ADR-148) has no reason to read an
     // embargoed insight.
-    const { token } = await createTestUser({ role: 'intake' });
+    const { user, token } = await createTestUser({ role: 'business_dev' });
+    await User.updateOne({ _id: user._id }, { permissions: ['bookings_messages'] });
 
     expect(sees(await listing(token))).toBe(false);
   });
 
   it('picks up a role being revoked without waiting for the token to expire', async () => {
-    const { user, token } = await createTestUser({ role: 'comms_editor' });
-    await User.updateOne({ _id: user._id }, { role: 'intake' });
+    const { user, token } = await createTestUser({ role: 'business_dev' });
+    await User.updateOne({ _id: user._id }, { role: 'no_such_role' });
 
     expect(sees(await listing(token))).toBe(false);
   });
 
   it('refuses a token from before the account changed its password', async () => {
-    const { user, token } = await createTestUser({ role: 'comms_editor' });
+    const { user, token } = await createTestUser({ role: 'business_dev' });
 
     // Exactly the compromise the `credentialsChangedAt` rule exists for: the
     // admin API refuses this token, and drafts must not be the exception.
@@ -111,7 +112,7 @@ describe('preview', () => {
   });
 
   it('never caches a preview response, whoever asked for it', async () => {
-    const { token } = await createTestUser({ role: 'comms_editor' });
+    const { token } = await createTestUser({ role: 'business_dev' });
 
     const res = await listing(token);
 
