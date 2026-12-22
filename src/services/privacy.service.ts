@@ -1,6 +1,8 @@
 import type { FilterQuery, Types } from 'mongoose';
 import { config } from '../config/env.js';
 import { toSkip } from '../helpers/pagination.helper.js';
+import { fingerprintEmail } from '../helpers/hash.helper.js';
+import { toPlainJson } from '../helpers/plain.helper.js';
 import {
   Booking,
   Enquiry,
@@ -115,7 +117,9 @@ function personFilter(query: string): {
 } {
   if (query.includes('@')) {
     const email = query.trim().toLowerCase();
-    return { withPhone: { email }, emailOnly: { email } };
+    // A subscriber who left is known by the fingerprint of their address (ADR-159).
+    const emailHash = fingerprintEmail(email, config.IP_HASH_SALT);
+    return { withPhone: { email }, emailOnly: { $or: [{ email }, { emailHash }] } };
   }
   const digits = query.replace(/\D/g, '').slice(-10);
   const pattern = new RegExp(`${digits.split('').map(escapeRegex).join('\\D*')}\\D*$`);
@@ -191,8 +195,9 @@ async function logRequest(
 }
 
 /** Fields of ours, not the person's: left out of the copy they are sent. */
-const NOT_THEIRS = '-ipHash -userAgent -__v';
+const NOT_THEIRS = '-ipHash -userAgent -emailHash -__v';
 
+/** The records as plain JSON (ids and dates as strings), per place. */
 export interface PersonalDataExport {
   readonly bookings: unknown[];
   readonly messages: unknown[];
@@ -226,7 +231,13 @@ export async function exportPersonalData(
     context
   );
 
-  return { bookings, messages, enquiries, subscribers };
+  const plain = (rows: readonly unknown[]): unknown[] => rows.map(toPlainJson);
+  return {
+    bookings: plain(bookings),
+    messages: plain(messages),
+    enquiries: plain(enquiries),
+    subscribers: plain(subscribers),
+  };
 }
 
 /** How an erased booking stays in the calendar (T5-4). */

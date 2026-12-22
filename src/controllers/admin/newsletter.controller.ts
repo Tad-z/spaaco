@@ -44,7 +44,7 @@ export async function exportSubscribersHandler(req: Request, res: Response): Pro
   res
     .type('text/csv; charset=utf-8')
     .attachment(`newsletter-subscribers-${date}.csv`)
-    .send(toNewsletterCsv(rows, query.who === 'everyone'));
+    .send(toNewsletterCsv(rows));
 }
 
 export async function deleteSubscriberHandler(req: Request, res: Response): Promise<void> {

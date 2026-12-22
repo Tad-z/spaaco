@@ -1,6 +1,6 @@
 import type { Types } from 'mongoose';
 import type { NewsletterSubscriberAdmin, NewsletterSubscriberListMeta } from '../types/api.js';
-import type { INewsletterSubscriber } from '../interfaces/newsletter-subscriber.interface.js';
+import type { ISubscribedRecord } from '../interfaces/newsletter-subscriber.interface.js';
 import { toCsv } from '../helpers/csv.helper.js';
 
 /**
@@ -11,7 +11,7 @@ import { toCsv } from '../helpers/csv.helper.js';
  */
 
 type SubscriberDoc = Pick<
-  INewsletterSubscriber,
+  ISubscribedRecord,
   'email' | 'status' | 'signedUpOn' | 'unsubscribedAt' | 'consent' | 'createdAt'
 > & {
   _id: Types.ObjectId;
@@ -57,18 +57,12 @@ export function toSubscriberListMeta(
   };
 }
 
-/** N1-2's columns: email, joined, signed up on, plus the status for "Everyone". */
+/** N1-2's columns: email, joined, signed up on. Only subscribed people are exported (ADR-159). */
 export function toNewsletterCsv(
-  rows: readonly Pick<INewsletterSubscriber, 'email' | 'status' | 'signedUpOn' | 'createdAt'>[],
-  withStatus: boolean
+  rows: readonly Pick<ISubscribedRecord, 'email' | 'signedUpOn' | 'createdAt'>[]
 ): string {
   return toCsv(
-    ['email', 'joined', 'signedUpOn', ...(withStatus ? ['status'] : [])],
-    rows.map((row) => [
-      row.email,
-      row.createdAt.toISOString(),
-      row.signedUpOn ?? '',
-      ...(withStatus ? [row.status] : []),
-    ])
+    ['email', 'joined', 'signedUpOn'],
+    rows.map((row) => [row.email, row.createdAt.toISOString(), row.signedUpOn ?? ''])
   );
 }

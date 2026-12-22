@@ -326,6 +326,5 @@ export type BookingReceipt = Schemas['BookingReceipt'];
 export type PrivacyRetention = Schemas['PrivacyRetention'];
 export type PrivacyOverview = Schemas['PrivacyOverview'];
 export type PrivacyFindResult = Schemas['PrivacyFindResult'];
-export type PrivacyExport = Schemas['PrivacyExport'];
 export type PrivacyRequestAdmin = Schemas['PrivacyRequestAdmin'];
 export type IntegrationStatus = Schemas['IntegrationStatus'];

@@ -15,6 +15,7 @@ import {
   listTestMailbox,
 } from '../../services/site-admin.service.js';
 import {
+  toPersonalDataCsv,
   toPrivacyFindResult,
   toPrivacyOverview,
   toPrivacyRequestAdmin,
@@ -55,8 +56,9 @@ export async function exportPersonalDataHandler(req: Request, res: Response): Pr
   const data = await exportPersonalData(query, actorContext(req));
 
   res
-    .attachment(`personal-data-${today()}.json`)
-    .json({ exportedAt: new Date().toISOString(), ...data });
+    .type('text/csv; charset=utf-8')
+    .attachment(`personal-data-${today()}.csv`)
+    .send(toPersonalDataCsv({ ...data }));
 }
 
 export async function erasePersonalDataHandler(req: Request, res: Response): Promise<void> {

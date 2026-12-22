@@ -8,6 +8,7 @@ import { createTestUser } from '../../support/auth.js';
 import { AuditLog, NewsletterSubscriber, PrivacyRequest } from '../../../src/models/index.js';
 import { fingerprintEmail } from '../../../src/helpers/hash.helper.js';
 import { config } from '../../../src/config/env.js';
+import { migrateUnsubscribed } from '../../../src/services/newsletter.service.js';
 
 /**
  * The mailing list in the dashboard (ADR-067). Role enforcement lives in
@@ -41,13 +42,12 @@ beforeEach(async () => {
     consent,
     ipHash: 'a'.repeat(64),
   });
+  // Someone who left: a fingerprint only (ADR-159).
   await NewsletterSubscriber.create({
-    email: 'o.ade@example.com',
+    emailHash: 'f'.repeat(64),
     status: 'unsubscribed',
     unsubscribedAt: new Date(),
     createdAt: new Date('2026-01-05T10:00:00Z'),
-    consent,
-    ipHash: 'a'.repeat(64),
   });
   firstId = first._id.toString();
 });
@@ -59,16 +59,12 @@ const emails = (res: request.Response): string[] =>
   (res.body as { data: { email: string }[] }).data.map((row) => row.email);
 
 describe('listing subscribers', () => {
-  it('lists them newest first and audits the read', async () => {
+  it('lists the subscribed newest first, counts those who left, and audits the read', async () => {
     const res = await get('/api/v1/admin/newsletter/subscribers');
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expectToMatchContract(res, 'get', '/api/v1/admin/newsletter/subscribers');
-    expect(emails(res)).toEqual([
-      'ibrahim.danladi@example.com',
-      'adaeze.nwosu@example.com',
-      'o.ade@example.com',
-    ]);
+    expect(emails(res)).toEqual(['ibrahim.danladi@example.com', 'adaeze.nwosu@example.com']);
     expect(res.body.meta.counts).toEqual({
       subscribed: 2,
       unsubscribed: 1,
@@ -77,12 +73,12 @@ describe('listing subscribers', () => {
     });
 
     const audit = await AuditLog.findOne({ action: 'newsletter.list' }).lean();
-    expect(audit?.meta).toMatchObject({ returned: 3, searched: false });
+    expect(audit?.meta).toMatchObject({ returned: 2, searched: false });
   });
 
-  it('filters by N1 tab', async () => {
+  it('filters by N1 tab, with no tab for those who left', async () => {
     const gone = await get('/api/v1/admin/newsletter/subscribers?filter=unsubscribed');
-    expect(emails(gone)).toEqual(['o.ade@example.com']);
+    expect(gone.status).toBe(400);
 
     const recent = await get('/api/v1/admin/newsletter/subscribers?filter=joined_this_month');
     expect(emails(recent)).toHaveLength(2);
@@ -127,13 +123,10 @@ describe('exporting the list', () => {
     expect(since.text.trimEnd().split('\r\n')).toHaveLength(1);
   });
 
-  it('adds the status for everyone, and refuses an unknown choice', async () => {
-    const res = await get('/api/v1/admin/newsletter/subscribers/export?who=everyone');
-    const lines = res.text.trimEnd().split('\r\n');
-    expect(lines[0]).toBe('email,joined,signedUpOn,status');
-    expect(lines).toHaveLength(4);
-
-    expect((await get('/api/v1/admin/newsletter/subscribers/export?who=all')).status).toBe(400);
+  it('refuses an unknown choice, everyone included (ADR-159)', async () => {
+    expect((await get('/api/v1/admin/newsletter/subscribers/export?who=everyone')).status).toBe(
+      400
+    );
   });
 });
 
@@ -174,5 +167,38 @@ describe('erasing a subscriber', () => {
 
     expect(res.status).toBe(404);
     expectToMatchContract(res, 'delete', '/api/v1/admin/newsletter/subscribers/{id}');
+  });
+});
+
+describe('the unsubscribed migration (ADR-159)', () => {
+  it('reduces an old unsubscribed record to its fingerprint, once', async () => {
+    const old = await NewsletterSubscriber.create({
+      email: 'former@example.com',
+      status: 'unsubscribed',
+      unsubscribedAt: new Date(),
+      consent,
+      ipHash: 'a'.repeat(64),
+    });
+
+    expect(await migrateUnsubscribed()).toEqual({ converted: 1 });
+    expect(await migrateUnsubscribed()).toEqual({ converted: 0 });
+
+    const stored = await NewsletterSubscriber.findById(old._id).lean();
+    expect(stored).toMatchObject({
+      status: 'unsubscribed',
+      emailHash: fingerprintEmail('former@example.com', config.IP_HASH_SALT),
+    });
+    expect(stored?.email).toBeUndefined();
+    expect(stored?.consent).toBeUndefined();
+
+    // The privacy tool still finds them by the address they give.
+    const manager = await createTestUser();
+    const found = await request(app)
+      .post('/api/v1/admin/privacy/search')
+      .set('Authorization', `Bearer ${manager.token}`)
+      .send({ query: 'Former@example.com' });
+    expect(found.body.data.subscribers).toEqual([
+      expect.objectContaining({ status: 'unsubscribed' }),
+    ]);
   });
 });

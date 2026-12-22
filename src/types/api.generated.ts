@@ -587,7 +587,8 @@ export interface paths {
         /**
          * Remove an email address from the newsletter list
          * @description Backs an "unsubscribe" form where the visitor types their address. The address is
-         *     marked unsubscribed and no longer exported as subscribed (ADR-142). Rate limited to 5
+         *     deleted; only a one-way fingerprint and the date are kept, for the unsubscribed count
+         *     (ADR-159). Subscribing again with the same address joins afresh. Rate limited to 5
          *     requests per 10 minutes per IP.
          *
          *     Always a 200 for a valid address, including one that was never on the list, so the
@@ -5467,9 +5468,11 @@ export interface paths {
         };
         /**
          * The mailing list
-         * @description Every address, newest first. Personal data, so each read is audit-logged with the page and
-         *     whether a search was used, never the addresses or the search text. `meta.counts` are N1's
-         *     tab badges and N1-2's "Who" counts (ADR-142).
+         * @description Every subscribed address, newest first. People who unsubscribed are not listed: only a
+         *     fingerprint of their address is kept, so `meta.counts.unsubscribed` is a count (ADR-159).
+         *     Personal data, so each read is audit-logged with the page and whether a search was used,
+         *     never the addresses or the search text. `meta.counts` are N1's tab badges and N1-2's
+         *     "Who" counts (ADR-142).
          */
         get: operations["listNewsletterSubscribers"];
         put?: never;
@@ -5490,7 +5493,7 @@ export interface paths {
         /**
          * Download the list as CSV
          * @description N1-2: for importing into the email platform, oldest first. The columns are `email`,
-         *     `joined` (ISO 8601) and `signedUpOn`, plus `status` for `who=everyone`. Every export is
+         *     `joined` (ISO 8601) and `signedUpOn`; only subscribed people (ADR-159). Every export is
          *     audit-logged with the number of rows, and is refused if that entry cannot be written;
          *     the latest one is what `since_last_export` counts from (ADR-142).
          */
@@ -5599,8 +5602,11 @@ export interface paths {
         put?: never;
         /**
          * Export a copy of one person's data
-         * @description T5's "Export a copy": a JSON file of every record found, to send to them securely. Logged
-         *     as a privacy request, with counts only.
+         * @description T5's "Export a copy": one CSV of every record found, to send to them securely (ADR-159).
+         *     A row per value: `source` (`bookings`, `messages`, `enquiries` or `subscribers`), `record`
+         *     (its reference, or its id), `field` (dotted, such as `consent.textVersion`) and `value`.
+         *     Our own fields (the IP hash, user agent and fingerprint) are left out. Logged as a privacy
+         *     request, with counts only.
          */
         post: operations["exportPersonalData"];
         delete?: never;
@@ -11291,7 +11297,10 @@ export interface components {
         NewsletterSubscriberAdmin: {
             id: components["schemas"]["ObjectId"];
             email: string;
-            /** @enum {string} */
+            /**
+             * @description Always `subscribed`; those who left are not listed (ADR-159).
+             * @enum {string}
+             */
             status: "subscribed" | "unsubscribed";
             /** @description N1's "Signed up on". */
             signedUpOn: string | null;
@@ -11418,15 +11427,6 @@ export interface components {
                 at: string;
             }[];
             total: number;
-        };
-        /** @description The records as stored, without the IP hash and user agent. */
-        PrivacyExport: {
-            /** Format: date-time */
-            exportedAt: string;
-            bookings: Record<string, never>[];
-            messages: Record<string, never>[];
-            enquiries: Record<string, never>[];
-            subscribers: Record<string, never>[];
         };
         /** @description One handled request. Holds no personal data; the fingerprint is never returned. */
         PrivacyRequestAdmin: {
@@ -22363,8 +22363,8 @@ export interface operations {
             query?: {
                 /** @description Part of an email address, case-insensitive. */
                 q?: string;
-                /** @description N1's tabs. Omit for everyone. */
-                filter?: "subscribed" | "unsubscribed" | "joined_this_month";
+                /** @description N1's tabs. Omit for every subscribed address. */
+                filter?: "subscribed" | "joined_this_month";
                 /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
                 page?: components["parameters"]["Page"];
                 /** @description Items per page. */
@@ -22398,10 +22398,10 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description `subscribed` (default), `since_last_export` (subscribed and joined since the last
-                 *     export: N1-2's "Joined since the last send"), or `everyone` with their status.
+                 * @description `subscribed` (default), or `since_last_export` (subscribed and joined since the last
+                 *     export: N1-2's "Joined since the last send").
                  */
-                who?: "subscribed" | "since_last_export" | "everyone";
+                who?: "subscribed" | "since_last_export";
             };
             header?: never;
             path?: never;
@@ -22575,32 +22575,20 @@ export interface operations {
             };
         };
         responses: {
-            /** @description A JSON file. */
+            /** @description A UTF-8 CSV file with a header row. */
             200: {
                 headers: {
-                    /** @description `attachment; filename="personal-data-YYYY-MM-DD.json"` */
+                    /** @description `attachment; filename="personal-data-YYYY-MM-DD.csv"` */
                     "Content-Disposition"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     /**
-                     * @example {
-                     *       "exportedAt": "2026-12-02T09:00:00.000Z",
-                     *       "bookings": [],
-                     *       "messages": [
-                     *         {
-                     *           "reference": "MSG-4B8D1C",
-                     *           "fullName": "Chiamaka Obi",
-                     *           "email": "chiamaka.obi@example.com",
-                     *           "subject": "VAT on exported services",
-                     *           "message": "Do we charge VAT on services we export?"
-                     *         }
-                     *       ],
-                     *       "enquiries": [],
-                     *       "subscribers": []
-                     *     }
+                     * @example source,record,field,value
+                     *     messages,MSG-4B8D1C,fullName,Chiamaka Obi
+                     *     messages,MSG-4B8D1C,subject,VAT on exported services
                      */
-                    "application/json": components["schemas"]["PrivacyExport"];
+                    "text/csv": string;
                 };
             };
             400: components["responses"]["ValidationError"];

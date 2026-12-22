@@ -153,16 +153,22 @@ describe('privacy and data', () => {
     expect((await admin('post', '/privacy/search').send({ query: 'nobody' })).status).toBe(400);
   });
 
-  it('exports a copy without our own fields, and logs the request', async () => {
+  it('exports a copy as CSV without our own fields, and logs the request', async () => {
     await seedPerson();
 
     const res = await admin('post', '/privacy/export').send({ query: EMAIL });
 
     expect(res.status).toBe(200);
     expectToMatchContract(res, 'post', '/api/v1/admin/privacy/export');
-    expect(res.headers['content-disposition']).toMatch(/attachment; filename="personal-data-/);
-    expect(res.body.messages[0].message).toContain('VAT');
-    expect(JSON.stringify(res.body)).not.toContain('ipHash');
+    expect(res.headers['content-type']).toMatch(/^text\/csv/);
+    expect(res.headers['content-disposition']).toMatch(
+      /attachment; filename="personal-data-\d{4}-\d{2}-\d{2}\.csv"/
+    );
+    const lines = res.text.trimEnd().split('\r\n');
+    expect(lines[0]).toBe('source,record,field,value');
+    expect(lines).toContain('messages,MSG-AAA111,message,Do we charge VAT on services we export?');
+    expect(lines.some((line) => line.startsWith('subscribers,'))).toBe(true);
+    expect(res.text).not.toContain('ipHash');
     expect(await PrivacyRequest.countDocuments({ kind: 'export' })).toBe(1);
   });
 

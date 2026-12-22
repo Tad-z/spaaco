@@ -9,7 +9,10 @@ import { AuditLog, NewsletterSubscriber, PrivacyRequest, User } from '../models/
 import { record, recordOrThrow } from './audit.service.js';
 import { isBot, requireHuman, USER_AGENT_MAX } from './submission.service.js';
 import type { RequestContext } from './submission.service.js';
-import type { INewsletterSubscriber } from '../interfaces/newsletter-subscriber.interface.js';
+import type {
+  INewsletterSubscriber,
+  ISubscribedRecord,
+} from '../interfaces/newsletter-subscriber.interface.js';
 import type {
   ExportNewsletterSubscribersQuery,
   ListNewsletterSubscribersQuery,
@@ -21,19 +24,20 @@ import type {
  * The newsletter mailing list (ADR-067).
  *
  * Deliberately simple: submitting an address puts it on the list, and asking
- * to leave marks it unsubscribed (ADR-142). Nothing is emailed. Both answers are the same for
+ * to leave keeps only a fingerprint of it (ADR-159). Nothing is emailed. Both answers are the same for
  * every address, so neither endpoint says who is subscribed.
  *
  * Personal data throughout: nothing here logs an address, and the audit
  * entries record counts and ids, never who.
  */
 
-export type LeanSubscriber = INewsletterSubscriber & { _id: Types.ObjectId };
+export type LeanSubscriber = ISubscribedRecord & { _id: Types.ObjectId };
+
+const fingerprintOf = (email: string): string => fingerprintEmail(email, config.IP_HASH_SALT);
 
 /** Whether the firm removed this address before (N2): it is never added back. */
 async function isRemoved(email: string): Promise<boolean> {
-  const hash = fingerprintEmail(email, config.IP_HASH_SALT);
-  return (await PrivacyRequest.exists({ emailHash: hash })) !== null;
+  return (await PrivacyRequest.exists({ emailHash: fingerprintOf(email) })) !== null;
 }
 
 export async function subscribe(
@@ -53,9 +57,15 @@ export async function subscribe(
     return;
   }
 
+  // Coming back is their own choice: the fingerprint left when they
+  // unsubscribed goes, and they join afresh (ADR-159).
+  await NewsletterSubscriber.deleteOne({
+    emailHash: fingerprintOf(body.email),
+    status: 'unsubscribed',
+  });
+
   // An upsert, so subscribing twice is not an error. A repeat refreshes the
-  // consent record, which then shows the wording agreed to most recently, and
-  // brings back an address that had unsubscribed.
+  // consent record, which then shows the wording agreed to most recently.
   await NewsletterSubscriber.updateOne(
     { email: body.email },
     {
@@ -74,11 +84,17 @@ export async function subscribe(
   logger.info({ form: 'newsletter', outcome: 'subscribed' }, 'submission received');
 }
 
-/** Kept as unsubscribed, for N1's tab and the "Everyone, with status" export (ADR-142). */
+/**
+ * The address goes; a one-way fingerprint and the date stay, so N1 can count
+ * who left (ADR-159). Nothing kept can be read back as an address.
+ */
 export async function unsubscribe(email: string): Promise<void> {
   const result = await NewsletterSubscriber.updateOne(
     { email, status: 'subscribed' },
-    { $set: { status: 'unsubscribed', unsubscribedAt: new Date() } }
+    {
+      $set: { status: 'unsubscribed', unsubscribedAt: new Date(), emailHash: fingerprintOf(email) },
+      $unset: { email: 1, consent: 1, ipHash: 1, userAgent: 1, signedUpOn: 1 },
+    }
   );
 
   logger.info(
@@ -134,13 +150,10 @@ export async function listSubscribers(
   options: ListNewsletterSubscribersQuery,
   context: ActorContext
 ): Promise<{ items: LeanSubscriber[]; total: number; counts: SubscriberCounts }> {
-  const filter: FilterQuery<INewsletterSubscriber> = {};
+  // Only subscribed people are listed; those who left are a count (ADR-159).
+  const filter: FilterQuery<INewsletterSubscriber> = { status: 'subscribed' };
   if (options.q !== undefined) filter.email = new RegExp(escapeRegex(options.q), 'i');
-  if (options.filter === 'subscribed' || options.filter === 'unsubscribed') {
-    filter.status = options.filter;
-  }
   if (options.filter === 'joined_this_month') {
-    filter.status = 'subscribed';
     filter.createdAt = { $gte: startOfLagosMonth(new Date()) };
   }
 
@@ -175,8 +188,8 @@ export async function listSubscribers(
 }
 
 /**
- * The list to import into the email platform (N1-2): subscribed only, those
- * joined since the last export, or everyone with their status.
+ * The list to import into the email platform (N1-2): everyone subscribed, or
+ * those joined since the last export.
  *
  * The one read here that must be audited or not happen: it hands over every
  * address at once, outside anything this API can see afterwards. That entry
@@ -187,11 +200,7 @@ export async function exportSubscribers(
   context: ActorContext
 ): Promise<LeanSubscriber[]> {
   const filter: FilterQuery<INewsletterSubscriber> =
-    query.who === 'everyone'
-      ? {}
-      : query.who === 'subscribed'
-        ? { status: 'subscribed' }
-        : joinedSince(await lastExportAt());
+    query.who === 'subscribed' ? { status: 'subscribed' } : joinedSince(await lastExportAt());
 
   const subscribers = await NewsletterSubscriber.find(filter)
     .select('email status signedUpOn createdAt')
@@ -218,7 +227,7 @@ export async function deleteSubscriber(
   body: RemoveNewsletterSubscriberBody,
   context: ActorContext
 ): Promise<void> {
-  const deleted = await NewsletterSubscriber.findByIdAndDelete(id)
+  const deleted = await NewsletterSubscriber.findOneAndDelete({ _id: id, status: 'subscribed' })
     .select('_id email')
     .lean<{ _id: Types.ObjectId; email: string } | null>();
 
@@ -230,7 +239,7 @@ export async function deleteSubscriber(
     kind: 'subscriber_removal',
     note: body.note ?? null,
     records: { bookings: 0, messages: 0, enquiries: 0, subscribers: 1 },
-    emailHash: fingerprintEmail(deleted.email, config.IP_HASH_SALT),
+    emailHash: fingerprintOf(deleted.email),
     by: context.actorId,
     byName: user?.name ?? null,
   });
@@ -241,4 +250,33 @@ export async function deleteSubscriber(
     entityId: deleted._id,
     actor: context.actorId,
   });
+}
+
+/**
+ * ADR-159's one-off migration: every unsubscribed record that still holds an
+ * address keeps only its fingerprint. Idempotent: a converted record has no
+ * address and is not matched again.
+ */
+export async function migrateUnsubscribed(): Promise<{ converted: number }> {
+  const legacy = await NewsletterSubscriber.find({
+    status: 'unsubscribed',
+    email: { $type: 'string' },
+  })
+    .select('_id email')
+    .lean<{ _id: Types.ObjectId; email: string }[]>();
+
+  for (const record of legacy) {
+    const emailHash = fingerprintOf(record.email);
+    // Two records for one person cannot both keep the fingerprint.
+    await NewsletterSubscriber.deleteMany({ emailHash, _id: { $ne: record._id } });
+    await NewsletterSubscriber.updateOne(
+      { _id: record._id },
+      {
+        $set: { emailHash },
+        $unset: { email: 1, consent: 1, ipHash: 1, userAgent: 1, signedUpOn: 1 },
+      }
+    );
+  }
+
+  return { converted: legacy.length };
 }

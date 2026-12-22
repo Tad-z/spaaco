@@ -272,6 +272,7 @@ docker run --rm --env-file .env spa-ajibade-api:<sha>   node dist/scripts/sync-i
    - `npm run db:migrate-roles` (A0.5 and the design fixes: one `role` per account). **Until it runs, accounts see nothing.**
    - `npm run db:migrate-categories` (A3).
    - `npm run db:migrate-messages` (A6: `in_review` → `new`, `closed` → `handled`).
+   - `npm run db:migrate-unsubscribed` (round 4, ADR-159: rebuilds the subscriber indexes, then unsubscribed people keep only a fingerprint of their address).
    - `npm run db:move-csr-insights` lists, then `npm run db:move-csr-insights -- --apply` moves the pro bono posts into stories (A5).
 4. **Watch the health check.** `GET /api/v1/health` answers without touching
    the database, so a slow Atlas connection does not read as a dead service.

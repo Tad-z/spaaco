@@ -72,7 +72,8 @@ export interface FoundEnquiry {
 export interface FoundSubscriber {
   _id: Types.ObjectId;
   status: 'subscribed' | 'unsubscribed';
-  consent: IConsent;
+  /** Absent once they unsubscribed: only a fingerprint is kept (ADR-159). */
+  consent?: IConsent;
   createdAt: Date;
 }
 

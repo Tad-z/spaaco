@@ -1195,7 +1195,8 @@ paths:
       summary: Remove an email address from the newsletter list
       description: |
         Backs an "unsubscribe" form where the visitor types their address. The address is
-        marked unsubscribed and no longer exported as subscribed (ADR-142). Rate limited to 5
+        deleted; only a one-way fingerprint and the date are kept, for the unsubscribed count
+        (ADR-159). Subscribing again with the same address joins afresh. Rate limited to 5
         requests per 10 minutes per IP.
 
         Always a 200 for a valid address, including one that was never on the list, so the
@@ -11160,9 +11161,11 @@ paths:
       operationId: listNewsletterSubscribers
       summary: The mailing list
       description: |
-        Every address, newest first. Personal data, so each read is audit-logged with the page and
-        whether a search was used, never the addresses or the search text. `meta.counts` are N1's
-        tab badges and N1-2's "Who" counts (ADR-142).
+        Every subscribed address, newest first. People who unsubscribed are not listed: only a
+        fingerprint of their address is kept, so `meta.counts.unsubscribed` is a count (ADR-159).
+        Personal data, so each read is audit-logged with the page and whether a search was used,
+        never the addresses or the search text. `meta.counts` are N1's tab badges and N1-2's
+        "Who" counts (ADR-142).
       security:
         - bearerAuth: []
       parameters:
@@ -11176,10 +11179,10 @@ paths:
         - name: filter
           in: query
           required: false
-          description: N1's tabs. Omit for everyone.
+          description: N1's tabs. Omit for every subscribed address.
           schema:
             type: string
-            enum: [subscribed, unsubscribed, joined_this_month]
+            enum: [subscribed, joined_this_month]
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
       responses:
@@ -11216,7 +11219,7 @@ paths:
       summary: Download the list as CSV
       description: |
         N1-2: for importing into the email platform, oldest first. The columns are `email`,
-        `joined` (ISO 8601) and `signedUpOn`, plus `status` for `who=everyone`. Every export is
+        `joined` (ISO 8601) and `signedUpOn`; only subscribed people (ADR-159). Every export is
         audit-logged with the number of rows, and is refused if that entry cannot be written;
         the latest one is what `since_last_export` counts from (ADR-142).
       security:
@@ -11226,11 +11229,11 @@ paths:
           in: query
           required: false
           description: |
-            `subscribed` (default), `since_last_export` (subscribed and joined since the last
-            export: N1-2's "Joined since the last send"), or `everyone` with their status.
+            `subscribed` (default), or `since_last_export` (subscribed and joined since the last
+            export: N1-2's "Joined since the last send").
           schema:
             type: string
-            enum: [subscribed, since_last_export, everyone]
+            enum: [subscribed, since_last_export]
             default: subscribed
       responses:
         '200':
@@ -11412,8 +11415,11 @@ paths:
       operationId: exportPersonalData
       summary: Export a copy of one person's data
       description: |
-        T5's "Export a copy": a JSON file of every record found, to send to them securely. Logged
-        as a privacy request, with counts only.
+        T5's "Export a copy": one CSV of every record found, to send to them securely (ADR-159).
+        A row per value: `source` (`bookings`, `messages`, `enquiries` or `subscribers`), `record`
+        (its reference, or its id), `field` (dotted, such as `consent.textVersion`) and `value`.
+        Our own fields (the IP hash, user agent and fingerprint) are left out. Logged as a privacy
+        request, with counts only.
       security:
         - bearerAuth: []
       requestBody:
@@ -11423,25 +11429,19 @@ paths:
             schema: { $ref: '#/components/schemas/PrivacyQuery' }
       responses:
         '200':
-          description: A JSON file.
+          description: A UTF-8 CSV file with a header row.
           headers:
             Content-Disposition:
-              description: '`attachment; filename="personal-data-YYYY-MM-DD.json"`'
+              description: '`attachment; filename="personal-data-YYYY-MM-DD.csv"`'
               schema: { type: string }
           content:
-            application/json:
-              schema: { $ref: '#/components/schemas/PrivacyExport' }
-              example:
-                exportedAt: '2026-12-02T09:00:00.000Z'
-                bookings: []
-                messages:
-                  - reference: MSG-4B8D1C
-                    fullName: Chiamaka Obi
-                    email: chiamaka.obi@example.com
-                    subject: VAT on exported services
-                    message: Do we charge VAT on services we export?
-                enquiries: []
-                subscribers: []
+            text/csv:
+              schema:
+                type: string
+              example: |
+                source,record,field,value
+                messages,MSG-4B8D1C,fullName,Chiamaka Obi
+                messages,MSG-4B8D1C,subject,VAT on exported services
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -22457,7 +22457,10 @@ components:
       properties:
         id: { $ref: '#/components/schemas/ObjectId' }
         email: { type: string }
-        status: { type: string, enum: [subscribed, unsubscribed] }
+        status:
+          type: string
+          enum: [subscribed, unsubscribed]
+          description: Always `subscribed`; those who left are not listed (ADR-159).
         signedUpOn: { type: [string, 'null'], description: 'N1''s "Signed up on".' }
         consent: { $ref: '#/components/schemas/SubmissionConsent' }
         subscribedAt: { type: string, format: date-time, description: 'When they joined.' }
@@ -22652,17 +22655,6 @@ components:
               textVersion: { type: string }
               at: { type: string, format: date-time }
         total: { type: integer, minimum: 0 }
-    PrivacyExport:
-      type: object
-      additionalProperties: false
-      required: [exportedAt, bookings, messages, enquiries, subscribers]
-      description: The records as stored, without the IP hash and user agent.
-      properties:
-        exportedAt: { type: string, format: date-time }
-        bookings: { type: array, items: { type: object } }
-        messages: { type: array, items: { type: object } }
-        enquiries: { type: array, items: { type: object } }
-        subscribers: { type: array, items: { type: object } }
     PrivacyRequestAdmin:
       type: object
       additionalProperties: false

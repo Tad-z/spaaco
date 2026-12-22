@@ -51,8 +51,8 @@ describe('subscribing', () => {
     expectToMatchContract(res, 'post', '/api/v1/newsletter/subscriptions');
 
     const stored = await NewsletterSubscriber.findOne({ email: EMAIL }).lean();
-    expect(stored?.consent.textVersion).toBe('2026-10');
-    expect(stored?.consent.at).toBeInstanceOf(Date);
+    expect(stored?.consent?.textVersion).toBe('2026-10');
+    expect(stored?.consent?.at).toBeInstanceOf(Date);
     expect(written).not.toContain(EMAIL);
   });
 
@@ -80,7 +80,7 @@ describe('subscribing', () => {
     expect(res.status).toBe(201);
     const stored = await NewsletterSubscriber.find({ email: EMAIL }).lean();
     expect(stored).toHaveLength(1);
-    expect(stored[0]?.consent.textVersion).toBe('2026-11');
+    expect(stored[0]?.consent?.textVersion).toBe('2026-11');
   });
 
   it('never adds back an address the firm removed, and answers the same', async () => {
@@ -98,7 +98,7 @@ describe('subscribing', () => {
 });
 
 describe('unsubscribing', () => {
-  it('marks the address unsubscribed', async () => {
+  it('keeps only a fingerprint, and a fresh subscribe clears it (ADR-159)', async () => {
     await subscribe();
 
     const res = await request(app)
@@ -107,9 +107,19 @@ describe('unsubscribing', () => {
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expectToMatchContract(res, 'post', '/api/v1/newsletter/unsubscribe');
-    const stored = await NewsletterSubscriber.findOne({ email: EMAIL }).lean();
-    expect(stored?.status).toBe('unsubscribed');
+    const [stored] = await NewsletterSubscriber.find().lean();
+    expect(stored).toMatchObject({
+      status: 'unsubscribed',
+      emailHash: fingerprintEmail(EMAIL, config.IP_HASH_SALT),
+    });
     expect(stored?.unsubscribedAt).toBeInstanceOf(Date);
+    expect(JSON.stringify(stored)).not.toMatch(/adaeze|ipHash|consent/i);
+
+    await subscribe().expect(201);
+    const [back, ...rest] = await NewsletterSubscriber.find().lean();
+    expect(rest).toHaveLength(0);
+    expect(back).toMatchObject({ email: EMAIL, status: 'subscribed' });
+    expect(back?.emailHash).toBeUndefined();
   });
 
   it('answers the same for an address that was never on the list', async () => {

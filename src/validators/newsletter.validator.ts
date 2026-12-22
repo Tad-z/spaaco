@@ -28,8 +28,8 @@ export const newsletterUnsubscribeBody = z.object({ email }).strict();
 export const listNewsletterSubscribersQuery = z
   .object({
     q: z.string().trim().min(1).max(254).optional(),
-    // N1's tabs (ADR-142). Omit for everyone.
-    filter: z.enum(['subscribed', 'unsubscribed', 'joined_this_month']).optional(),
+    // N1's tabs (ADR-142). Only subscribed people are listed (ADR-159).
+    filter: z.enum(['subscribed', 'joined_this_month']).optional(),
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(PAGINATION.maxPageSize).default(20),
   })
@@ -37,7 +37,7 @@ export const listNewsletterSubscribersQuery = z
 
 /** N1's "Who" (ADR-142). */
 export const exportNewsletterSubscribersQuery = z
-  .object({ who: z.enum(['subscribed', 'since_last_export', 'everyone']).default('subscribed') })
+  .object({ who: z.enum(['subscribed', 'since_last_export']).default('subscribed') })
   .strict();
 
 /** N2's request note, kept in the privacy log (ADR-142). */
