@@ -26,6 +26,7 @@ import { toRef as practiceAreaRef } from './practice-area.serializer.js';
 import type { PracticeAreaRefSource } from './practice-area.serializer.js';
 import { toSummary as personSummary } from './person.serializer.js';
 import type { PersonSummarySource } from './person.serializer.js';
+import { toTopicRef } from './topic.serializer.js';
 
 /**
  * Insight cards.
@@ -51,6 +52,8 @@ export interface InsightCardSource {
   publishedAt?: Date | null;
   featured: boolean;
   practiceAreas?: PracticeAreaRefSource[];
+  /** Populated; a deleted topic is null (ADR-155). */
+  topics?: readonly ({ slug: string; name: string } | null)[];
   /** Null means the firm is the author, not that the field is unset. */
   author?: PersonSummarySource | null;
   /** A writer with no attorney profile, shown when `author` is null (ADR-060). */
@@ -226,6 +229,7 @@ export function toCard(insight: InsightCardSource): InsightCard {
     categories: insight.categories,
     categoryLabels: toCategoryLabels(insight),
     practiceAreas: (insight.practiceAreas ?? []).map(practiceAreaRef),
+    topics: (insight.topics ?? []).flatMap((topic) => (topic ? [toTopicRef(topic)] : [])),
     chips: toChips(insight),
     author: toAuthor(insight.author, insight.authorName, insight.authorPhoto),
     coverImage: toNullableImage(insight.coverImage),

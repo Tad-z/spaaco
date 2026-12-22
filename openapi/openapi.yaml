@@ -475,6 +475,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/InsightCategory'
         - $ref: '#/components/parameters/PracticeAreaFilter'
+        - $ref: '#/components/parameters/TopicFilter'
         - $ref: '#/components/parameters/InsightSort'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -545,6 +546,41 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/topics:
+    get:
+      tags: [Insights]
+      operationId: listTopics
+      summary: Topics for the Insights filter
+      description: |
+        The topics at least one post in the listing uses, in the firm's order (ADR-155). Filter
+        the listing with `GET /insights?topic={slug}`.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Preview'
+      responses:
+        '200':
+          description: The topics in use.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/TopicRef' }
+              examples:
+                topics:
+                  value:
+                    $ref: '../fixtures/responses/topics.list.json'
         '429':
           $ref: '#/components/responses/RateLimited'
         '500':
@@ -3357,6 +3393,8 @@ paths:
         - $ref: '#/components/parameters/AdminInsightReview'
         - $ref: '#/components/parameters/AdminInsightScheduled'
         - $ref: '#/components/parameters/AdminInsightPracticeArea'
+        - $ref: '#/components/parameters/AdminInsightTopic'
+        - $ref: '#/components/parameters/AdminInsightUntagged'
         - $ref: '#/components/parameters/AdminSearch'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -12400,6 +12438,145 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/admin/topics:
+    get:
+      tags: [Admin insights]
+      operationId: listTopicsAdmin
+      summary: List topics
+      description: Every topic in order, with how many posts use it, live or not (ADR-155).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The topics, in order.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/TopicAdmin' }
+              examples:
+                list:
+                  value:
+                    $ref: '../fixtures/responses/admin.topics.list.json'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Admin insights]
+      operationId: createTopic
+      summary: Add a topic
+      description: |
+        Live at once, last in the list. The `slug` is made from the name. A name already in use
+        is a 409.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TopicWrite' }
+            example:
+              name: Data protection
+      responses:
+        '201':
+          $ref: '#/components/responses/Topic'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/topics/order:
+    put:
+      tags: [Admin insights]
+      operationId: reorderTopics
+      summary: Reorder the topics
+      description: The public filter follows this order. Topics not listed keep theirs.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReorderRequest' }
+      responses:
+        '204':
+          description: Reordered.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/admin/topics/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ObjectId'
+    patch:
+      tags: [Admin insights]
+      operationId: renameTopic
+      summary: Rename a topic
+      description: Live at once. The slug follows the new name, so the public filter link changes.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TopicWrite' }
+      responses:
+        '200':
+          $ref: '#/components/responses/Topic'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Admin insights]
+      operationId: deleteTopic
+      summary: Remove a topic
+      description: Takes it off every post, including unpublished edits, then removes it.
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Removed.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/v1/admin/insights/reviewers:
     get:
       tags: [Admin insights]
@@ -13793,6 +13970,17 @@ components:
         type: string
         pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
         maxLength: 140
+    TopicFilter:
+      name: topic
+      in: query
+      required: false
+      description: |
+        Posts tagged with this topic's slug (ADR-155), from `GET /topics`. An unknown slug returns
+        an empty page.
+      schema:
+        type: string
+        pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+        maxLength: 140
     InsightSort:
       name: sort
       in: query
@@ -13874,6 +14062,21 @@ components:
       description: Insights only. Posts tagged with this practice area id (P1's Tagged posts, ADR-133).
       schema:
         $ref: '#/components/schemas/ObjectId'
+    AdminInsightTopic:
+      name: topic
+      in: query
+      required: false
+      description: Insights only. Posts tagged with this topic id (ADR-155).
+      schema:
+        $ref: '#/components/schemas/ObjectId'
+    AdminInsightUntagged:
+      name: untagged
+      in: query
+      required: false
+      description: Insights only. `true` for posts with no practice area and no topic (ADR-155).
+      schema:
+        type: string
+        enum: ['true']
     AdminSearch:
       name: q
       in: query
@@ -14099,6 +14302,21 @@ components:
             category:
               value:
                 $ref: '../fixtures/responses/admin.insight-categories.detail.json'
+    Topic:
+      description: The topic.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [data]
+            properties:
+              data:
+                $ref: '#/components/schemas/TopicAdmin'
+          examples:
+            topic:
+              value:
+                $ref: '../fixtures/responses/admin.topics.detail.json'
     GuestAuthor:
       description: The guest author.
       content:
@@ -14958,6 +15176,33 @@ components:
           description: Where its posts are listed on the site.
           examples: ['/insights?category=client_alerts']
 
+    TopicRef:
+      type: object
+      additionalProperties: false
+      required: [slug, name]
+      description: A topic a post is tagged with (ADR-155). Filter the listing with `?topic={slug}`.
+      properties:
+        slug: { $ref: '#/components/schemas/Slug' }
+        name: { type: string, examples: ['Data protection'] }
+
+    TopicAdmin:
+      type: object
+      additionalProperties: false
+      required: [id, name, slug, order, postCount]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        name: { type: string, maxLength: 80 }
+        slug: { $ref: '#/components/schemas/Slug' }
+        order: { type: integer }
+        postCount: { type: integer, minimum: 0, description: 'Posts tagged with it, live or not.' }
+
+    TopicWrite:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+
     InsightCategoryCreate:
       type: object
       additionalProperties: false
@@ -15698,6 +15943,7 @@ components:
         - categories
         - categoryLabels
         - practiceAreas
+        - topics
         - chips
         - author
         - coverImage
@@ -15736,6 +15982,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PracticeAreaRef'
+        topics:
+          type: array
+          description: Topics beside the practice areas, in the post's order (ADR-155).
+          items:
+            $ref: '#/components/schemas/TopicRef'
         chips:
           type: array
           maxItems: 2
@@ -15773,6 +16024,7 @@ components:
         - categories
         - categoryLabels
         - practiceAreas
+        - topics
         - chips
         - author
         - coverImage
@@ -15823,6 +16075,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PracticeAreaRef'
+        topics:
+          type: array
+          description: Topics beside the practice areas, in the post's order (ADR-155).
+          items:
+            $ref: '#/components/schemas/TopicRef'
         chips:
           type: array
           maxItems: 2
@@ -19467,6 +19724,7 @@ components:
         - review
         - categories
         - practiceAreas
+        - topics
         - author
         - authorName
         - authorPhoto
@@ -19534,6 +19792,13 @@ components:
           items: { $ref: '#/components/schemas/InsightCategory' }
         practiceAreas:
           type: array
+          items: { $ref: '#/components/schemas/ObjectId' }
+        topics:
+          type: array
+          maxItems: 20
+          description: |
+            Topic ids from `GET /admin/topics` (ADR-155), beside the practice areas. Each must
+            exist.
           items: { $ref: '#/components/schemas/ObjectId' }
         author:
           oneOf:
@@ -20483,6 +20748,14 @@ components:
             $ref: '#/components/schemas/InsightCategory'
         practiceAreas:
           type: array
+          items:
+            $ref: '#/components/schemas/ObjectId'
+        topics:
+          type: array
+          maxItems: 20
+          description: |
+            Topic ids from `GET /admin/topics` (ADR-155), beside the practice areas. Each must
+            exist.
           items:
             $ref: '#/components/schemas/ObjectId'
         author:

@@ -15,6 +15,7 @@ import { adminPeopleRoutes } from '../../src/routes/admin/people.routes.js';
 import { adminLegalRoutes } from '../../src/routes/admin/legal.routes.js';
 import { adminPracticeAreaRoutes } from '../../src/routes/admin/practice-area.routes.js';
 import { adminInsightRoutes } from '../../src/routes/admin/insight.routes.js';
+import { adminTopicRoutes } from '../../src/routes/admin/topic.routes.js';
 import { adminCustomPageRoutes } from '../../src/routes/admin/custom-page.routes.js';
 import { adminBookingRoutes } from '../../src/routes/admin/booking.routes.js';
 import { adminStoryRoutes } from '../../src/routes/admin/story.routes.js';
@@ -101,6 +102,7 @@ export function registeredAdminRoutes(): RegisteredRoute[] {
     adminLegalRoutes,
     adminPracticeAreaRoutes,
     adminInsightRoutes,
+    adminTopicRoutes,
     adminCustomPageRoutes,
     adminBookingRoutes,
     adminStoryRoutes,

@@ -1,5 +1,5 @@
 import type { Types } from 'mongoose';
-import { Insight, Page } from '../models/index.js';
+import { Insight, Page, Topic } from '../models/index.js';
 import { findPracticeAreaId } from './practice-area-lookup.service.js';
 import { NotFoundError } from '../core/errors.js';
 import {
@@ -16,9 +16,11 @@ import {
   defaultCategoryLabel,
 } from '../constants/enums.js';
 import { categoryNames } from './insight-category.service.js';
+import { findTopicId } from './topic.service.js';
 import { pickCategoryCover } from '../helpers/category-cover.helper.js';
 import { inIdOrder } from '../helpers/id-order.helper.js';
 import type { IMedia } from '../interfaces/media.interface.js';
+import type { ITopic } from '../interfaces/topic.interface.js';
 import type { IInsightDoc, IInsightRefDoc } from '../interfaces/populated.interface.js';
 import type { InsightCategory } from '../types/api.js';
 
@@ -27,6 +29,8 @@ export type { IInsightDoc } from '../interfaces/populated.interface.js';
 export interface ListInsightsOptions extends PreviewOptions {
   readonly category?: InsightCategory;
   readonly practiceArea?: string;
+  /** A topic's slug (ADR-155). */
+  readonly topic?: string;
   readonly sort: 'newest' | 'oldest';
   readonly page: number;
   readonly pageSize: number;
@@ -34,7 +38,10 @@ export interface ListInsightsOptions extends PreviewOptions {
 
 /** What a card renders. Notably not `body`: a card never shows one. */
 const CARD_FIELDS =
-  'slug title excerpt format type event videoUrl categories practiceAreas author authorName authorPhoto coverImage featured publishedAt order';
+  'slug title excerpt format type event videoUrl categories practiceAreas topics author authorName authorPhoto coverImage featured publishedAt order';
+
+/** What a post's topics show (ADR-155). */
+const TOPIC_FIELDS = 'slug name';
 
 /** What a link to another post shows (ADR-091). */
 const REF_FIELDS = 'slug title type format';
@@ -113,6 +120,7 @@ async function findCards(
     .populate('coverImage')
     .populate('authorPhoto')
     .populate(publishedPopulate('practiceAreas', options))
+    .populate('topics', TOPIC_FIELDS)
     .populate(personCardPopulate('author', options))
     // Several insights share a publish month, so the sort needs a tiebreaker or
     // the order varies between identical requests. `order` lets the firm
@@ -141,6 +149,12 @@ export async function listInsights(
     filter.practiceAreas = areaId;
   }
 
+  if (options.topic !== undefined) {
+    const topicId = await findTopicId(options.topic);
+    if (topicId === null) return { items: [], total: 0 };
+    filter.topics = topicId;
+  }
+
   const [items, total] = await Promise.all([
     findCards(
       filter,
@@ -153,6 +167,18 @@ export async function listInsights(
   ]);
 
   return { items, total };
+}
+
+/** The topics at least one post in the listing uses, in order: the Insights filter (ADR-155). */
+export async function listInsightTopics(options: PreviewOptions = {}): Promise<ITopic[]> {
+  const used = await Insight.distinct('topics', {
+    ...publishedFilter(options),
+    ...mainListingFilter(),
+  });
+  return Topic.find({ _id: { $in: used } })
+    .select('name slug order')
+    .sort({ order: 1, name: 1 })
+    .lean<ITopic[]>();
 }
 
 export async function getInsightBySlug(
@@ -170,6 +196,7 @@ export async function getInsightBySlug(
     // Photos and videos, in order (ADR-072).
     .populate('gallery')
     .populate(publishedPopulate('practiceAreas', options))
+    .populate('topics', TOPIC_FIELDS)
     .populate(personCardPopulate('author', options))
     // The post types' links (ADR-091): an announcement's profile card, the
     // post this one links to, and the share image.
@@ -272,6 +299,7 @@ export async function nextHomeEvent(
     .populate('coverImage')
     .populate('authorPhoto')
     .populate(publishedPopulate('practiceAreas', options))
+    .populate('topics', TOPIC_FIELDS)
     .populate(personCardPopulate('author', options))
     .sort({ 'event.startsAt': 1, _id: 1 })
     .limit(1)

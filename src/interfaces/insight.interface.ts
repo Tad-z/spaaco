@@ -102,6 +102,8 @@ export interface IInsight extends IContentFields {
   document?: Types.ObjectId | null;
   categories: InsightCategory[];
   practiceAreas: Types.ObjectId[];
+  /** Topics beside the practice areas (ADR-155). */
+  topics?: Types.ObjectId[];
   /** Null means the firm itself is the author, not a missing value. */
   author?: Types.ObjectId | null;
   /** A writer with no attorney profile (ADR-060). At most one of this and `author`. */

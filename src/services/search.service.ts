@@ -56,6 +56,7 @@ export async function search(query: string): Promise<SearchResultSources> {
       .populate('coverImage')
       .populate('authorPhoto')
       .populate(publishedPopulate('practiceAreas'))
+      .populate('topics', 'slug name')
       .populate(personCardPopulate('author'))
       .sort(byScore)
       .limit(limit)

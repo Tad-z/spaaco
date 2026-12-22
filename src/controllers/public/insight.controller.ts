@@ -1,5 +1,10 @@
 import type { Request, Response } from 'express';
-import { getInsightBySlug, listInsights } from '../../services/insight.service.js';
+import {
+  getInsightBySlug,
+  listInsightTopics,
+  listInsights,
+} from '../../services/insight.service.js';
+import { toTopicRef } from '../../serializers/topic.serializer.js';
 import { toCard, toDetail } from '../../serializers/insight.serializer.js';
 import { toMeta } from '../../helpers/pagination.helper.js';
 import { readParams, readQuery } from '../../middlewares/validate.middleware.js';
@@ -17,4 +22,9 @@ export async function getInsightHandler(req: Request, res: Response): Promise<vo
   const { insight, related } = await getInsightBySlug(slug, { preview: req.preview });
 
   res.json({ data: toDetail(insight, related.map(toCard)) });
+}
+
+/** The Insights topic filter: topics live posts use, in order (ADR-155). */
+export async function listTopicsHandler(req: Request, res: Response): Promise<void> {
+  res.json({ data: (await listInsightTopics({ preview: req.preview })).map(toTopicRef) });
 }

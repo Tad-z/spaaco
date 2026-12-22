@@ -91,8 +91,11 @@ export type IInsightDoc = Omit<
   | 'linkedPerson'
   | 'linkedPost'
   | 'seo'
+  | 'topics'
 > & {
   _id: Types.ObjectId;
+  /** Populated with slug and name (ADR-155); a deleted topic populates to null. */
+  topics?: ({ slug: string; name: string } | null)[];
   /** Populated only on the detail read (ADR-091): an announcement's profile card. */
   linkedPerson?: IPersonWithPhoto | null;
   /** Populated only on the detail read; null when the post is not live. */

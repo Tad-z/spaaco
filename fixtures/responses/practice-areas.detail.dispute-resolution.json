@@ -173,6 +173,7 @@
             "shortLabel": "Dispute Resolution"
           }
         ],
+        "topics": [],
         "chips": ["Regulatory Updates", "Dispute Resolution & Arbitration"],
         "author": {
           "type": "firm",

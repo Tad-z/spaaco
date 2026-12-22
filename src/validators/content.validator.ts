@@ -241,6 +241,8 @@ const insightBase = z
     // Must name a category that exists; the service checks (ADR-092).
     categories: z.array(categoryKey).length(1),
     practiceAreas: z.array(objectId).max(30).optional(),
+    // Must name topics that exist; the service checks (ADR-155).
+    topics: z.array(objectId).max(20).optional(),
     author: objectIdRef.optional(),
     authorName: optionalText(120).optional(),
     authorPhoto: objectIdRef.optional(),
@@ -645,6 +647,9 @@ export const listContentQuery = pagination.extend({
   // I1's "Scheduled" filter and the posts tagged with an area (ADR-133).
   scheduled: z.literal('true').optional(),
   practiceArea: objectId.optional(),
+  // A topic's posts, or those with no practice area and no topic (ADR-155).
+  topic: objectId.optional(),
+  untagged: z.literal('true').optional(),
 });
 
 export const reorderBody = z.object({ ids: z.array(objectId).min(1).max(500) });

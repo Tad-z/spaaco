@@ -215,6 +215,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Topics for the Insights filter
+         * @description The topics at least one post in the listing uses, in the firm's order (ADR-155). Filter
+         *     the listing with `GET /insights?topic={slug}`.
+         */
+        get: operations["listTopics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/offices": {
         parameters: {
             query?: never;
@@ -6073,6 +6094,78 @@ export interface paths {
         patch: operations["updateInsightCategory"];
         trace?: never;
     };
+    "/api/v1/admin/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List topics
+         * @description Every topic in order, with how many posts use it, live or not (ADR-155).
+         */
+        get: operations["listTopicsAdmin"];
+        put?: never;
+        /**
+         * Add a topic
+         * @description Live at once, last in the list. The `slug` is made from the name. A name already in use
+         *     is a 409.
+         */
+        post: operations["createTopic"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/topics/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder the topics
+         * @description The public filter follows this order. Topics not listed keep theirs.
+         */
+        put: operations["reorderTopics"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/topics/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a topic
+         * @description Takes it off every post, including unpublished edits, then removes it.
+         */
+        delete: operations["deleteTopic"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a topic
+         * @description Live at once. The slug follows the new name, so the public filter link changes.
+         */
+        patch: operations["renameTopic"];
+        trace?: never;
+    };
     "/api/v1/admin/insights/reviewers": {
         parameters: {
             query?: never;
@@ -7156,6 +7249,23 @@ export interface components {
              */
             path: string;
         };
+        /** @description A topic a post is tagged with (ADR-155). Filter the listing with `?topic={slug}`. */
+        TopicRef: {
+            slug: components["schemas"]["Slug"];
+            /** @example Data protection */
+            name: string;
+        };
+        TopicAdmin: {
+            id: components["schemas"]["ObjectId"];
+            name: string;
+            slug: components["schemas"]["Slug"];
+            order: number;
+            /** @description Posts tagged with it, live or not. */
+            postCount: number;
+        };
+        TopicWrite: {
+            name: string;
+        };
         InsightCategoryCreate: {
             name: string;
             description?: string | null;
@@ -7554,6 +7664,8 @@ export interface components {
             categories: components["schemas"]["InsightCategory"][];
             categoryLabels: string[];
             practiceAreas: components["schemas"]["PracticeAreaRef"][];
+            /** @description Topics beside the practice areas, in the post's order (ADR-155). */
+            topics: components["schemas"]["TopicRef"][];
             /**
              * @description The two labels the card shows: the first category, then the first practice area.
              *     With no practice area, the second category is used instead.
@@ -7579,6 +7691,8 @@ export interface components {
             categories: components["schemas"]["InsightCategory"][];
             categoryLabels: string[];
             practiceAreas: components["schemas"]["PracticeAreaRef"][];
+            /** @description Topics beside the practice areas, in the post's order (ADR-155). */
+            topics: components["schemas"]["TopicRef"][];
             chips: string[];
             author: components["schemas"]["InsightAuthor"];
             /** @description The insight's own cover or, when it has none, its first category's card from the Insights page's `categoryCovers` (ADR-063). Null only when neither exists. */
@@ -9571,6 +9685,11 @@ export interface components {
              */
             categories: components["schemas"]["InsightCategory"][];
             practiceAreas: components["schemas"]["ObjectId"][];
+            /**
+             * @description Topic ids from `GET /admin/topics` (ADR-155), beside the practice areas. Each must
+             *     exist.
+             */
+            topics: components["schemas"]["ObjectId"][];
             /** @description Null means the firm is the author, unless `authorName` names a writer. */
             author: components["schemas"]["ObjectId"] | null;
             /**
@@ -10110,6 +10229,11 @@ export interface components {
              */
             categories: components["schemas"]["InsightCategory"][];
             practiceAreas?: components["schemas"]["ObjectId"][];
+            /**
+             * @description Topic ids from `GET /admin/topics` (ADR-155), beside the practice areas. Each must
+             *     exist.
+             */
+            topics?: components["schemas"]["ObjectId"][];
             /** @description Null means the firm is the author, unless `authorName` names a writer. */
             author?: components["schemas"]["ObjectId"] | null;
             /**
@@ -10171,6 +10295,11 @@ export interface components {
              */
             categories?: components["schemas"]["InsightCategory"][];
             practiceAreas?: components["schemas"]["ObjectId"][];
+            /**
+             * @description Topic ids from `GET /admin/topics` (ADR-155), beside the practice areas. Each must
+             *     exist.
+             */
+            topics?: components["schemas"]["ObjectId"][];
             /** @description Null means the firm is the author, unless `authorName` names a writer. */
             author?: components["schemas"]["ObjectId"] | null;
             /**
@@ -12339,6 +12468,17 @@ export interface components {
                 };
             };
         };
+        /** @description The topic. */
+        Topic: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["TopicAdmin"];
+                };
+            };
+        };
         /** @description The guest author. */
         GuestAuthor: {
             headers: {
@@ -12564,6 +12704,11 @@ export interface components {
          *     page, not a 404, because the value comes from a filter control.
          */
         PracticeAreaFilter: string;
+        /**
+         * @description Posts tagged with this topic's slug (ADR-155), from `GET /topics`. An unknown slug returns
+         *     an empty page.
+         */
+        TopicFilter: string;
         /** @description Listing sort order. */
         InsightSort: "newest" | "oldest";
         /**
@@ -12593,6 +12738,10 @@ export interface components {
         AdminInsightScheduled: "true";
         /** @description Insights only. Posts tagged with this practice area id (P1's Tagged posts, ADR-133). */
         AdminInsightPracticeArea: components["schemas"]["ObjectId"];
+        /** @description Insights only. Posts tagged with this topic id (ADR-155). */
+        AdminInsightTopic: components["schemas"]["ObjectId"];
+        /** @description Insights only. `true` for posts with no practice area and no topic (ADR-155). */
+        AdminInsightUntagged: "true";
         /** @description Free-text filter over the collection's searchable fields. */
         AdminSearch: string;
         /** @description Filter by status. Omit for every status. */
@@ -12894,6 +13043,11 @@ export interface operations {
                  *     page, not a 404, because the value comes from a filter control.
                  */
                 practiceArea?: components["parameters"]["PracticeAreaFilter"];
+                /**
+                 * @description Posts tagged with this topic's slug (ADR-155), from `GET /topics`. An unknown slug returns
+                 *     an empty page.
+                 */
+                topic?: components["parameters"]["TopicFilter"];
                 /** @description Listing sort order. */
                 sort?: components["parameters"]["InsightSort"];
                 /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
@@ -12957,6 +13111,33 @@ export interface operations {
             };
             400: components["responses"]["ValidationError"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listTopics: {
+        parameters: {
+            query?: {
+                /** @description Include draft content. Ignored unless the request also carries a valid admin bearer token. */
+                preview?: components["parameters"]["Preview"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The topics in use. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TopicRef"][];
+                    };
+                };
+            };
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
@@ -15542,6 +15723,10 @@ export interface operations {
                 scheduled?: components["parameters"]["AdminInsightScheduled"];
                 /** @description Insights only. Posts tagged with this practice area id (P1's Tagged posts, ADR-133). */
                 practiceArea?: components["parameters"]["AdminInsightPracticeArea"];
+                /** @description Insights only. Posts tagged with this topic id (ADR-155). */
+                topic?: components["parameters"]["AdminInsightTopic"];
+                /** @description Insights only. `true` for posts with no practice area and no topic (ADR-155). */
+                untagged?: components["parameters"]["AdminInsightUntagged"];
                 /** @description Free-text filter over the collection's searchable fields. */
                 q?: components["parameters"]["AdminSearch"];
                 /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
@@ -23238,6 +23423,135 @@ export interface operations {
         };
         responses: {
             200: components["responses"]["InsightCategory"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listTopicsAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The topics, in order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TopicAdmin"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Data protection"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TopicWrite"];
+            };
+        };
+        responses: {
+            201: components["responses"]["Topic"];
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    reorderTopics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description Reordered. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    renameTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A 24-character hexadecimal identifier. */
+                id: components["parameters"]["ObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopicWrite"];
+            };
+        };
+        responses: {
+            200: components["responses"]["Topic"];
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];

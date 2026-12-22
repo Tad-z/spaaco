@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   getInsightHandler,
   listInsightsHandler,
+  listTopicsHandler,
 } from '../../controllers/public/insight.controller.js';
 import { optionalPreviewAuth } from '../../middlewares/auth.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
@@ -22,3 +23,5 @@ insightRoutes.get(
   validate({ params: insightSlugParams }),
   getInsightHandler
 );
+
+insightRoutes.get('/topics', optionalPreviewAuth, listTopicsHandler);

@@ -5,6 +5,8 @@ import { pagination, slug } from './common.validator.js';
 export const listInsightsQuery = pagination.extend({
   category: categoryKey.optional(),
   practiceArea: slug.optional(),
+  // A topic's slug (ADR-155).
+  topic: slug.optional(),
   sort: z.enum(['newest', 'oldest']).default('newest'),
 });
 

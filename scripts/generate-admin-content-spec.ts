@@ -196,6 +196,8 @@ const COLLECTIONS: readonly CollectionSpec[] = [
       'AdminInsightReview',
       'AdminInsightScheduled',
       'AdminInsightPracticeArea',
+      'AdminInsightTopic',
+      'AdminInsightUntagged',
     ],
     note:
       "A null `author` means the firm wrote it. `type` decides the post's fields and sets " +
@@ -219,6 +221,7 @@ const COLLECTIONS: readonly CollectionSpec[] = [
       review: null,
       categories: ['regulatory_updates'],
       practiceAreas: [],
+      topics: [],
       author: null,
       authorName: null,
       authorPhoto: null,

@@ -158,6 +158,8 @@ const insightSchema = new Schema<IInsight>(
       },
     },
     practiceAreas: [{ type: Schema.Types.ObjectId, ref: 'PracticeArea' }],
+    // Any subject beside the practice areas (ADR-155).
+    topics: { type: [{ type: Schema.Types.ObjectId, ref: 'Topic' }], default: [] },
     // Null means the firm is the author, not that the field is unset.
     author: { type: Schema.Types.ObjectId, ref: 'Person', default: null },
     // A writer with no attorney profile, such as former staff (ADR-060).
@@ -186,6 +188,8 @@ insightSchema.index({ status: 1, categories: 1, publishedAt: -1 });
 insightSchema.index({ status: 1, featured: 1, publishedAt: -1 });
 // The practice-area filter and a practice area's related insights.
 insightSchema.index({ status: 1, practiceAreas: 1, publishedAt: -1 });
+// The topic filter (ADR-155).
+insightSchema.index({ status: 1, topics: 1, publishedAt: -1 });
 insightSchema.index({ title: 'text', excerpt: 'text', body: 'text' });
 // The admin list's "In review" and "Changes requested" tabs (ADR-093).
 insightSchema.index({ 'review.state': 1 }, { sparse: true });

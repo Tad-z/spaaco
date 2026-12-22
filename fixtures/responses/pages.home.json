@@ -587,6 +587,7 @@
             "shortLabel": "Energy"
           }
         ],
+        "topics": [],
         "chips": ["Articles", "Energy & Natural Resources"],
         "author": {
           "type": "person",
@@ -661,6 +662,7 @@
             "shortLabel": "Energy"
           }
         ],
+        "topics": [],
         "chips": ["Articles", "Energy & Natural Resources"],
         "author": {
           "type": "person",
@@ -732,6 +734,7 @@
         "categories": ["events"],
         "categoryLabels": ["Events"],
         "practiceAreas": [],
+        "topics": [],
         "chips": ["Events"],
         "author": {
           "type": "firm",
@@ -778,6 +781,7 @@
             "shortLabel": "Dispute Resolution"
           }
         ],
+        "topics": [],
         "chips": ["Regulatory Updates", "Dispute Resolution & Arbitration"],
         "author": {
           "type": "firm",

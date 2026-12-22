@@ -28,6 +28,7 @@ import {
 import type { DraftDoc } from './draft.service.js';
 import { recordVersion } from './version.service.js';
 import { assertCategoriesExist } from './insight-category.service.js';
+import { assertTopicsExist } from './topic.service.js';
 import { permissionsFor } from './role.service.js';
 
 /**
@@ -104,6 +105,7 @@ async function checkStagedEdit(
   if (collection === 'insights') {
     await assertInsightExclusives(model, live._id.toHexString(), changes);
     await assertCategoriesExist(changes.categories);
+    await assertTopicsExist(changes.topics);
   }
 
   const { input } = await applyPublishedAt(model, live._id.toHexString(), changes, context);

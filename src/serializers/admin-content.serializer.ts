@@ -308,6 +308,7 @@ const shapers: Record<AdminCollection, (doc: StoredDoc) => Record<string, unknow
     review: reviewOf(doc.review),
     categories: doc.categories ?? [],
     practiceAreas: idList(doc.practiceAreas),
+    topics: idList(doc.topics),
     author: idOrNull(doc.author),
     authorName: typeof doc.authorName === 'string' ? doc.authorName : null,
     authorPhoto: idOrNull(doc.authorPhoto),

@@ -12,6 +12,7 @@ import { Draft } from '../models/index.js';
 import { contentLabel, moveToTrash } from './trash.service.js';
 import { clearAutoRedirectFrom, redirectOnRename } from './redirect.service.js';
 import { assertCategoriesExist } from './insight-category.service.js';
+import { assertTopicsExist } from './topic.service.js';
 import { publicPathFor } from '../helpers/redirect-path.helper.js';
 import { applyPracticeAreaTemplate } from '../helpers/practice-area-template.helper.js';
 import { applyCustomPageTemplate } from '../helpers/custom-page-template.helper.js';
@@ -47,6 +48,9 @@ export interface ListOptions {
   /** Insights only: posts with a publish scheduled, or tagged with an area (ADR-133). */
   readonly scheduled?: 'true';
   readonly practiceArea?: string;
+  /** Insights only: one topic's posts, or posts with no practice area and no topic (ADR-155). */
+  readonly topic?: string;
+  readonly untagged?: 'true';
   readonly page: number;
   readonly pageSize: number;
 }
@@ -85,6 +89,11 @@ export async function listContent(
     if (options.category !== undefined) filter.categories = options.category;
     if (options.review !== undefined) filter['review.state'] = options.review;
     if (options.practiceArea !== undefined) filter.practiceAreas = options.practiceArea;
+    if (options.topic !== undefined) filter.topics = options.topic;
+    if (options.untagged !== undefined) {
+      filter['practiceAreas.0'] = { $exists: false };
+      filter['topics.0'] = { $exists: false };
+    }
     if (options.scheduled !== undefined) {
       const scheduled = await Draft.find({ entity: 'insights', scheduledFor: { $type: 'date' } })
         .select('key')
@@ -259,7 +268,10 @@ export async function createContent(
         ? applyCustomPageTemplate(input)
         : input;
   await assertMediaKinds(config(collection).model, templated);
-  if (collection === 'insights') await assertCategoriesExist(input.categories);
+  if (collection === 'insights') {
+    await assertCategoriesExist(input.categories);
+    await assertTopicsExist(input.topics);
+  }
   const dated = await applyPublishedAt(model, undefined, templated, context);
   const { input: data, legacy } = applyLegacyImport(dated.input, context);
 
@@ -304,6 +316,7 @@ export async function writeContentLive(
   if (collection === 'insights') {
     await assertInsightExclusives(model, id, input);
     await assertCategoriesExist(input.categories);
+    await assertTopicsExist(input.topics);
   }
   const dated = await applyPublishedAt(model, id, input, context);
   const { input: data, legacy } = applyLegacyImport(dated.input, context);

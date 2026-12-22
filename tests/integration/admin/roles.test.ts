@@ -180,6 +180,10 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/insights/bulk': ['publish_pages'],
   '/api/v1/admin/insights/:id/unpublish': ['publish_pages'],
   '/api/v1/admin/insights/:id/duplicates': ['edit_pages'],
+  // Topics (ADR-155): editing the site, read and written.
+  '/api/v1/admin/topics': ['edit_pages'],
+  '/api/v1/admin/topics/order': ['edit_pages'],
+  '/api/v1/admin/topics/:id': ['edit_pages'],
   // Only a post's schedule can be cancelled (ADR-132).
   '/api/v1/admin/content/insights/:id/schedule': ['publish_pages'],
 
@@ -277,6 +281,9 @@ const BODIES: Record<string, Record<string, unknown>> = {
   'post /api/v1/admin/insight-categories': { name: 'Role check' },
   'put /api/v1/admin/insight-categories/order': { ids: ['665f1a2b3c4d5e6f70819293'] },
   'patch /api/v1/admin/insight-categories/:id': { name: 'Renamed' },
+  'post /api/v1/admin/topics': { name: 'Role check' },
+  'put /api/v1/admin/topics/order': { ids: ['665f1a2b3c4d5e6f70819293'] },
+  'patch /api/v1/admin/topics/:id': { name: 'Renamed' },
   'put /api/v1/admin/legal/:key': {
     status: 'published',
     title: 'Terms of Service',
