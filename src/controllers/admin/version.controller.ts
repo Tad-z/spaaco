@@ -46,7 +46,10 @@ import type { AdminCollection } from '../../constants/content-collections.js';
 
 const actor = (req: Request): ActorContext => {
   if (!req.user) throw new UnauthenticatedError();
-  return { actorId: req.user.id };
+  return {
+    actorId: req.user.id,
+    mayChangeSiteSettings: req.user.permissions.has('users_roles_settings'),
+  };
 };
 
 const contentActor = (req: Request): ContentActorContext => {

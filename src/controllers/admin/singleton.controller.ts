@@ -57,7 +57,10 @@ const expectedRevision = (req: Request): number => {
 /** requireAuth guarantees a user; the type does not, so it is checked once. */
 const actor = (req: Request): ActorContext => {
   if (!req.user) throw new UnauthenticatedError();
-  return { actorId: req.user.id };
+  return {
+    actorId: req.user.id,
+    mayChangeSiteSettings: req.user.permissions.has('users_roles_settings'),
+  };
 };
 
 async function sendPage(res: Response, doc: SingletonDoc): Promise<void> {

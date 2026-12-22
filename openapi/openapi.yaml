@@ -78,9 +78,11 @@ tags:
     description: |
       Site settings, the ten page documents and the two legal pages. Pages and legal pages need
       `edit_pages` to read and save and `publish_pages` to publish, schedule or discard; the
-      Careers page (`careers`) also opens with `careers`. Site settings (`/admin/settings` and
-      everything under it, including the menu, footer, announcement and the other shared blocks
-      stored there) need `users_roles_settings`: IT manager only (ADR-147).
+      Careers page (`careers`) also opens with `careers` (ADR-147). `/admin/settings` holds the
+      shared blocks (menu, footer, announcement and the rest) and follows the same two
+      permissions, but a save that changes T1's site settings (`firmName`, `logo`, `favicon`,
+      `shareImage`, `seoDefaults`) needs `users_roles_settings` too: 403 otherwise, with the
+      fields in `details` (ADR-160). Notification routing stays `users_roles_settings`.
   - name: Admin media
     description: The media library the firm uploads through — images, and PDF documents.
   - name: Admin trash

@@ -1,7 +1,7 @@
 import type { FilterQuery, Model, Types } from 'mongoose';
 import type { ZodTypeAny } from 'zod';
 import { ZodEffects, ZodError } from 'zod';
-import { ConflictError, NotFoundError, ValidationError } from '../core/errors.js';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../core/errors.js';
 import { zodIssueDetails } from '../helpers/zod-issues.helper.js';
 import { toPlainJson } from '../helpers/plain.helper.js';
 import { resolveLayout } from '../helpers/page-layout.helper.js';
@@ -38,7 +38,22 @@ export type SingletonDoc = Record<string, unknown> & { revision: number };
 
 export interface ActorContext {
   readonly actorId?: Types.ObjectId;
+  /** Holds `users_roles_settings`, so may change T1's site settings (ADR-160). */
+  readonly mayChangeSiteSettings?: boolean;
 }
+
+/**
+ * T1 "Site settings" fields on the settings document: the IT manager's only
+ * (ADR-160). The rest of the document is the shared blocks, which Business
+ * development edits and publishes.
+ */
+export const SITE_SETTINGS_FIELDS: readonly string[] = [
+  'firmName',
+  'logo',
+  'favicon',
+  'shareImage',
+  'seoDefaults',
+];
 
 export interface SingletonConfig {
   /** The document this singleton lives in. */
@@ -261,6 +276,7 @@ async function write(
 
   const live = await getLive(config);
   const before = editablePart(await getSingleton(config));
+  assertMayChangeSiteSettings(config, context, before, next);
 
   if (config.stages(live, next)) {
     await saveDraft({
@@ -289,6 +305,25 @@ async function write(
   await recordEdit(config, context, publishes ? 'publish' : 'save', before, next, version);
 
   return getSingleton(config);
+}
+
+/** A save that touches T1's site settings needs `users_roles_settings` (ADR-160). */
+function assertMayChangeSiteSettings(
+  config: SingletonConfig,
+  context: ActorContext,
+  before: Record<string, unknown>,
+  next: Record<string, unknown>
+): void {
+  if (config.entity !== 'settings' || context.mayChangeSiteSettings === true) return;
+  // A field left out of a PUT keeps what is stored, so only fields sent count.
+  const sent = SITE_SETTINGS_FIELDS.filter((field) => field in next);
+  const touched = changedFields(before, next, sent);
+  if (touched.length > 0) {
+    throw new ForbiddenError(
+      'Only the IT manager can change site settings',
+      touched.map((field) => ({ path: field, message: 'requires users_roles_settings' }))
+    );
+  }
 }
 
 /** `next` plus what this singleton's publish sets (ADR-089). */

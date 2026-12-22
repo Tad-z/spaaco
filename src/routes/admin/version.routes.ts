@@ -31,20 +31,19 @@ import {
  * belongs to (ADR-079): reading versions needs what reading the record needs
  * (`edit_pages`, or the content read permission); restoring, which can publish,
  * needs what publishing it needs (`publish_pages`, or the content publish one).
- * Pages open with `careers` too for the Careers page, and settings need
- * `users_roles_settings` throughout (ADR-147).
+ * Pages open with `careers` too for the Careers page (ADR-147).
  */
 export const adminVersionRoutes: Router = Router();
 
 const editPages = [noStore, requireAuth(), requirePermission('edit_pages')] as const;
 const publishPages = [noStore, requireAuth(), requirePermission('publish_pages')] as const;
-const settingsOnly = [noStore, requireAuth(), requirePermission('users_roles_settings')] as const;
 const guardsFor = {
   page: {
     read: [noStore, requireAuth(), requirePagePermission('edit')],
     restore: [noStore, requireAuth(), requirePagePermission('publish')],
   },
-  settings: { read: settingsOnly, restore: settingsOnly },
+  // A restore that changes T1's site settings is refused below the guard (ADR-160).
+  settings: { read: editPages, restore: publishPages },
   legal: { read: editPages, restore: publishPages },
 } as const;
 const contentRead = [noStore, requireAuth(), requireContentPermission('read')] as const;

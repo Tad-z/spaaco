@@ -76,14 +76,14 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
 
   // Pages and legal pages: edit to read and save, publish to publish or
   // discard. (`:key` is `home` here; the Careers page also opens with
-  // `careers`, tested below.) Site settings, with the shared blocks stored in
-  // them, are the IT manager's (ADR-147).
+  // `careers`, tested below.) Settings likewise: they hold the shared blocks;
+  // T1's site settings inside them are checked on save (ADR-160).
   '/api/v1/admin/pages/:key': ['edit_pages'],
   '/api/v1/admin/pages/:key/publish': ['publish_pages'],
   '/api/v1/admin/pages/:key/draft': ['publish_pages'],
-  '/api/v1/admin/settings': ['users_roles_settings'],
-  '/api/v1/admin/settings/publish': ['users_roles_settings'],
-  '/api/v1/admin/settings/draft': ['users_roles_settings'],
+  '/api/v1/admin/settings': ['edit_pages'],
+  '/api/v1/admin/settings/publish': ['publish_pages'],
+  '/api/v1/admin/settings/draft': ['publish_pages'],
   // Notification routing saves live, in Site settings (ADR-131).
   '/api/v1/admin/settings/notifications': ['users_roles_settings'],
   '/api/v1/admin/legal': ['edit_pages'],
@@ -94,9 +94,9 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/pages/:key/versions': ['edit_pages'],
   '/api/v1/admin/pages/:key/versions/:number': ['edit_pages'],
   '/api/v1/admin/pages/:key/versions/:number/restore': ['publish_pages'],
-  '/api/v1/admin/settings/versions': ['users_roles_settings'],
-  '/api/v1/admin/settings/versions/:number': ['users_roles_settings'],
-  '/api/v1/admin/settings/versions/:number/restore': ['users_roles_settings'],
+  '/api/v1/admin/settings/versions': ['edit_pages'],
+  '/api/v1/admin/settings/versions/:number': ['edit_pages'],
+  '/api/v1/admin/settings/versions/:number/restore': ['publish_pages'],
   '/api/v1/admin/legal/:key/versions': ['edit_pages'],
   '/api/v1/admin/legal/:key/versions/:number': ['edit_pages'],
   '/api/v1/admin/legal/:key/versions/:number/restore': ['publish_pages'],
@@ -473,6 +473,35 @@ describe('the Careers page (ADR-147)', () => {
       .send({});
     // Nothing saved yet: past the guard, a 409.
     expect(publish.status).toBe(409);
+  });
+});
+
+describe('site settings within settings (ADR-160)', () => {
+  beforeEach(async () => {
+    await runSeed();
+  });
+
+  it('lets Business development change the shared blocks but not the site settings', async () => {
+    const { token } = await createTestUser({ role: 'business_dev' });
+    const patch = async (body: Record<string, unknown>): Promise<request.Response> => {
+      const current = await request(app)
+        .get('/api/v1/admin/settings')
+        .set('Authorization', `Bearer ${token}`);
+      return request(app)
+        .patch('/api/v1/admin/settings')
+        .set('Authorization', `Bearer ${token}`)
+        .set('If-Match', String(current.body.data.revision))
+        .send(body);
+    };
+
+    const menu = await patch({
+      footerLinks: [{ label: 'Careers', href: '/careers', kind: 'internal' }],
+    });
+    expect(menu.status, JSON.stringify(menu.body)).toBe(200);
+
+    const siteName = await patch({ firmName: 'Someone Else & Co.' });
+    expect(siteName.status).toBe(403);
+    expect(siteName.body.error.details[0].path).toBe('firmName');
   });
 });
 

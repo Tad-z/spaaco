@@ -36,8 +36,9 @@ import { publishBody } from '../../validators/publish.validator.js';
  * Reads and saves need `edit_pages`; publishing (now or at a time) and
  * discarding a draft need `publish_pages` (ADR-079). A page's schedule is
  * changed by publishing again; no screen cancels one (ADR-132). The Careers
- * page also opens with `careers`, and site settings, with the shared blocks
- * stored in them, are `users_roles_settings` only (ADR-147).
+ * page also opens with `careers` (ADR-147). Settings hold the shared blocks,
+ * which Business development edits; the save refuses a change to T1's site
+ * settings without `users_roles_settings` (ADR-160).
  */
 export const adminSingletonRoutes: Router = Router();
 
@@ -47,7 +48,6 @@ const guards = [noStore, requireAuth(), requirePermission('edit_pages')] as cons
 const publishGuards = [noStore, requireAuth(), requirePermission('publish_pages')] as const;
 const pageGuards = [noStore, requireAuth(), requirePagePermission('edit')] as const;
 const pagePublishGuards = [noStore, requireAuth(), requirePagePermission('publish')] as const;
-const settingsGuards = [noStore, requireAuth(), requirePermission('users_roles_settings')] as const;
 
 adminSingletonRoutes.get(
   '/pages/:key',
@@ -72,11 +72,11 @@ adminSingletonRoutes.patch(
   patchAdminPageHandler
 );
 
-adminSingletonRoutes.get('/settings', ...settingsGuards, getAdminSettingsHandler);
+adminSingletonRoutes.get('/settings', ...guards, getAdminSettingsHandler);
 
 adminSingletonRoutes.put(
   '/settings',
-  ...settingsGuards,
+  ...guards,
   ifMatch,
   validate({ body: replaceBody }),
   replaceAdminSettingsHandler
@@ -84,7 +84,7 @@ adminSingletonRoutes.put(
 
 adminSingletonRoutes.patch(
   '/settings',
-  ...settingsGuards,
+  ...guards,
   ifMatch,
   validate({ body: patchBody }),
   patchAdminSettingsHandler
@@ -124,11 +124,11 @@ adminSingletonRoutes.delete(
 
 adminSingletonRoutes.post(
   '/settings/publish',
-  ...settingsGuards,
+  ...publishGuards,
   validate({ body: publishBody }),
   publishAdminSettingsHandler
 );
-adminSingletonRoutes.delete('/settings/draft', ...settingsGuards, discardAdminSettingsDraftHandler);
+adminSingletonRoutes.delete('/settings/draft', ...publishGuards, discardAdminSettingsDraftHandler);
 
 adminSingletonRoutes.post(
   '/legal/:key/publish',
