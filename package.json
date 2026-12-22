@@ -28,6 +28,7 @@
     "db:move-csr-insights": "tsx --env-file-if-exists=.env scripts/move-csr-insights.ts",
     "db:migrate-messages": "tsx --env-file-if-exists=.env scripts/migrate-message-statuses.ts",
     "db:migrate-unsubscribed": "tsx --env-file-if-exists=.env scripts/migrate-unsubscribed.ts",
+    "db:migrate-round4-settings": "tsx --env-file-if-exists=.env scripts/migrate-round4-settings.ts",
     "load-launch-content": "tsx --env-file-if-exists=.env scripts/load-launch-content.ts",
     "publish-all": "tsx --env-file-if-exists=.env scripts/publish-all.ts",
     "upload-images": "tsx --env-file-if-exists=.env scripts/upload-images.ts",
