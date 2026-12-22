@@ -192,7 +192,7 @@ export async function submitEnquiry(
 
   logger.info({ reference: created.reference, form: 'enquiry' }, 'submission received');
 
-  await notify('new_booking', {
+  await notify('new_enquiry', {
     reference: created.reference,
     enquiryId: created._id,
     officeId: office?._id ?? null,

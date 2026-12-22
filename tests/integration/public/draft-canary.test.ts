@@ -9,7 +9,6 @@ import type { Types } from 'mongoose';
 import {
   Award,
   CustomPage,
-  BookingLawyer,
   Cause,
   Faq,
   Industry,
@@ -344,17 +343,6 @@ async function concreteUrls(): Promise<string[]> {
         { upsert: true }
       );
       urls.push(`${path}?path=/our-team`);
-      continue;
-    }
-
-    if (path === `${API_PREFIX}/bookings/slots`) {
-      // A published lawyer made bookable, so the slots answer 200 (ADR-111).
-      const lawyer = await BookingLawyer.create({
-        person: person?._id,
-        meetingModes: ['teams'],
-        weeklyHours: [{ day: 'mon', start: '10:00', end: '12:00' }],
-      });
-      urls.push(`${path}?lawyer=${lawyer._id.toString()}&from=2026-12-14&to=2026-12-20`);
       continue;
     }
 

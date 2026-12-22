@@ -109,14 +109,13 @@ describe('the bell', () => {
 });
 
 describe('my notification preferences', () => {
-  it('starts with all four on, and saves what I choose', async () => {
+  it('starts with all on, and saves what I choose', async () => {
     const initial = await request(app)
       .get('/api/v1/admin/me/notification-preferences')
       .set('Authorization', auth());
     expect(initial.status).toBe(200);
     expectToMatchContract(initial, 'get', '/api/v1/admin/me/notification-preferences');
     expect(initial.body.data).toEqual({
-      new_booking: true,
       review_requested: true,
       comment_mention: true,
       upload_failed: true,
@@ -137,7 +136,6 @@ describe('my notification preferences', () => {
       .put('/api/v1/admin/me/notification-preferences')
       .set('Authorization', auth())
       .send({
-        new_booking: true,
         review_requested: true,
         comment_mention: true,
         upload_failed: true,
@@ -162,37 +160,29 @@ const route = (users: Types.ObjectId[], emails: string[]): Record<string, unknow
 });
 
 describe('routing by office', () => {
-  it('tells the people and inboxes set for the booking’s office, unless they turned it off', async () => {
+  it('tells the people and inboxes set for the enquiry’s office', async () => {
     const lagos = await Office.create({ name: 'Lagos', address: 'Onikan', hours: '8–4' });
     const abuja = await Office.create({ name: 'Abuja', address: 'Maitama', hours: '8–4' });
     const intake = await createTestUser({
       role: 'business_dev',
       email: 'intake@spaajibade.test',
     });
-    const quiet = await createTestUser({ role: 'business_dev', email: 'quiet@spaajibade.test' });
-    await mongoose
-      .model('User')
-      .updateOne({ _id: quiet.user._id }, { 'notificationPreferences.new_booking': false });
     await seedSettings({
-      bookingsByOffice: [
-        {
-          office: lagos._id,
-          ...route([me.user._id, quiet.user._id], ['lagosoffice@spaajibade.test']),
-        },
+      enquiriesByOffice: [
+        { office: lagos._id, ...route([me.user._id], ['lagosoffice@spaajibade.test']) },
       ],
       messages: route([], []),
       reviews: route([], []),
       unansweredAi: route([], []),
     });
 
-    await notify('new_booking', {
+    await notify('new_enquiry', {
       reference: 'ENQ-7KQ2MD',
       enquiryId: new Types.ObjectId(),
       officeId: lagos._id,
     });
 
-    // Quiet turned new bookings off, so hears nothing.
-    const told = await Notification.find({ type: 'new_booking' }).lean();
+    const told = await Notification.find({ type: 'new_enquiry' }).lean();
     expect(told.map((item) => String(item.user))).toEqual([String(me.user._id)]);
     expect(told[0]?.body).toBe('Lagos office');
     expect(sent.map((mail) => mail.to).sort()).toEqual([
@@ -202,7 +192,7 @@ describe('routing by office', () => {
 
     // An office nobody is set for falls back to Intake, so nothing is missed.
     sent.length = 0;
-    await notify('new_booking', {
+    await notify('new_enquiry', {
       reference: 'ENQ-2ABCDE',
       enquiryId: new Types.ObjectId(),
       officeId: abuja._id,
@@ -217,7 +207,7 @@ describe('PUT /api/v1/admin/settings/notifications', () => {
     const lagos = await Office.create({ name: 'Lagos', address: 'Onikan', hours: '8–4' });
     const empty = route([], []);
     await seedSettings({
-      bookingsByOffice: [],
+      enquiriesByOffice: [],
       messages: empty,
       reviews: empty,
       unansweredAi: empty,
@@ -227,7 +217,7 @@ describe('PUT /api/v1/admin/settings/notifications', () => {
       .put('/api/v1/admin/settings/notifications')
       .set('Authorization', auth())
       .send({
-        bookingsByOffice: [{ office: lagos._id.toHexString(), ...route([me.user._id], []) }],
+        enquiriesByOffice: [{ office: lagos._id.toHexString(), ...route([me.user._id], []) }],
         messages: empty,
         reviews: empty,
         unansweredAi: empty,
@@ -236,13 +226,13 @@ describe('PUT /api/v1/admin/settings/notifications', () => {
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expectToMatchContract(res, 'put', '/api/v1/admin/settings/notifications');
     const live = await Settings.findOne({ key: 'site' }).lean();
-    expect(live?.notifications?.bookingsByOffice).toHaveLength(1);
+    expect(live?.notifications?.enquiriesByOffice).toHaveLength(1);
 
     const read = await request(app)
       .get('/api/v1/admin/settings/notifications')
       .set('Authorization', auth());
     expectToMatchContract(read, 'get', '/api/v1/admin/settings/notifications');
-    expect(read.body.data.bookingsByOffice).toHaveLength(1);
+    expect(read.body.data.enquiriesByOffice).toHaveLength(1);
     const settings = await request(app).get('/api/v1/admin/settings').set('Authorization', auth());
     expect(settings.body.data.draftState.hasDraft).toBe(false);
   });
@@ -254,7 +244,7 @@ describe('PUT /api/v1/admin/settings/notifications', () => {
       .put('/api/v1/admin/settings/notifications')
       .set('Authorization', auth())
       .send({
-        bookingsByOffice: [
+        enquiriesByOffice: [
           { office, ...empty },
           { office, ...empty },
         ],

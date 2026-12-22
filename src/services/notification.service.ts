@@ -14,7 +14,7 @@ import type {
  * (ADR-081).
  *
  * Who hears comes from the live settings (`notifications`, by office for
- * bookings) or from the event itself (a chosen reviewer, the uploader). Each
+ * enquiries) or from the event itself (a chosen reviewer, the uploader). Each
  * user's own choices then narrow the channels, and extra inboxes in settings
  * get email only. SMS is a stored setting with no sender yet. A user can turn
  * off only the four kinds My account lists (ADR-131); every other kind always
@@ -26,11 +26,10 @@ import type {
  */
 
 export interface NotifyPayloads {
-  /** A mandate enquiry, or a booking with a time (ADR-112). */
-  new_booking: {
+  /** A mandate enquiry (ADR-150). */
+  new_enquiry: {
     reference: string;
-    enquiryId?: Types.ObjectId;
-    bookingId?: Types.ObjectId;
+    enquiryId: Types.ObjectId;
     officeId: Types.ObjectId | null;
   };
   new_message: { reference: string; messageId: Types.ObjectId };
@@ -72,7 +71,7 @@ const BOTH = { email: true, bell: true } as const;
 
 /** Who handled each form before routing existed, and still does when nobody is set. */
 const FALLBACK_ROLE: Partial<Record<NotificationType, UserRole>> = {
-  new_booking: 'business_dev',
+  new_enquiry: 'business_dev',
   new_message: 'business_dev',
   new_application: 'hr',
 };
@@ -93,18 +92,12 @@ async function contentFor<E extends NotificationType>(
   // Narrowed by hand: TypeScript does not correlate `event` with `payload`.
   const p: unknown = payload;
   switch (event) {
-    case 'new_booking': {
-      const booking = p as NotifyPayloads['new_booking'];
+    case 'new_enquiry': {
+      const enquiry = p as NotifyPayloads['new_enquiry'];
       return {
-        title:
-          booking.bookingId === undefined
-            ? `New mandate enquiry ${booking.reference}`
-            : `New booking ${booking.reference}`,
-        body: await officeLabel(booking.officeId),
-        link:
-          booking.bookingId === undefined
-            ? `/enquiries/${booking.enquiryId?.toHexString() ?? ''}`
-            : `/bookings/${booking.bookingId.toHexString()}`,
+        title: `New mandate enquiry ${enquiry.reference}`,
+        body: await officeLabel(enquiry.officeId),
+        link: `/enquiries/${enquiry.enquiryId.toHexString()}`,
       };
     }
     case 'new_message': {
@@ -186,13 +179,13 @@ async function recipientsFor<E extends NotificationType>(
 ): Promise<Recipients> {
   let configured: Recipients = { users: [], emails: [], channels: BOTH };
 
-  if (event === 'new_booking') {
-    const { officeId } = payload as NotifyPayloads['new_booking'];
+  if (event === 'new_enquiry') {
+    const { officeId } = payload as NotifyPayloads['new_enquiry'];
     const routing = await liveRouting();
     const entry =
       officeId === null
         ? undefined
-        : routing.bookingsByOffice?.find((route) => route.office.equals(officeId));
+        : routing.enquiriesByOffice?.find((route) => route.office.equals(officeId));
     configured = fromRoute(entry);
   } else if (event === 'new_message') {
     configured = fromRoute((await liveRouting()).messages);

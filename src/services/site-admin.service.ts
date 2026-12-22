@@ -35,7 +35,7 @@ import type { IntegrationStatus } from '../types/api.js';
 
 /**
  * Everything the site shows, by collection. Personal data stays out:
- * submissions, bookings, subscribers, accounts and the logs are not content.
+ * submissions, subscribers, accounts and the logs are not content.
  */
 const CONTENT: Record<string, Model<unknown>> = {
   pages: Page as unknown as Model<unknown>,

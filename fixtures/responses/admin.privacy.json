@@ -1,12 +1,11 @@
 {
   "data": {
     "retention": {
-      "bookingsNotEngagedDays": 730,
       "messagesDays": 730
     },
     "consentLog": {
       "days": 30,
-      "bookings": 64,
+      "enquiries": 12,
       "subscribers": 41
     }
   }

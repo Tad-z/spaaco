@@ -238,7 +238,7 @@ export async function deleteSubscriber(
   await PrivacyRequest.create({
     kind: 'subscriber_removal',
     note: body.note ?? null,
-    records: { bookings: 0, messages: 0, enquiries: 0, subscribers: 1 },
+    records: { messages: 0, enquiries: 0, subscribers: 1 },
     emailHash: fingerprintOf(deleted.email),
     by: context.actorId,
     byName: user?.name ?? null,

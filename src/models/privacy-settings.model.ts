@@ -9,7 +9,6 @@ import type { IPrivacySettings } from '../interfaces/privacy-request.interface.j
 const privacySettingsSchema = new Schema<IPrivacySettings>(
   {
     key: { type: String, required: true, unique: true, enum: ['privacy'], default: 'privacy' },
-    bookingsNotEngagedDays: { type: Number, required: true, min: 30, max: 3650 },
     messagesDays: { type: Number, required: true, min: 30, max: 3650 },
   },
   { timestamps: true, strict: 'throw' }

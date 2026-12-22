@@ -397,7 +397,7 @@ This is the "Save draft" and "Publish" pair in every editor of the designs (ADR-
 
 ### Notifications, search, link picker and redirects
 
-- **The bell** (ADR-081): `GET /admin/notifications`, `POST …/{id}/read`, `POST …/read-all`. Who receives which event (by office for bookings) is the `notifications` section of `/admin/settings`.
+- **The bell** (ADR-081): `GET /admin/notifications`, `POST …/{id}/read`, `POST …/read-all`. Who receives which event (by office for mandate enquiries) is the `notifications` section of `/admin/settings`.
 - **Admin search** (ADR-082): `GET /admin/search?q=` returns results grouped by people, practice areas, insights, jobs, FAQs and page sections.
 - **Link picker**: `GET /admin/link-targets?q=` lists everywhere a link can point, and flags live pages with no content yet.
 - **Redirects** (ADR-083): CRUD at `/admin/redirects`, each with its visits over the last 30 days. Changing a live item's slug adds a 301 automatically. **The public site** must call `GET /api/v1/redirects/resolve?path=/old/path` when a route would 404, and redirect if it gets an answer.

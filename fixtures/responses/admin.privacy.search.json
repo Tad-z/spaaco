@@ -1,13 +1,5 @@
 {
   "data": {
-    "bookings": [
-      {
-        "id": "665f1a2b3c4d5e6f70819801",
-        "reference": "BKG-7Q2M4X",
-        "startsAt": "2026-12-01T09:00:00.000Z",
-        "lawyer": "Dr. John Onyido"
-      }
-    ],
     "messages": [
       {
         "id": "665f1a2b3c4d5e6f70819802",
@@ -16,7 +8,13 @@
         "createdAt": "2026-11-20T10:00:00.000Z"
       }
     ],
-    "enquiries": [],
+    "enquiries": [
+      {
+        "id": "665f1a2b3c4d5e6f70819801",
+        "reference": "ENQ-7Q2M4X",
+        "createdAt": "2026-11-28T12:00:00.000Z"
+      }
+    ],
     "subscribers": [
       {
         "id": "665f1a2b3c4d5e6f70819803",
@@ -26,7 +24,7 @@
     ],
     "consentLog": [
       {
-        "source": "booking",
+        "source": "enquiry",
         "textVersion": "2026-11",
         "at": "2026-11-28T12:00:00.000Z"
       },

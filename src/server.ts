@@ -8,7 +8,6 @@ import { startScheduledPublishing } from './jobs/publish-scheduled.job.js';
 import { startJobClosing } from './jobs/job-closing.job.js';
 import { startTrashPurge } from './jobs/trash-purge.job.js';
 import { startLinkReport } from './jobs/link-report.job.js';
-import { startBookingReminders } from './jobs/booking-reminder.job.js';
 import { startPrivacyRetention } from './jobs/privacy-retention.job.js';
 import { ensureRoleAccounts } from './services/bootstrap.service.js';
 
@@ -63,10 +62,7 @@ async function start(): Promise<void> {
   // The media library's broken-links report, checked nightly (ADR-097).
   startLinkReport();
 
-  // Booking reminders go out from 09:00 Lagos the day before (ADR-113).
-  startBookingReminders();
-
-  // Messages and bookings not engaged are deleted after T5's periods (ADR-144).
+  // Messages are deleted after T5's period (ADR-144).
   startPrivacyRetention();
 
   const lifecycle = createServerLifecycle(server, {

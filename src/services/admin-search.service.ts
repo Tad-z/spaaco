@@ -7,9 +7,8 @@ import type { PageKey } from '../types/api.js';
 /**
  * The dashboard's search box (ADR-082): every collection an editor edits and
  * the sections of the page documents, drafts included, each word required to
- * match somewhere. Each group is one entry in `GROUPS`, which is where
- * bookings join with A7. Found people and practice areas also bring where
- * they show and the posts the people wrote (ADR-136).
+ * match somewhere. Each group is one entry in `GROUPS`. Found people and
+ * practice areas also bring where they show and the posts the people wrote (ADR-136).
  */
 
 export type SearchDoc = Record<string, unknown> & { _id: Types.ObjectId; status: string };

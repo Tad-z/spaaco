@@ -6,10 +6,9 @@ import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
 import { makeDocumentMedia, makeMedia } from '../../support/factories.js';
 import { runSeed } from '../../../scripts/seed.js';
-import mongoose from 'mongoose';
 import {
   AuditLog,
-  Booking,
+  Enquiry,
   Media,
   Message,
   NewsletterSubscriber,
@@ -79,19 +78,14 @@ const consent = { given: true as const, textVersion: '2026-11', at: new Date() }
 const DAY = 24 * 60 * 60 * 1000;
 
 async function seedPerson(): Promise<void> {
-  await Booking.create({
-    reference: 'BKG-AAA111',
+  await Enquiry.create({
+    reference: 'ENQ-AAA111',
     fullName: 'Chiamaka Obi',
     email: EMAIL,
     phone: '+234 803 000 0201',
     summary: 'VAT on exported services.',
     consent,
     ipHash: 'a'.repeat(64),
-    lawyer: new mongoose.Types.ObjectId(),
-    startsAt: new Date('2026-12-01T09:00:00Z'),
-    endsAt: new Date('2026-12-01T09:30:00Z'),
-    durationMinutes: 30,
-    mode: 'teams',
   });
   await Message.create({
     reference: 'MSG-AAA111',
@@ -116,17 +110,14 @@ describe('privacy and data', () => {
     const read = await admin('get', '/privacy');
     expect(read.status).toBe(200);
     expectToMatchContract(read, 'get', '/api/v1/admin/privacy');
-    expect(read.body.data.consentLog).toEqual({ days: 30, bookings: 1, subscribers: 1 });
+    expect(read.body.data.consentLog).toEqual({ days: 30, enquiries: 1, subscribers: 1 });
 
-    const saved = await admin('put', '/privacy/retention').send({
-      bookingsNotEngagedDays: 730,
-      messagesDays: 365,
-    });
+    const saved = await admin('put', '/privacy/retention').send({ messagesDays: 365 });
     expect(saved.status).toBe(200);
     expectToMatchContract(saved, 'put', '/api/v1/admin/privacy/retention');
     expect(saved.body.data.retention.messagesDays).toBe(365);
 
-    const bad = await admin('put', '/privacy/retention').send({ bookingsNotEngagedDays: 1 });
+    const bad = await admin('put', '/privacy/retention').send({ messagesDays: 1 });
     expect(bad.status).toBe(400);
   });
 
@@ -143,7 +134,7 @@ describe('privacy and data', () => {
 
     // Spacing and the +234 prefix do not matter; subscribers hold no phone.
     const byPhone = await admin('post', '/privacy/search').send({ query: '+2348030000201' });
-    expect(byPhone.body.data.bookings).toHaveLength(1);
+    expect(byPhone.body.data.enquiries).toHaveLength(1);
     expect(byPhone.body.data.messages).toHaveLength(1);
     expect(byPhone.body.data.subscribers).toHaveLength(0);
 
@@ -172,26 +163,18 @@ describe('privacy and data', () => {
     expect(await PrivacyRequest.countDocuments({ kind: 'export' })).toBe(1);
   });
 
-  it('erases everything, keeping the booking as "Erased client" and a note with no personal data', async () => {
+  it('erases everything, keeping a note with no personal data', async () => {
     await seedPerson();
 
     const res = await admin('post', '/privacy/erase').send({ query: EMAIL });
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expectToMatchContract(res, 'post', '/api/v1/admin/privacy/erase');
-    expect(res.body.data.records).toEqual({
-      bookings: 1,
-      messages: 1,
-      enquiries: 0,
-      subscribers: 1,
-    });
+    expect(res.body.data.records).toEqual({ messages: 1, enquiries: 1, subscribers: 1 });
 
     expect(await Message.countDocuments()).toBe(0);
+    expect(await Enquiry.countDocuments()).toBe(0);
     expect(await NewsletterSubscriber.countDocuments()).toBe(0);
-    const booking = await Booking.findOne().lean();
-    expect(booking).toMatchObject({ fullName: 'Erased client', phone: null });
-    expect(booking?.startsAt.toISOString()).toBe('2026-12-01T09:00:00.000Z');
-    expect(JSON.stringify(booking)).not.toMatch(/chiamaka|VAT/i);
 
     const logged = await PrivacyRequest.findOne({ kind: 'erasure' }).lean();
     expect(logged?.emailHash).toBeNull();
@@ -207,25 +190,13 @@ describe('privacy and data', () => {
     expect(log.body.data[0].kind).toBe('erasure');
   });
 
-  it('deletes old messages and old bookings never engaged, keeping engaged ones', async () => {
+  it('deletes old messages', async () => {
     await seedPerson();
     const old = new Date(Date.now() - 800 * DAY);
     await Message.collection.updateMany({}, { $set: { createdAt: old } });
-    await Booking.collection.updateMany({}, { $set: { createdAt: old } });
-    await Booking.create({
-      ...(await Booking.findOne().lean()),
-      _id: new mongoose.Types.ObjectId(),
-      reference: 'BKG-BBB222',
-      status: 'engaged',
-      startsAt: new Date('2026-12-02T09:00:00Z'),
-      endsAt: new Date('2026-12-02T09:30:00Z'),
-      createdAt: old,
-    });
 
-    expect(await applyRetention()).toEqual({ messages: 1, bookings: 1 });
-    expect((await Booking.find().lean()).map((booking) => booking.reference)).toEqual([
-      'BKG-BBB222',
-    ]);
+    expect(await applyRetention()).toEqual({ messages: 1 });
+    expect(await Message.countDocuments()).toBe(0);
   });
 });
 
@@ -256,7 +227,7 @@ describe('export and integrations', () => {
     expectToMatchContract(res, 'get', '/api/v1/admin/export');
     expect(res.headers['content-disposition']).toMatch(/attachment; filename="site-content-/);
     expect(res.body.pages.length).toBeGreaterThan(0);
-    expect(res.body.bookings).toBeUndefined();
+    expect(res.body.enquiries).toBeUndefined();
     expect(JSON.stringify(res.body)).not.toContain(EMAIL);
   });
 

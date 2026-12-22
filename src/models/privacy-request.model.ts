@@ -11,7 +11,6 @@ const privacyRequestSchema = new Schema<IPrivacyRequest>(
     records: {
       type: new Schema(
         {
-          bookings: { type: Number, required: true, min: 0 },
           messages: { type: Number, required: true, min: 0 },
           enquiries: { type: Number, required: true, min: 0 },
           subscribers: { type: Number, required: true, min: 0 },

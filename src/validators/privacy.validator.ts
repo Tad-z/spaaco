@@ -5,7 +5,6 @@ import { PAGINATION } from '../config/constants.js';
 
 export const privacyRetentionBody = z
   .object({
-    bookingsNotEngagedDays: z.number().int().min(30).max(3650),
     messagesDays: z.number().int().min(30).max(3650),
   })
   .strict();

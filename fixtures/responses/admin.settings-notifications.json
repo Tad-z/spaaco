@@ -1,6 +1,6 @@
 {
   "data": {
-    "bookingsByOffice": [
+    "enquiriesByOffice": [
       {
         "office": "665f00000000000000000201",
         "users": ["665f1a2b3c4d5e6f70819293"],

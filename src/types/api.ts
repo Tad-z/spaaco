@@ -307,21 +307,6 @@ export type CustomPage = Schemas['CustomPage'];
 export type CustomPageAdmin = Schemas['CustomPageAdmin'];
 export type LibrarySection = Schemas['LibrarySection'];
 
-// --- Bookings (ADR-111 to ADR-113) ---
-export type BookingStatus = Schemas['BookingStatus'];
-export type MeetingMode = Schemas['MeetingMode'];
-export type Weekday = Schemas['Weekday'];
-export type TimeOffType = Schemas['TimeOffType'];
-export type BookingEarliest = Schemas['BookingEarliest'];
-export type BookableLawyer = Schemas['BookableLawyer'];
-export type BookingSlots = Schemas['BookingSlots'];
-export type BookingLawyerAdmin = Schemas['BookingLawyerAdmin'];
-export type BookingRef = Schemas['BookingRef'];
-export type BookingSettings = Schemas['BookingSettings'];
-export type BookingAdmin = Schemas['BookingAdmin'];
-export type BookingCalendar = Schemas['BookingCalendar'];
-export type BookingReceipt = Schemas['BookingReceipt'];
-
 // Privacy and data, export and integrations (ADR-144).
 export type PrivacyRetention = Schemas['PrivacyRetention'];
 export type PrivacyOverview = Schemas['PrivacyOverview'];

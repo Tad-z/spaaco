@@ -6,7 +6,6 @@ export type PrivacyRequestKind = (typeof PRIVACY_REQUEST_KINDS)[number];
 
 /** Records found or erased, per place. Counts only. */
 export interface IPrivacyRecordCounts {
-  bookings: number;
   messages: number;
   enquiries: number;
   subscribers: number;
@@ -35,25 +34,14 @@ export interface IPrivacyRequest {
 /** T5's retention periods (ADR-144). One document, `key: 'privacy'`. */
 export interface IPrivacySettings {
   key: 'privacy';
-  bookingsNotEngagedDays: number;
   messagesDays: number;
 }
 
 /** What the privacy service hands the serializers (ADR-144). */
 
 export interface PrivacyOverviewSource {
-  readonly retention: { bookingsNotEngagedDays: number; messagesDays: number };
-  readonly consentLog: { days: number; bookings: number; subscribers: number };
-}
-
-export interface FoundBooking {
-  _id: Types.ObjectId;
-  reference: string;
-  startsAt: Date;
-  consent: IConsent;
-  lawyer?: {
-    person?: { honorific?: string | null; firstName: string; lastName: string } | null;
-  } | null;
+  readonly retention: { messagesDays: number };
+  readonly consentLog: { days: number; enquiries: number; subscribers: number };
 }
 
 export interface FoundMessage {
@@ -66,6 +54,7 @@ export interface FoundMessage {
 export interface FoundEnquiry {
   _id: Types.ObjectId;
   reference: string;
+  consent: IConsent;
   createdAt: Date;
 }
 
@@ -78,7 +67,6 @@ export interface FoundSubscriber {
 }
 
 export interface FoundData {
-  readonly bookings: FoundBooking[];
   readonly messages: FoundMessage[];
   readonly enquiries: FoundEnquiry[];
   readonly subscribers: FoundSubscriber[];

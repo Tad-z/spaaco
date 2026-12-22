@@ -86,7 +86,7 @@ describe('subscribing', () => {
   it('never adds back an address the firm removed, and answers the same', async () => {
     await PrivacyRequest.create({
       kind: 'subscriber_removal',
-      records: { bookings: 0, messages: 0, enquiries: 0, subscribers: 1 },
+      records: { messages: 0, enquiries: 0, subscribers: 1 },
       emailHash: fingerprintEmail(EMAIL, config.IP_HASH_SALT),
     });
 

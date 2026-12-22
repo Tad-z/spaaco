@@ -163,7 +163,7 @@ const settingsSchema = new Schema<ISettings>(
       ),
       default: null,
     },
-    // Who hears about bookings, messages, reviews and AI questions (ADR-081).
+    // Who hears about enquiries, messages, reviews and AI questions (ADR-081).
     notifications: { type: settingsNotificationsSchema, default: () => ({}) },
     revision: { type: Number, default: 0 },
   },

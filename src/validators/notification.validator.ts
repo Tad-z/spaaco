@@ -24,7 +24,7 @@ export const notificationRoute = z.object(routeFields).strict();
 
 export const settingsNotifications = z
   .object({
-    bookingsByOffice: z
+    enquiriesByOffice: z
       .array(z.object({ office: objectId, ...routeFields }).strict())
       .max(20)
       .superRefine((entries, ctx) => {

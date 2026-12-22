@@ -62,10 +62,10 @@ function toRoute(value: unknown): NotificationRoute {
  */
 export function toSettingsNotifications(value: unknown): SettingsNotifications {
   const stored = (value ?? {}) as Record<string, unknown>;
-  const offices = Array.isArray(stored.bookingsByOffice) ? stored.bookingsByOffice : [];
+  const offices = Array.isArray(stored.enquiriesByOffice) ? stored.enquiriesByOffice : [];
 
   return {
-    bookingsByOffice: offices.map((entry: unknown): OfficeNotificationRoute => ({
+    enquiriesByOffice: offices.map((entry: unknown): OfficeNotificationRoute => ({
       office: String((entry as { office?: unknown }).office),
       ...toRoute(entry),
     })),

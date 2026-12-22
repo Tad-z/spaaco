@@ -35,7 +35,7 @@ const emptyRoute = (): Record<string, unknown> => ({});
 
 export const settingsNotificationsSchema = new Schema<ISettingsNotifications>(
   {
-    bookingsByOffice: { type: [officeNotificationRouteSchema], default: [] },
+    enquiriesByOffice: { type: [officeNotificationRouteSchema], default: [] },
     messages: { type: notificationRouteSchema, default: emptyRoute },
     reviews: { type: notificationRouteSchema, default: emptyRoute },
     unansweredAi: { type: notificationRouteSchema, default: emptyRoute },

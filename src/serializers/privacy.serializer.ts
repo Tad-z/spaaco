@@ -13,21 +13,8 @@ export const toPrivacyOverview = (source: PrivacyOverviewSource): PrivacyOvervie
   consentLog: { ...source.consentLog },
 });
 
-const lawyerName = (booking: FoundData['bookings'][number]): string | null => {
-  const person = booking.lawyer?.person;
-  if (!person) return null;
-  const prefix = person.honorific === 'Dr.' ? 'Dr. ' : '';
-  return `${prefix}${person.firstName} ${person.lastName}`;
-};
-
 export function toPrivacyFindResult(found: FoundData): PrivacyFindResult {
   return {
-    bookings: found.bookings.map((booking) => ({
-      id: booking._id.toHexString(),
-      reference: booking.reference,
-      startsAt: booking.startsAt.toISOString(),
-      lawyer: lawyerName(booking),
-    })),
     messages: found.messages.map((message) => ({
       id: message._id.toHexString(),
       reference: message.reference,
@@ -45,9 +32,9 @@ export function toPrivacyFindResult(found: FoundData): PrivacyFindResult {
       joinedAt: subscriber.createdAt.toISOString(),
     })),
     consentLog: [
-      ...found.bookings.map((booking) => ({
-        source: 'booking' as const,
-        consent: booking.consent,
+      ...found.enquiries.map((enquiry) => ({
+        source: 'enquiry' as const,
+        consent: enquiry.consent,
       })),
       ...found.subscribers.flatMap((subscriber) =>
         subscriber.consent ? [{ source: 'subscriber' as const, consent: subscriber.consent }] : []
@@ -57,11 +44,7 @@ export function toPrivacyFindResult(found: FoundData): PrivacyFindResult {
       textVersion: consent.textVersion,
       at: consent.at.toISOString(),
     })),
-    total:
-      found.bookings.length +
-      found.messages.length +
-      found.enquiries.length +
-      found.subscribers.length,
+    total: found.messages.length + found.enquiries.length + found.subscribers.length,
   };
 }
 
@@ -70,7 +53,6 @@ export const toPrivacyRequestAdmin = (doc: PrivacyRequestDoc): PrivacyRequestAdm
   kind: doc.kind,
   note: doc.note ?? null,
   records: {
-    bookings: doc.records.bookings,
     messages: doc.records.messages,
     enquiries: doc.records.enquiries,
     subscribers: doc.records.subscribers,
@@ -103,7 +85,7 @@ function flatten(value: unknown, path: string, into: [string, string][]): void {
 }
 
 /**
- * T5's "Export a copy" as one CSV (ADR-159): `source` (bookings, messages,
+ * T5's "Export a copy" as one CSV (ADR-159): `source` (messages,
  * enquiries, subscribers), `record` (its reference, or its id), `field` and
  * `value`, a row per value, so every kind of record fits one sheet.
  */

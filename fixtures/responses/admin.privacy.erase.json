@@ -4,7 +4,6 @@
     "kind": "erasure",
     "note": null,
     "records": {
-      "bookings": 1,
       "messages": 1,
       "enquiries": 0,
       "subscribers": 1
