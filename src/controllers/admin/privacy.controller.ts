@@ -9,11 +9,7 @@ import {
   listPrivacyRequests,
   updateRetention,
 } from '../../services/privacy.service.js';
-import {
-  exportAllContent,
-  listIntegrations,
-  listTestMailbox,
-} from '../../services/site-admin.service.js';
+import { exportAllContent, listTestMailbox } from '../../services/site-admin.service.js';
 import {
   toPersonalDataCsv,
   toPrivacyFindResult,
@@ -28,7 +24,7 @@ import {
   privacyRetentionBody,
 } from '../../validators/privacy.validator.js';
 
-/** Site settings: Privacy and data, Export and backup, Integrations (T1, T4, T5; ADR-144). */
+/** Site settings: Privacy and data, Export and backup (T1, T5; ADR-144). */
 
 const actorContext = (req: Request): { actorId: Types.ObjectId } => {
   if (!req.user) throw new UnauthenticatedError();
@@ -79,10 +75,6 @@ export async function listPrivacyRequestsHandler(req: Request, res: Response): P
 export async function exportContentHandler(req: Request, res: Response): Promise<void> {
   const content = await exportAllContent(actorContext(req));
   res.attachment(`site-content-${today()}.json`).json(content);
-}
-
-export async function listIntegrationsHandler(_req: Request, res: Response): Promise<void> {
-  res.json({ data: await listIntegrations() });
 }
 
 export function testMailboxHandler(_req: Request, res: Response): void {

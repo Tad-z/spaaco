@@ -142,9 +142,7 @@ describe('marking someone as a leaver', () => {
     expectToMatchContract(summary, 'get', '/api/v1/admin/people/{id}/leave');
     expect(summary.body.data).toMatchObject({ insights: 1, onHome: true, leftAt: null });
 
-    const res = await admin('post', `/people/${String(person._id)}/leave`).send({
-      posts: 'keep_name',
-    });
+    const res = await admin('post', `/people/${String(person._id)}/leave`).send({});
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expectToMatchContract(res, 'post', '/api/v1/admin/people/{id}/leave');
     expect(res.body.data).toMatchObject({ status: 'draft', featuredInLeadership: false });
@@ -168,29 +166,12 @@ describe('marking someone as a leaver', () => {
     expect(await Redirect.countDocuments({ from: `/people/${person.slug}` })).toBe(0);
   });
 
-  it('moves their posts to someone else', async () => {
-    const leaver = await livePerson();
-    const heir = await livePerson({ firstName: 'Tunde', lastName: 'Bello' });
-    const post = await Insight.create(
-      makeInsightDoc({ coAuthors: [{ person: leaver._id, name: null, photo: null }] })
-    );
-
-    const res = await admin('post', `/people/${String(leaver._id)}/leave`).send({
-      posts: 'reassign',
-      reassignTo: String(heir._id),
-    });
-
-    expect(res.status).toBe(200);
-    const moved = await Insight.findById(post._id).lean();
-    expect(String(moved?.coAuthors?.[0]?.person)).toBe(String(heir._id));
-  });
-
-  it('needs someone to move the posts to, and 404s an unknown profile', async () => {
+  it('refuses the old posts choice, and 404s an unknown profile', async () => {
     const person = await livePerson();
-    const missing = await admin('post', `/people/${String(person._id)}/leave`).send({
-      posts: 'reassign',
+    const old = await admin('post', `/people/${String(person._id)}/leave`).send({
+      posts: 'keep_name',
     });
-    expect(missing.status).toBe(400);
+    expect(old.status).toBe(400);
 
     const unknown = await admin('get', '/people/665f1a2b3c4d5e6f70819293/leave');
     expect(unknown.status).toBe(404);
@@ -216,7 +197,7 @@ describe('guest authors', () => {
     expect((await admin('post', '/guest-authors').send({ name: ' ' })).status).toBe(400);
   });
 
-  it('links one to a profile: their posts move to it and the guest goes', async () => {
+  it('links one to a profile; their posts keep the byline', async () => {
     const person = await livePerson();
     const post = await Insight.create(makeInsightDoc({ authorName: '[Guest author name]' }));
     const guest = await GuestAuthor.create({ name: '[Guest author name]' });
@@ -227,11 +208,10 @@ describe('guest authors', () => {
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expectToMatchContract(res, 'post', '/api/v1/admin/guest-authors/{id}/link');
-    expect(res.body.data).toEqual({ posts: 1, guestAuthor: null });
+    expect(res.body.data).toMatchObject({ person: String(person._id), posts: 1 });
     expect(await Insight.findById(post._id).lean()).toMatchObject({
-      author: person._id,
-      authorName: null,
+      author: null,
+      authorName: '[Guest author name]',
     });
-    expect(await GuestAuthor.countDocuments()).toBe(0);
   });
 });

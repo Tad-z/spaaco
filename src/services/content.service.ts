@@ -16,8 +16,6 @@ import { assertTopicsExist } from './topic.service.js';
 import { publicPathFor } from '../helpers/redirect-path.helper.js';
 import { applyPracticeAreaTemplate } from '../helpers/practice-area-template.helper.js';
 import { applyCustomPageTemplate } from '../helpers/custom-page-template.helper.js';
-import { readBeforeSync, syncAfterWrite } from './key-contacts.service.js';
-import type { KeyContactsBefore } from './key-contacts.service.js';
 import type { ErrorDetail } from '../types/api.js';
 
 /**
@@ -275,7 +273,6 @@ export async function createContent(
 
   const created = await model.create({ ...data, createdBy: context.actorId ?? null });
   const doc = (created as unknown as { toObject: () => ContentDoc }).toObject();
-  await syncAfterWrite(collection, doc, null);
 
   invalidateEntity(config(collection).cacheEntity, doc.slug);
   await record({
@@ -319,7 +316,6 @@ export async function writeContentLive(
   const dated = await applyPublishedAt(model, id, input, context);
   const { input: data, legacy } = applyLegacyImport(dated.input, context);
   const before = await addressBefore(model, collection, id, data);
-  const linksBefore: KeyContactsBefore = await readBeforeSync(collection, id, data);
 
   const updated = await model
     .findOneAndUpdate(
@@ -332,7 +328,6 @@ export async function writeContentLive(
   if (updated) {
     invalidateEntity(config(collection).cacheEntity, updated.slug);
     await keepOldAddress(collection, before, updated.slug, context);
-    await syncAfterWrite(collection, updated, linksBefore);
     // Ordinary edits are not audited, but an import can move `publishedAt`,
     // which is otherwise only ever set by the audited publish action.
     if (legacy !== undefined) {

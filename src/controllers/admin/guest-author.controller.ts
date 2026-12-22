@@ -47,8 +47,6 @@ export async function createGuestAuthorHandler(req: Request, res: Response): Pro
 
 export async function linkGuestAuthorHandler(req: Request, res: Response): Promise<void> {
   const { id } = readParams(req, idParams);
-  const { person, keepGuest } = readBody(req, linkGuestAuthorBody);
-
-  const { posts, guest } = await linkGuestAuthor(id, person, keepGuest, actorContext(req));
-  res.json({ data: { posts, guestAuthor: guest ? ((await one(guest)) ?? null) : null } });
+  const { person } = readBody(req, linkGuestAuthorBody);
+  res.json({ data: await one(await linkGuestAuthor(id, person, actorContext(req))) });
 }

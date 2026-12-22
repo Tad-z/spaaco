@@ -8,7 +8,7 @@ import { createTestUser } from '../../support/auth.js';
 import { runSeed } from '../../../scripts/seed.js';
 import { Insight, Person, PracticeArea } from '../../../src/models/index.js';
 
-/** Practice areas from the template, key contacts in step with profiles, duplicate, archive (ADR-086). */
+/** Practice areas from the template, key contacts, duplicate, archive (ADR-086, ADR-154). */
 
 setupTestDb();
 
@@ -27,32 +27,8 @@ const publishedPersonId = async (): Promise<string> => {
   return String(person?._id);
 };
 
-const areasOf = async (personId: string): Promise<string[]> =>
-  ((await Person.findById(personId).select('practiceAreas').lean())?.practiceAreas ?? []).map(
-    String
-  );
-
-/** Save a change to a live item (staged) and publish it. */
-const editLive = async (
-  collection: string,
-  id: string,
-  body: Record<string, unknown>
-): Promise<void> => {
-  const read = await request(app).get(`${admin}/${collection}/${id}`).set('Authorization', auth());
-  const saved = await request(app)
-    .patch(`${admin}/${collection}/${id}`)
-    .set('Authorization', auth())
-    .set('If-Match', String(read.body.data.revision))
-    .send(body);
-  expect(saved.status, JSON.stringify(saved.body)).toBe(200);
-  await request(app)
-    .post(`${admin}/${collection}/${id}/publish`)
-    .set('Authorization', auth())
-    .expect(200);
-};
-
 describe('a practice area from the template', () => {
-  it('is created from a name, shares its key contacts with their profiles, and pins posts', async () => {
+  it('is created from a name, with key contacts set on the area only, and pins posts', async () => {
     const personId = await publishedPersonId();
     const insight = await Insight.findOne({ status: 'published', categories: { $ne: 'pro_bono' } })
       .select('_id')
@@ -67,7 +43,9 @@ describe('a practice area from the template', () => {
     const id = created.body.data.id as string;
     expect(created.body.data.shortLabel).toBe('Aviation');
     expect(created.body.data.coreServices).toHaveLength(1);
-    expect(await areasOf(personId)).toContain(id);
+    // The profile is not changed (ADR-154).
+    const profile = await Person.findById(personId).select('practiceAreas').lean();
+    expect((profile?.practiceAreas ?? []).map(String)).not.toContain(id);
 
     await request(app).post(`${admin}/practice-areas/${id}/publish`).set('Authorization', auth());
     const res = await request(app).get('/api/v1/practice-areas/aviation');
@@ -75,17 +53,6 @@ describe('a practice area from the template', () => {
     expect(res.body.data.keyContacts.map((p: { id: string }) => p.id)).toEqual([personId]);
     expect(res.body.data.lead.id).toBe(personId);
     expect(res.body.data.recentPublications[0].id).toBe(insightId);
-
-    // Removing them here takes the area off their profile.
-    await editLive('practice-areas', id, { keyContacts: [] });
-    expect(await areasOf(personId)).not.toContain(id);
-
-    // And a profile that drops the area drops out of its key contacts.
-    await editLive('practice-areas', id, { keyContacts: [personId] });
-    const remaining = (await areasOf(personId)).filter((area) => area !== id);
-    await editLive('people', personId, { practiceAreas: remaining });
-    const area = await PracticeArea.findById(id).select('keyContacts').lean();
-    expect(area?.keyContacts ?? []).toHaveLength(0);
   });
 });
 

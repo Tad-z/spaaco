@@ -298,9 +298,8 @@ export type CustomPage = Schemas['CustomPage'];
 export type CustomPageAdmin = Schemas['CustomPageAdmin'];
 export type LibrarySection = Schemas['LibrarySection'];
 
-// Privacy and data, export and integrations (ADR-144).
+// Privacy and data and export (ADR-144).
 export type PrivacyRetention = Schemas['PrivacyRetention'];
 export type PrivacyOverview = Schemas['PrivacyOverview'];
 export type PrivacyFindResult = Schemas['PrivacyFindResult'];
 export type PrivacyRequestAdmin = Schemas['PrivacyRequestAdmin'];
-export type IntegrationStatus = Schemas['IntegrationStatus'];

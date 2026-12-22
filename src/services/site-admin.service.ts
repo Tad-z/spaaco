@@ -27,10 +27,10 @@ import {
   Story,
 } from '../models/index.js';
 import { recordOrThrow } from './audit.service.js';
-import type { IntegrationStatus } from '../types/api.js';
 
 /**
- * T1's "Export and backup" and T4's integrations list (ADR-144).
+ * T1's "Export and backup" (ADR-144). The integrations list is hidden until
+ * they are set up (ADR-154).
  */
 
 /**
@@ -91,20 +91,4 @@ export function listTestMailbox(): readonly AccountLinkMail[] {
     throw new NotFoundError('Test mailbox');
   }
   return recentAccountLinks();
-}
-
-/** Read from the configuration: only Cloudinary can be connected so far. */
-export async function listIntegrations(): Promise<IntegrationStatus[]> {
-  const cloudinary = config.STORAGE_PUBLIC_DRIVER === 'cloudinary';
-  return [
-    {
-      key: 'cloudinary',
-      name: 'Cloudinary',
-      connected: cloudinary,
-      files: await Media.countDocuments(),
-    },
-    { key: 'email_platform', name: 'Email platform', connected: false, files: null },
-    { key: 'microsoft_365', name: 'Microsoft 365 calendar', connected: false, files: null },
-    { key: 'analytics', name: 'Analytics', connected: false, files: null },
-  ];
 }

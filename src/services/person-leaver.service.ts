@@ -1,8 +1,7 @@
-import { Types } from 'mongoose';
+import type { Types } from 'mongoose';
 import { Insight, Page, Person, PracticeArea } from '../models/index.js';
-import { ConflictError, NotFoundError, ValidationError } from '../core/errors.js';
+import { ConflictError, NotFoundError } from '../core/errors.js';
 import { PUBLIC_PATH_PREFIX, publicPathFor } from '../helpers/redirect-path.helper.js';
-import type { LEAVER_POSTS } from '../constants/enums.js';
 import { invalidateEntity } from './cache.service.js';
 import { record } from './audit.service.js';
 import { getContentForAdmin, unpublishContent } from './content-draft.service.js';
@@ -11,8 +10,9 @@ import { redirectOnRename } from './redirect.service.js';
 
 /**
  * Someone leaving the firm (ADR-087): their profile comes off the site, nothing
- * is deleted, and the editor decides what happens to their bylines, their
- * key-contact cards, their place on Home and their old address.
+ * is deleted, their posts keep their name as plain text, credited to the firm
+ * and not linked to a profile (ADR-154), and the editor decides what happens to
+ * their key-contact cards, their place on Home and their old address.
  *
  * Bylines change on the live posts. A post's unpublished draft is left as it
  * is, as a draft of anything else would be.
@@ -27,8 +27,6 @@ export interface LeaverSummary {
 }
 
 export interface LeaveInput {
-  readonly posts: (typeof LEAVER_POSTS)[number];
-  readonly reassignTo?: string;
   readonly removeKeyContact: boolean;
   readonly removeFromHome: boolean;
   readonly redirect: boolean;
@@ -86,61 +84,28 @@ export async function getLeaverSummary(id: string): Promise<LeaverSummary> {
   };
 }
 
-/** Moves, renames or drops their credit on every live post. Returns how many posts changed. */
-async function moveBylines(person: LeaverDoc, input: LeaveInput): Promise<number> {
+/** Their credit on every live post becomes their name as plain text. Returns how many posts changed. */
+async function keepNameOnPosts(person: LeaverDoc): Promise<number> {
   const id = person._id;
   const count = await Insight.countDocuments(creditsFilter(id));
   if (count === 0) return 0;
 
   const byline = bylineOf(person);
-  const target = input.reassignTo === undefined ? null : new Types.ObjectId(input.reassignTo);
-
-  const author =
-    input.posts === 'reassign'
-      ? { author: target }
-      : input.posts === 'keep_name'
-        ? { author: null, authorName: byline }
-        : // A null author is the firm's own byline.
-          { author: null };
-  await Insight.updateMany({ author: id }, { $set: author, $inc: { revision: 1 } });
-
-  if (input.posts === 'firm') {
-    await Insight.updateMany(
-      { 'coAuthors.person': id },
-      { $pull: { coAuthors: { person: id } }, $inc: { revision: 1 } }
-    );
-  } else {
-    const entry =
-      input.posts === 'reassign'
-        ? { 'coAuthors.$[credit].person': target }
-        : { 'coAuthors.$[credit].person': null, 'coAuthors.$[credit].name': byline };
-    await Insight.updateMany(
-      { 'coAuthors.person': id },
-      { $set: entry, $inc: { revision: 1 } },
-      { arrayFilters: [{ 'credit.person': id }] }
-    );
-  }
+  await Insight.updateMany(
+    { author: id },
+    { $set: { author: null, authorName: byline }, $inc: { revision: 1 } }
+  );
+  await Insight.updateMany(
+    { 'coAuthors.person': id },
+    {
+      $set: { 'coAuthors.$[credit].person': null, 'coAuthors.$[credit].name': byline },
+      $inc: { revision: 1 },
+    },
+    { arrayFilters: [{ 'credit.person': id }] }
+  );
 
   invalidateEntity('insight');
   return count;
-}
-
-async function assertReassignTarget(id: string, input: LeaveInput): Promise<void> {
-  if (input.posts !== 'reassign') return;
-
-  const target = await Person.findOne({
-    _id: input.reassignTo,
-    status: 'published',
-    leftAt: null,
-  })
-    .select('_id')
-    .lean<{ _id: Types.ObjectId } | null>();
-
-  if (input.reassignTo === id || !target) {
-    throw new ValidationError('Choose someone at the firm to take their posts', [
-      { path: 'reassignTo', message: 'must be another published profile' },
-    ]);
-  }
 }
 
 export async function markLeaver(
@@ -150,9 +115,8 @@ export async function markLeaver(
 ): Promise<ContentDoc> {
   const person = await findLeaver(id);
   if (person.leftAt) throw new ConflictError('They are already marked as having left');
-  await assertReassignTarget(id, input);
 
-  const posts = await moveBylines(person, input);
+  const posts = await keepNameOnPosts(person);
 
   let keyContacts = 0;
   if (input.removeKeyContact) {
@@ -206,7 +170,7 @@ export async function markLeaver(
     action: 'people.leave',
     entity: 'Person',
     entityId: person._id,
-    meta: { slug: person.slug, posts: input.posts, postsChanged: posts, keyContacts },
+    meta: { slug: person.slug, postsChanged: posts, keyContacts },
   });
 
   return getContentForAdmin('people', id);

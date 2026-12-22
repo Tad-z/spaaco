@@ -25,7 +25,6 @@ import {
   slug,
 } from './common.validator.js';
 import { categoryKey } from './insight-category.validator.js';
-import { findClientName } from '../helpers/client-name.helper.js';
 import type { InsightFormat, InsightType } from '../types/api.js';
 import { librarySections } from './section-library.validator.js';
 import { ADMIN_COLLECTIONS } from '../constants/content-collections.js';
@@ -529,21 +528,8 @@ const proBonoBase = z
   })
   .strict();
 
-/** Pro bono highlights never name the client (ADR-122): each text is checked. */
-const noClientNames = (value: Record<string, unknown>, ctx: z.RefinementCtx): void => {
-  for (const field of ['title', 'summary', 'beneficiary']) {
-    const name = findClientName(value[field] as string | null | undefined);
-    if (name !== null) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: [field],
-        message: `This looks like a name: “${name}”. Pro bono highlights never name clients; describe who was helped instead.`,
-      });
-    }
-  }
-};
-
-const proBonoCreate = proBonoBase.superRefine(noClientNames);
+/** Pro bono highlights never name the client (ADR-122); editors keep names out (ADR-154). */
+const proBonoCreate = proBonoBase;
 
 /** Partial of the base, with the same cross-field rule reapplied. */
 const insightUpdate = insightBase
@@ -602,7 +588,7 @@ export const CONTENT_UPDATE_SCHEMAS: Record<AdminCollection, ZodTypeAny> = {
   stories: nonEmpty(storyCreate.partial().strict().refine(endsAfterStart, END_DATE_ISSUE)),
   causes: nonEmpty(causeCreate.partial().strict()),
   partners: nonEmpty(partnerCreate.partial().strict()),
-  'pro-bono': nonEmpty(proBonoBase.partial().strict().superRefine(noClientNames)),
+  'pro-bono': nonEmpty(proBonoBase.partial().strict()),
 };
 
 /**

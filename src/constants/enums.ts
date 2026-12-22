@@ -66,9 +66,6 @@ export const DIRECTORY_GROUPS = [
   'consultant',
 ] as const satisfies readonly PersonRoleFilter[];
 
-/** What happens to a leaver's posts (ADR-087). */
-export const LEAVER_POSTS = ['keep_name', 'reassign', 'firm'] as const;
-
 /** How a role takes applications: a CV by email or a link to an outside form (ADR-088, ADR-151). */
 export const JOB_APPLY_BY = ['email', 'form'] as const;
 

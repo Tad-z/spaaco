@@ -90,7 +90,7 @@ tags:
 
   - name: Admin privacy
     description: |
-      Site settings' Privacy and data (T5), Export and backup and Integrations (T1, T4).
+      Site settings' Privacy and data (T5) and Export and backup (T1).
       Requires `users_roles_settings` (ADR-144).
 
   - name: Admin notifications
@@ -8224,7 +8224,7 @@ paths:
       description: |-
         Every status, not just published.
 
-        Clients are never named: a title, summary or beneficiary that looks like a name is a 400 naming what was found (ADR-122).
+        Clients are never named; editors keep names out, and the API does not check (ADR-154).
       security: &a27
         - bearerAuth: []
       parameters:
@@ -8270,7 +8270,7 @@ paths:
       description: |-
         A slug is generated when none is given.
 
-        Clients are never named: a title, summary or beneficiary that looks like a name is a 400 naming what was found (ADR-122).
+        Clients are never named; editors keep names out, and the API does not check (ADR-154).
       security: *a27
       requestBody:
         required: true
@@ -8342,7 +8342,7 @@ paths:
       description: |-
         References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
 
-        Clients are never named: a title, summary or beneficiary that looks like a name is a 400 naming what was found (ADR-122).
+        Clients are never named; editors keep names out, and the API does not check (ADR-154).
       security: *a27
       responses:
         '200':
@@ -11248,40 +11248,6 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /api/v1/admin/integrations:
-    get:
-      tags: [Admin privacy]
-      operationId: listIntegrations
-      summary: Which integrations are connected
-      description: |
-        T4's list, read from the server's configuration (ADR-144). Connecting the email platform,
-        Microsoft 365 and analytics waits for those integrations.
-      security:
-        - bearerAuth: []
-      responses:
-        '200':
-          description: The integrations.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required: [data]
-                properties:
-                  data:
-                    type: array
-                    items: { $ref: '#/components/schemas/IntegrationStatus' }
-              examples:
-                integrations:
-                  value:
-                    $ref: '../fixtures/responses/admin.integrations.json'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
   /api/v1/admin/notifications:
     get:
       tags: [Admin notifications]
@@ -11758,7 +11724,7 @@ paths:
       summary: Mark someone as having left the firm
       description: |
         Takes the profile off the site at once and sets `leftAt`; nothing is deleted. Their live
-        posts keep their name as plain text, move to `reassignTo`, or credit the firm. Optionally
+        posts keep their name as plain text, not linked to a profile (ADR-154). Optionally
         removes them as a key contact, takes them off Home and redirects their old address to the
         directory. Publishing the profile again brings them back and drops that redirect.
         Audit-logged (ADR-087).
@@ -11770,7 +11736,6 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/LeaveRequest' }
             example:
-              posts: keep_name
               removeKeyContact: true
               removeFromHome: true
               redirect: true
@@ -11870,9 +11835,8 @@ paths:
       operationId: linkGuestAuthor
       summary: Link a guest author to a profile
       description: |
-        They joined the firm: every post with their byline is credited to `person` instead, as
-        author or co-author, and the guest author is removed unless `keepGuest` is true (then
-        `person` records the link). Takes effect on the live posts at once. Audit-logged.
+        They joined the firm: `person` records the link. Their posts are not moved and keep their
+        byline as plain text (ADR-154). Audit-logged.
       security:
         - bearerAuth: []
       requestBody:
@@ -11884,7 +11848,7 @@ paths:
               person: 665f00000000000000000102
       responses:
         '200':
-          description: How many posts moved, and the guest author if kept.
+          description: The guest author, now linked.
           content:
             application/json:
               schema:
@@ -11892,20 +11856,11 @@ paths:
                 additionalProperties: false
                 required: [data]
                 properties:
-                  data:
-                    type: object
-                    additionalProperties: false
-                    required: [posts, guestAuthor]
-                    properties:
-                      posts: { type: integer, minimum: 0 }
-                      guestAuthor:
-                        oneOf:
-                          - $ref: '#/components/schemas/GuestAuthorAdmin'
-                          - type: 'null'
+                  data: { $ref: '#/components/schemas/GuestAuthorAdmin' }
               examples:
                 linked:
                   value:
-                    $ref: '../fixtures/responses/admin.guest-authors.link.json'
+                    $ref: '../fixtures/responses/admin.guest-authors.detail.json'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -17717,10 +17672,8 @@ components:
           type: array
           maxItems: 6
           description: |
-            People ids, in order, the first being the main contact (ADR-086). Kept in step with
-            profiles: once the area's change is live, a person added here gains the area on
-            their profile and one removed loses it; a profile that drops the area drops out of
-            its key contacts.
+            People ids, in order, the first being the main contact (ADR-086). Set here only;
+            profiles are not changed (ADR-154).
           items: { $ref: '#/components/schemas/ObjectId' }
         pinnedPublications:
           type: array
@@ -17771,19 +17724,10 @@ components:
     LeaveRequest:
       type: object
       additionalProperties: false
-      required: [posts]
-      description: How to handle someone leaving the firm (ADR-087).
+      description: |
+        How to handle someone leaving the firm (ADR-087). Their posts always keep their name as a
+        plain byline, without a profile link (ADR-154).
       properties:
-        posts:
-          type: string
-          enum: [keep_name, reassign, firm]
-          description: |
-            `keep_name`: their posts keep their name as a plain byline, without a profile link.
-            `reassign`: the posts move to `reassignTo`. `firm`: the posts credit SPA Ajibade & Co.
-            (a co-author credit is removed).
-        reassignTo:
-          $ref: '#/components/schemas/ObjectId'
-          description: A published profile. Required with `reassign`, and only then.
         removeKeyContact:
           type: boolean
           default: true
@@ -17849,10 +17793,6 @@ components:
         person:
           $ref: '#/components/schemas/ObjectId'
           description: A profile that has not left.
-        keepGuest:
-          type: boolean
-          default: false
-          description: Keep the guest author, linked, instead of removing it.
 
     PracticeAreaDuplicate:
       type: object
@@ -18812,8 +18752,8 @@ components:
       type: object
       additionalProperties: false
       description: |
-        A pro bono highlight (ADR-122). It never names the client: a write whose title, summary or
-        beneficiary looks like a name ("Mrs Bello") is a 400 saying what was found.
+        A pro bono highlight (ADR-122). It never names the client; editors keep names out, and the
+        API does not check (ADR-154).
       required:
         - id
         - slug
@@ -18913,10 +18853,8 @@ components:
           type: array
           maxItems: 6
           description: |
-            People ids, in order, the first being the main contact (ADR-086). Kept in step with
-            profiles: once the area's change is live, a person added here gains the area on
-            their profile and one removed loses it; a profile that drops the area drops out of
-            its key contacts.
+            People ids, in order, the first being the main contact (ADR-086). Set here only;
+            profiles are not changed (ADR-154).
           items:
             $ref: '#/components/schemas/ObjectId'
         pinnedPublications:
@@ -21027,17 +20965,6 @@ components:
         records: { $ref: '#/components/schemas/PrivacyRecordCounts' }
         byName: { type: [string, 'null'] }
         createdAt: { type: string, format: date-time }
-    IntegrationStatus:
-      type: object
-      additionalProperties: false
-      required: [key, name, connected, files]
-      properties:
-        key: { type: string, enum: [cloudinary, email_platform, microsoft_365, analytics] }
-        name: { type: string }
-        connected: { type: boolean }
-        files:
-          type: [integer, 'null']
-          description: Cloudinary only, the media library's file count.
     MessageStatus:
       type: string
       enum: [new, replied, forwarded, handled]

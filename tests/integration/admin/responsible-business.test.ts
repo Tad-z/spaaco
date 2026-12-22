@@ -171,20 +171,6 @@ describe('the landing and Home (ADR-123)', () => {
   });
 });
 
-describe('pro bono highlights (ADR-122)', () => {
-  it('refuses a highlight that names the client, saying what looked like a name', async () => {
-    const res = await admin('post', '/content/pro-bono').send({
-      title: 'Securing a family home after probate delays',
-      summary:
-        'We helped Mrs Bello, a widow, obtain letters of administration and keep the family home.',
-      year: 2026,
-    });
-
-    expect(res.status).toBe(400);
-    expect(JSON.stringify(res.body.error)).toContain('Mrs Bello');
-  });
-});
-
 describe('tagging and moving (ADR-124)', () => {
   it('tags stories with a cause, keeping their existing ones', async () => {
     const [food, environment] = await Cause.create([

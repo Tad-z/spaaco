@@ -442,9 +442,7 @@ const COLLECTIONS: readonly CollectionSpec[] = [
     label: 'pro bono highlight',
     plural: 'pro bono highlights',
     requiredOnCreate: ['title', 'summary', 'year'],
-    note:
-      'Clients are never named: a title, summary or beneficiary that looks like a name is a ' +
-      '400 naming what was found (ADR-122).',
+    note: 'Clients are never named; editors keep names out, and the API does not check (ADR-154).',
     sample: {
       title: '[PENDING FROM FIRM]',
       practiceArea: null,

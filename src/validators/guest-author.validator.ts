@@ -10,10 +10,8 @@ export const createGuestAuthorBody = z
   .object({ name, organisation: organisation.optional(), photo: objectIdRef.optional() })
   .strict();
 
-/** Their posts move to `person`; the guest is removed unless `keepGuest` is set. */
-export const linkGuestAuthorBody = z
-  .object({ person: objectId, keepGuest: z.boolean().default(false) })
-  .strict();
+/** Links the guest to `person`; their posts keep the byline (ADR-154). */
+export const linkGuestAuthorBody = z.object({ person: objectId }).strict();
 
 export type CreateGuestAuthorBody = z.infer<typeof createGuestAuthorBody>;
 export type LinkGuestAuthorBody = z.infer<typeof linkGuestAuthorBody>;

@@ -217,7 +217,7 @@ describe('the test mailbox', () => {
   });
 });
 
-describe('export and integrations', () => {
+describe('export', () => {
   it('downloads all content without personal data', async () => {
     await seedPerson();
 
@@ -229,18 +229,5 @@ describe('export and integrations', () => {
     expect(res.body.pages.length).toBeGreaterThan(0);
     expect(res.body.enquiries).toBeUndefined();
     expect(JSON.stringify(res.body)).not.toContain(EMAIL);
-  });
-
-  it('lists the integrations', async () => {
-    const res = await admin('get', '/integrations');
-
-    expect(res.status).toBe(200);
-    expectToMatchContract(res, 'get', '/api/v1/admin/integrations');
-    expect(res.body.data.map((item: { key: string }) => item.key)).toEqual([
-      'cloudinary',
-      'email_platform',
-      'microsoft_365',
-      'analytics',
-    ]);
   });
 });

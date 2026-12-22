@@ -3909,7 +3909,7 @@ export interface paths {
          * List pro bono highlights
          * @description Every status, not just published.
          *
-         *     Clients are never named: a title, summary or beneficiary that looks like a name is a 400 naming what was found (ADR-122).
+         *     Clients are never named; editors keep names out, and the API does not check (ADR-154).
          */
         get: operations["listProBonoHighlightAdmin"];
         put?: never;
@@ -3917,7 +3917,7 @@ export interface paths {
          * Create a pro bono highlight
          * @description A slug is generated when none is given.
          *
-         *     Clients are never named: a title, summary or beneficiary that looks like a name is a 400 naming what was found (ADR-122).
+         *     Clients are never named; editors keep names out, and the API does not check (ADR-154).
          */
         post: operations["createProBonoHighlight"];
         delete?: never;
@@ -3960,7 +3960,7 @@ export interface paths {
          * Get one pro bono highlight in its editable shape
          * @description References stay as ids, exactly as they must be sent back. `_expanded` previews each one so the dashboard can render thumbnails without extra calls; it is rejected on write (ADR-014).
          *
-         *     Clients are never named: a title, summary or beneficiary that looks like a name is a 400 naming what was found (ADR-122).
+         *     Clients are never named; editors keep names out, and the API does not check (ADR-154).
          */
         get: operations["getProBonoHighlightAdmin"];
         put?: never;
@@ -5485,27 +5485,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/integrations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Which integrations are connected
-         * @description T4's list, read from the server's configuration (ADR-144). Connecting the email platform,
-         *     Microsoft 365 and analytics waits for those integrations.
-         */
-        get: operations["listIntegrations"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/notifications": {
         parameters: {
             query?: never;
@@ -5745,7 +5724,7 @@ export interface paths {
         /**
          * Mark someone as having left the firm
          * @description Takes the profile off the site at once and sets `leftAt`; nothing is deleted. Their live
-         *     posts keep their name as plain text, move to `reassignTo`, or credit the firm. Optionally
+         *     posts keep their name as plain text, not linked to a profile (ADR-154). Optionally
          *     removes them as a key contact, takes them off Home and redirects their old address to the
          *     directory. Publishing the profile again brings them back and drops that redirect.
          *     Audit-logged (ADR-087).
@@ -5797,9 +5776,8 @@ export interface paths {
         put?: never;
         /**
          * Link a guest author to a profile
-         * @description They joined the firm: every post with their byline is credited to `person` instead, as
-         *     author or co-author, and the guest author is removed unless `keepGuest` is true (then
-         *     `person` records the link). Takes effect on the live posts at once. Audit-logged.
+         * @description They joined the firm: `person` records the link. Their posts are not moved and keep their
+         *     byline as plain text (ADR-154). Audit-logged.
          */
         post: operations["linkGuestAuthor"];
         delete?: never;
@@ -8532,10 +8510,8 @@ export interface components {
              */
             lead: components["schemas"]["ObjectId"] | null;
             /**
-             * @description People ids, in order, the first being the main contact (ADR-086). Kept in step with
-             *     profiles: once the area's change is live, a person added here gains the area on
-             *     their profile and one removed loses it; a profile that drops the area drops out of
-             *     its key contacts.
+             * @description People ids, in order, the first being the main contact (ADR-086). Set here only;
+             *     profiles are not changed (ADR-154).
              */
             keyContacts: components["schemas"]["ObjectId"][];
             /** @description Insight ids shown first in Recent Publications, in order (ADR-086). */
@@ -8569,17 +8545,11 @@ export interface components {
              */
             leftAt: string | null;
         };
-        /** @description How to handle someone leaving the firm (ADR-087). */
+        /**
+         * @description How to handle someone leaving the firm (ADR-087). Their posts always keep their name as a
+         *     plain byline, without a profile link (ADR-154).
+         */
         LeaveRequest: {
-            /**
-             * @description `keep_name`: their posts keep their name as a plain byline, without a profile link.
-             *     `reassign`: the posts move to `reassignTo`. `firm`: the posts credit SPA Ajibade & Co.
-             *     (a co-author credit is removed).
-             * @enum {string}
-             */
-            posts: "keep_name" | "reassign" | "firm";
-            /** @description A published profile. Required with `reassign`, and only then. */
-            reassignTo?: components["schemas"]["ObjectId"];
             /**
              * @description Clear them as `lead` and from `keyContacts` on their practice areas (ADR-086).
              * @default true
@@ -8622,11 +8592,6 @@ export interface components {
         GuestAuthorLink: {
             /** @description A profile that has not left. */
             person: components["schemas"]["ObjectId"];
-            /**
-             * @description Keep the guest author, linked, instead of removing it.
-             * @default false
-             */
-            keepGuest: boolean;
         };
         /** @description The new area's name and address, and whether to copy the content (ADR-086). */
         PracticeAreaDuplicate: {
@@ -9144,8 +9109,8 @@ export interface components {
             _expanded: components["schemas"]["Expanded"];
         };
         /**
-         * @description A pro bono highlight (ADR-122). It never names the client: a write whose title, summary or
-         *     beneficiary looks like a name ("Mrs Bello") is a 400 saying what was found.
+         * @description A pro bono highlight (ADR-122). It never names the client; editors keep names out, and the
+         *     API does not check (ADR-154).
          */
         ProBonoHighlightAdmin: {
             draftState: components["schemas"]["DraftState"];
@@ -9192,10 +9157,8 @@ export interface components {
              */
             lead?: components["schemas"]["ObjectId"] | null;
             /**
-             * @description People ids, in order, the first being the main contact (ADR-086). Kept in step with
-             *     profiles: once the area's change is live, a person added here gains the area on
-             *     their profile and one removed loses it; a profile that drops the area drops out of
-             *     its key contacts.
+             * @description People ids, in order, the first being the main contact (ADR-086). Set here only;
+             *     profiles are not changed (ADR-154).
              */
             keyContacts?: components["schemas"]["ObjectId"][];
             /** @description Insight ids shown first in Recent Publications, in order (ADR-086). */
@@ -9228,10 +9191,8 @@ export interface components {
              */
             lead?: components["schemas"]["ObjectId"] | null;
             /**
-             * @description People ids, in order, the first being the main contact (ADR-086). Kept in step with
-             *     profiles: once the area's change is live, a person added here gains the area on
-             *     their profile and one removed loses it; a profile that drops the area drops out of
-             *     its key contacts.
+             * @description People ids, in order, the first being the main contact (ADR-086). Set here only;
+             *     profiles are not changed (ADR-154).
              */
             keyContacts?: components["schemas"]["ObjectId"][];
             /** @description Insight ids shown first in Recent Publications, in order (ADR-086). */
@@ -10522,14 +10483,6 @@ export interface components {
             byName: string | null;
             /** Format: date-time */
             createdAt: string;
-        };
-        IntegrationStatus: {
-            /** @enum {string} */
-            key: "cloudinary" | "email_platform" | "microsoft_365" | "analytics";
-            name: string;
-            connected: boolean;
-            /** @description Cloudinary only, the media library's file count. */
-            files: number | null;
         };
         /**
          * @description M1's tabs (ADR-141).
@@ -21124,31 +21077,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    listIntegrations: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The integrations. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["IntegrationStatus"][];
-                    };
-                };
-            };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     listAdminNotifications: {
         parameters: {
             query?: {
@@ -21544,7 +21472,6 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "posts": "keep_name",
                  *       "removeKeyContact": true,
                  *       "removeFromHome": true,
                  *       "redirect": true
@@ -21640,17 +21567,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description How many posts moved, and the guest author if kept. */
+            /** @description The guest author, now linked. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            posts: number;
-                            guestAuthor: components["schemas"]["GuestAuthorAdmin"] | null;
-                        };
+                        data: components["schemas"]["GuestAuthorAdmin"];
                     };
                 };
             };

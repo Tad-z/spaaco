@@ -402,7 +402,7 @@ This is the "Save draft" and "Publish" pair in every editor of the designs (ADR-
 
 - **Home and About editors:** every field is on `/admin/pages/home` and `/admin/pages/about` (slides, carousel, event card, picked id lists, `menuName`/`showInMenu`). Drafts, publish, versions and layout work as for any page.
 - **Practice areas:** the create wizard can send just `{ title }`, plus `keyContacts`; **Duplicate** and **Archive** are `POST …/duplicate` and `POST …/archive`.
-- **Our People:** directory groups and card options are on `/admin/pages/people`. **Mark as left** is `GET` then `POST /admin/people/{id}/leave`. Guest authors live at `/admin/guest-authors`.
+- **Our People:** directory groups and card options are on `/admin/pages/people`. **Mark as left** is `GET` then `POST /admin/people/{id}/leave`; their posts always keep their name as plain text, so there is no posts choice. Guest authors live at `/admin/guest-authors`; linking one to a profile (`{ person }`) returns the guest author and leaves their posts as they are. Key contacts are set on the practice area only (ADR-154).
 - **Careers:** jobs gain the apply fields and `autoClose`; the admin list item has a computed `closed` for the Open and Closed tabs. `workMode` is optional.
 - **Legal pages:** `GET /admin/legal` for the list, `POST /admin/legal` for a new page from a template, `sections` in the editor. Publishing is just publishing (`POST /admin/legal/{key}/publish`); there is no approval step (ADR-153). Cross-references are plain text the editor types, such as "clause 3.1"; sections and clauses are still numbered automatically. `publishedAt` is read-only: leave it out of a PUT. Only someone with `publish_pages` can change a legal page's `status`.
 

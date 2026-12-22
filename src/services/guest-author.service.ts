@@ -1,8 +1,7 @@
-import { Types } from 'mongoose';
+import type { Types } from 'mongoose';
 import { GuestAuthor, Insight, Person } from '../models/index.js';
 import { ConflictError, NotFoundError, ValidationError } from '../core/errors.js';
 import type { IGuestAuthor } from '../interfaces/guest-author.interface.js';
-import { invalidateEntity } from './cache.service.js';
 import { record } from './audit.service.js';
 import { assertMediaKinds } from './media.service.js';
 import type { ActorContext } from './content.service.js';
@@ -12,7 +11,8 @@ import type { ActorContext } from './content.service.js';
  *
  * A post names its guest in `authorName` or a co-author's `name`, which the
  * insight editor fills from this list, so a guest's posts are found by name.
- * Linking one to a profile moves the bylines to it. O9 offers only Add and
+ * Linking one to a profile only records the link; their posts keep the
+ * byline as plain text (ADR-154). O9 offers only Add and
  * Link to a profile, so a guest is never renamed or deleted by hand (ADR-132).
  */
 
@@ -70,16 +70,12 @@ export async function createGuestAuthor(
   }
 }
 
-/**
- * They joined the firm: every post naming them now credits `personId`, and the
- * guest is removed unless `keepGuest` says otherwise.
- */
+/** They joined the firm: the guest records the profile; no post changes (ADR-154). */
 export async function linkGuestAuthor(
   id: string,
   personId: string,
-  keepGuest: boolean,
   context: ActorContext = {}
-): Promise<{ posts: number; guest: GuestAuthorWithPosts | null }> {
+): Promise<GuestAuthorWithPosts> {
   const guest = await findGuest(id);
   const person = await Person.findOne({ _id: personId, leftAt: null })
     .select('_id')
@@ -90,44 +86,21 @@ export async function linkGuestAuthor(
     ]);
   }
 
-  const posts = await Insight.countDocuments(postsFilter(guest.name));
-  await Insight.updateMany(
-    { authorName: guest.name },
-    { $set: { author: person._id, authorName: null, authorPhoto: null }, $inc: { revision: 1 } }
-  );
-  await Insight.updateMany(
-    { 'coAuthors.name': guest.name },
-    {
-      $set: {
-        'coAuthors.$[credit].person': person._id,
-        'coAuthors.$[credit].name': null,
-        'coAuthors.$[credit].photo': null,
-      },
-      $inc: { revision: 1 },
-    },
-    { arrayFilters: [{ 'credit.name': guest.name }] }
-  );
-  if (posts > 0) invalidateEntity('insight');
+  const linked = await GuestAuthor.findByIdAndUpdate(
+    guest._id,
+    { $set: { person: person._id } },
+    { new: true }
+  ).lean<IGuestAuthor | null>();
+  if (!linked) throw new NotFoundError('Guest author');
 
   await record({
     actor: context.actorId ?? null,
     action: 'guest-authors.link',
     entity: 'GuestAuthor',
     entityId: guest._id,
-    meta: { person: personId, posts, keepGuest },
+    meta: { person: personId },
   });
-
-  if (!keepGuest) {
-    await GuestAuthor.deleteOne({ _id: guest._id });
-    return { posts, guest: null };
-  }
-
-  const linked = await GuestAuthor.findByIdAndUpdate(
-    guest._id,
-    { $set: { person: new Types.ObjectId(personId) } },
-    { new: true }
-  ).lean<IGuestAuthor | null>();
-  return { posts, guest: linked ? await withPosts(linked) : null };
+  return withPosts(linked);
 }
 
 async function audit(
