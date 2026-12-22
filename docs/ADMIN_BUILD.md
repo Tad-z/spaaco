@@ -164,9 +164,9 @@ These settle every open design question and override the screens where they diff
 - **Changed:** Home badges by hand, About awards newest first. Story cover is its own image, defaulting to the first gallery photo. Unsubscribed people: fingerprint only, N1 shows a count. Personal-data exports are CSV. Broken-link report: our own links and unused files only (and stop flagging other sites' `/wp-content/`). Privacy tool includes enquiries.
 - **Waiting:** the full old `wp-content/uploads` backup (firm/TLS), then upload, fix links and add redirects for the 220 dead PDF links. Part 2 of the 2026-12-22 PDF (temporary passwords, mustChangePassword, new sign-in) waits for the user.
 
-## State (2026-12-12)
+## State (2026-12-22)
 
-Every phase A0–A7 is on main, plus the design fixes (ADR-131–137) and optional two-step (ADR-095). Remaining: the designer's answers (below and "Waiting on the designer"), then the fixes they ask for. Frontend docs: `docs/FRONTEND_GUIDE.md` §9 is partly older than the design fixes; `/docs` (the spec) is the truth.
+Every phase A0–A7 is on main, plus the design fixes (ADR-131–137), optional two-step (ADR-095) and round 4 (ADR-145–161, the designer's answers above). Remaining: the old WordPress PDFs once the firm sends the full `wp-content/uploads` backup. Frontend docs: `docs/FRONTEND_GUIDE.md` §9 is partly older than the design fixes; `/docs` (the spec) is the truth.
 
 More for the designer (A5/A6): "Email me when it is live" on scheduling (S12); name check is a heuristic (S10); CSR candidates by keywords (S11); cover vs first photo (S1/S2); duplicating fixed sections (E4-1); unsubscribed emails "fingerprint only" (T5) vs listed (N1, as built); Excel and zip exports (N1, T5; CSV and JSON built); integrations connect flows and backup status (T1, T4); enquiries included in the privacy tool though T5 doesn't list them; job applications not included.
 
