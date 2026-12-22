@@ -148,6 +148,22 @@ Folders and tags; bulk upload with per-file results (unsupported files such as H
 - Calendar views: bookings in a date range by lawyer. CSV export.
 - Teams links and calendar sync are deferred. Notifications go through `notify()` routing by office.
 
+## Designer answers (2026-12-15 and 2026-12-22): round 4
+
+These settle every open design question and override the screens where they differ.
+
+- **Roles:** four roles: IT manager (`super_admin`), Business development (`business_dev`, the old comms editor: edits and publishes all content, plus messages and subscribers), HR (`hr`: jobs, and edits and publishes the Careers page only), COO (`coo`: starts like Business development). Author, Reviewer and Intake go. The IT manager picks which pages (permissions) each person can use. Site settings are IT manager only.
+- **Insights:** no review flow (content is reviewed offline). Topics alongside practice areas, with an Untagged filter. PDF button "Read the full article (PDF)", at the top. Duplicate warning matches the title only. Keep all nine post types.
+- **Activity log:** `GET /admin/activity`; content lists changed fields and links to the version comparison; settings, users and roles store old and new values. No edits or deletes.
+- **Bookings:** removed entirely. The client sends a request (the mandate enquiry), it goes to email, lawyers book in their own calendars.
+- **Careers:** CV upload and Applications removed; applicants email HR.
+- **Legal:** publishing is publishing (no approval); cross-references edited by hand; no version PDF.
+- **Leaver:** keep their name on old posts, credited to the firm, not linked to a profile. Key contacts set on the practice area only.
+- **Removed:** sign-in location, Post to LinkedIn, "Email me when it is live", the pro bono client-name check, integrations and backup status (hidden until set up), the separate announcement Schedule step (its own dates only).
+- **Kept as built:** email templates save-at-once, CSR keyword suggestions, one shared "since last export" marker, the content export as one JSON backup file, library sections only duplicate.
+- **Changed:** Home badges by hand, About awards newest first. Story cover is its own image, defaulting to the first gallery photo. Unsubscribed people: fingerprint only, N1 shows a count. Personal-data exports are CSV. Broken-link report: our own links and unused files only (and stop flagging other sites' `/wp-content/`). Privacy tool includes enquiries.
+- **Waiting:** the full old `wp-content/uploads` backup (firm/TLS), then upload, fix links and add redirects for the 220 dead PDF links. Part 2 of the 2026-12-22 PDF (temporary passwords, mustChangePassword, new sign-in) waits for the user.
+
 ## State (2026-12-12)
 
 Every phase A0–A7 is on main, plus the design fixes (ADR-131–137) and optional two-step (ADR-095). Remaining: the designer's answers (below and "Waiting on the designer"), then the fixes they ask for. Frontend docs: `docs/FRONTEND_GUIDE.md` §9 is partly older than the design fixes; `/docs` (the spec) is the truth.
