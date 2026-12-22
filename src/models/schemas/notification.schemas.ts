@@ -37,7 +37,6 @@ export const settingsNotificationsSchema = new Schema<ISettingsNotifications>(
   {
     enquiriesByOffice: { type: [officeNotificationRouteSchema], default: [] },
     messages: { type: notificationRouteSchema, default: emptyRoute },
-    reviews: { type: notificationRouteSchema, default: emptyRoute },
     unansweredAi: { type: notificationRouteSchema, default: emptyRoute },
   },
   subSchema

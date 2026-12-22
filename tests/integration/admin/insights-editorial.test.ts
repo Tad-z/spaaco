@@ -13,7 +13,7 @@ import {
   makePersonDoc,
   makePracticeAreaDoc,
 } from '../../support/factories.js';
-import { Insight, Media, Page, Person, PracticeArea, Role } from '../../../src/models/index.js';
+import { Insight, Media, Page, Person, PracticeArea } from '../../../src/models/index.js';
 
 /**
  * Insights editorial (ADR-091 to ADR-094): post types, categories, the review
@@ -262,136 +262,6 @@ describe('categories (ADR-092)', () => {
 
     expect(inUse.status).toBe(409);
     expect(missing.status).toBe(404);
-  });
-});
-
-describe('the review workflow (ADR-093)', () => {
-  const as = (userToken: string, method: Method, path: string): request.Test =>
-    request(app)[method](`/api/v1/admin${path}`).set('Authorization', `Bearer ${userToken}`);
-
-  it('runs submit, comment, send back, resolve, resubmit and approve with a schedule', async () => {
-    const writer = await Person.create(makePersonDoc({ lastName: 'Writer' }));
-    // Saves but does not publish, so the reviewer's lock applies (ADR-133).
-    await Role.create({ key: 'writer', name: 'Writer', permissions: ['edit_pages'] });
-    const author = await createTestUser({ role: 'writer', person: writer._id });
-    const reviewer = await createTestUser({ role: 'coo' });
-    const post = await Insight.create(
-      makeInsightDoc({
-        title: 'New tax rules',
-        body: '<p>Second paragraph.</p>',
-        author: writer._id,
-      })
-    );
-    const id = post._id.toString();
-
-    const reviewers = await as(author.token, 'get', '/insights/reviewers');
-    expectToMatchContract(reviewers, 'get', '/api/v1/admin/insights/reviewers');
-    expect(reviewers.body.data.map((r: { id: string }) => r.id)).toContain(
-      reviewer.user._id.toString()
-    );
-
-    const submitted = await as(author.token, 'post', `/insights/${id}/submit`).send({
-      reviewer: reviewer.user._id.toString(),
-      note: 'Ready for a first look.',
-    });
-    expect(submitted.status, JSON.stringify(submitted.body)).toBe(200);
-    expectToMatchContract(submitted, 'post', '/api/v1/admin/insights/{id}/submit');
-    expect(submitted.body.data.review).toMatchObject({ state: 'in_review', comments: [] });
-    const bell = await as(reviewer.token, 'get', '/notifications');
-    expect(bell.body.data[0]).toMatchObject({ type: 'review_requested', body: 'New tax rules' });
-
-    const commented = await as(reviewer.token, 'post', `/insights/${id}/comments`).send({
-      quote: 'Second paragraph.',
-      body: 'Add the date the new rules take effect.',
-    });
-    expectToMatchContract(commented, 'post', '/api/v1/admin/insights/{id}/comments');
-    const commentId = commented.body.data.review.comments[0].id as string;
-
-    const sentBack = await as(reviewer.token, 'post', `/insights/${id}/send-back`).send({
-      message: 'Good piece. Two small changes.',
-    });
-    expectToMatchContract(sentBack, 'post', '/api/v1/admin/insights/{id}/send-back');
-    expect(sentBack.body.data.review).toMatchObject({
-      state: 'changes_requested',
-      previous: { title: 'New tax rules', body: '<p>Second paragraph.</p>' },
-    });
-    const authorBell = await as(author.token, 'get', '/notifications');
-    expect(authorBell.body.data[0].type).toBe('comment_mention');
-
-    const resolved = await as(author.token, 'patch', `/insights/${id}/comments/${commentId}`).send({
-      resolved: true,
-    });
-    expectToMatchContract(resolved, 'patch', '/api/v1/admin/insights/{id}/comments/{commentId}');
-    expect(resolved.body.data.review.comments[0].resolvedAt).not.toBeNull();
-
-    const resubmitted = await as(author.token, 'post', `/insights/${id}/submit`).send({
-      reviewer: reviewer.user._id.toString(),
-    });
-    expect(resubmitted.body.data.review).toMatchObject({ state: 'in_review' });
-    expect(resubmitted.body.data.review.comments).toHaveLength(1);
-
-    const inReview = await admin('get', '/content/insights?review=in_review');
-    expect(inReview.body.data.map((p: { id: string }) => p.id)).toEqual([id]);
-
-    const at = new Date(Date.now() + 86_400_000).toISOString();
-    const approved = await as(reviewer.token, 'post', `/insights/${id}/approve`).send({ at });
-    expect(approved.status, JSON.stringify(approved.body)).toBe(200);
-    expectToMatchContract(approved, 'post', '/api/v1/admin/insights/{id}/approve');
-    expect(approved.body.data.review.state).toBe('approved');
-    expect(approved.body.data.draftState.scheduledFor).toBe(at);
-  });
-
-  it('lets the author edit until the reviewer opens the post (ADR-133)', async () => {
-    const writer = await Person.create(makePersonDoc({ lastName: 'Writer' }));
-    // Saves but does not publish, so the reviewer's lock applies (ADR-133).
-    await Role.create({ key: 'writer', name: 'Writer', permissions: ['edit_pages'] });
-    const author = await createTestUser({ role: 'writer', person: writer._id });
-    const reviewer = await createTestUser({ role: 'coo' });
-    const post = await Insight.create(makeInsightDoc({ title: 'Draft', author: writer._id }));
-    const id = post._id.toString();
-    await as(author.token, 'post', `/insights/${id}/submit`)
-      .send({ reviewer: reviewer.user._id.toString() })
-      .expect(200);
-    const edit = async (): Promise<request.Response> => {
-      const read = await as(author.token, 'get', `/content/insights/${id}`);
-      return as(author.token, 'patch', `/content/insights/${id}`)
-        .set('If-Match', String(read.body.data.revision))
-        .send({ title: 'Draft, edited' });
-    };
-
-    expect((await edit()).status).toBe(200);
-    const opened = await as(reviewer.token, 'get', `/content/insights/${id}`);
-    expect(opened.body.data.review.openedAt).not.toBeNull();
-    expect((await edit()).status).toBe(409);
-  });
-
-  it('refuses a submission without a reviewer, or to someone who cannot approve', async () => {
-    const post = await Insight.create(makeInsightDoc());
-    const author = await createTestUser({ role: 'hr' });
-
-    const missing = await admin('post', `/insights/${post._id.toString()}/submit`).send({});
-    const notAReviewer = await admin('post', `/insights/${post._id.toString()}/submit`).send({
-      reviewer: author.user._id.toString(),
-    });
-
-    expect(missing.status).toBe(400);
-    expect(notAReviewer.status).toBe(400);
-  });
-
-  it('answers 404 for a post that does not exist and 409 for a comment outside review', async () => {
-    const post = await Insight.create(makeInsightDoc());
-    const reviewer = await createTestUser({ role: 'coo' });
-
-    const missing = await admin('post', '/insights/665f1a2b3c4d5e6f70819293/submit').send({
-      reviewer: reviewer.user._id.toString(),
-    });
-    const early = await admin('post', `/insights/${post._id.toString()}/comments`).send({
-      quote: 'x',
-      body: 'y',
-    });
-
-    expect(missing.status).toBe(404);
-    expect(early.status).toBe(409);
   });
 });
 

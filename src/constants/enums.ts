@@ -287,8 +287,6 @@ export const NOTIFICATION_TYPES = {
   values: [
     'new_enquiry',
     'new_message',
-    'review_requested',
-    'comment_mention',
     'ai_unanswered',
     'upload_failed',
     'legal_approval',
@@ -296,8 +294,6 @@ export const NOTIFICATION_TYPES = {
   labels: {
     new_enquiry: 'New mandate enquiries',
     new_message: 'New messages',
-    review_requested: 'Posts waiting for review',
-    comment_mention: 'Mentions in comments',
     ai_unanswered: 'Unanswered AI questions',
     upload_failed: 'Failed uploads',
     legal_approval: 'Legal pages waiting for approval',
@@ -310,8 +306,6 @@ export const NOTIFICATION_TYPES = {
  * routed recipients.
  */
 export const NOTIFICATION_PREFERENCES = [
-  'review_requested',
-  'comment_mention',
   'upload_failed',
 ] as const satisfies readonly NotificationType[];
 

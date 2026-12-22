@@ -229,7 +229,6 @@ export type InsightAdmin = Schemas['InsightAdmin'];
 export type InsightCategoryAdmin = Schemas['InsightCategoryAdmin'];
 export type TopicAdmin = Schemas['TopicAdmin'];
 export type TopicRef = Schemas['TopicRef'];
-export type InsightReviewer = Schemas['InsightReviewer'];
 export type InsightDuplicate = Schemas['InsightDuplicate'];
 export type OfficeAdmin = Schemas['OfficeAdmin'];
 export type RecognitionDirectoryAdmin = Schemas['RecognitionDirectoryAdmin'];

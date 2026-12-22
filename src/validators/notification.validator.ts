@@ -41,7 +41,6 @@ export const settingsNotifications = z
         });
       }),
     messages: notificationRoute,
-    reviews: notificationRoute,
     unansweredAi: notificationRoute,
   })
   .strict();

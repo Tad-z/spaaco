@@ -5687,7 +5687,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Who hears about enquiries, messages and reviews
+         * Who hears about enquiries and messages
          * @description Site settings → Notifications (T1-2), as it is live. Requires `users_roles_settings`.
          */
         get: operations["getNotificationRouting"];
@@ -6035,142 +6035,6 @@ export interface paths {
          * @description Live at once. The slug follows the new name, so the public filter link changes.
          */
         patch: operations["renameTopic"];
-        trace?: never;
-    };
-    "/api/v1/admin/insights/reviewers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Who can review a post
-         * @description Active accounts that may approve insights, for the reviewer picker (ADR-093).
-         */
-        get: operations["listInsightReviewers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/insights/{id}/submit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Submit a post for review
-         * @description Sends the post to `reviewer` with an optional note; it reads as in review and the reviewer is told (bell and email). After changes were requested this is the resubmission: the comments and `review.previous` stay so the reviewer sees what changed. Needs `edit_pages`. A post already in review is a 409.
-         */
-        post: operations["submitInsightForReview"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/insights/{id}/comments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Comment on a passage
-         * @description A reviewer's comment on `quote`, the text it is about, while the post is in review (otherwise 409).
-         */
-        post: operations["commentOnInsight"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/insights/{id}/comments/{commentId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-                commentId: components["schemas"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Resolve a comment
-         * @description Marks a comment dealt with (`resolved: true`), or opens it again. Needs `edit_pages`.
-         */
-        patch: operations["resolveInsightComment"];
-        trace?: never;
-    };
-    "/api/v1/admin/insights/{id}/send-back": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Send a post back to its author
-         * @description Changes requested: the post opens for editing again, the comments go with it, and the author is told. Keeps the title and body the reviewer saw in `review.previous`. Only a post in review (otherwise 409).
-         */
-        post: operations["sendInsightBack"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/insights/{id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve and publish
-         * @description Approves the post in review and publishes it now, or schedules it with `at` (as `POST …/publish` does). `notifyAuthor` (default true) tells the author. Only a post in review (otherwise 409); a live post with no saved changes is a 409 too.
-         */
-        post: operations["approveInsight"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/stories/tag": {
@@ -6540,93 +6404,6 @@ export interface components {
          * @example pro_bono
          */
         InsightCategory: string;
-        /** @description An account, by its name at the time. */
-        ReviewActor: {
-            id: components["schemas"]["ObjectId"];
-            name: string;
-        };
-        InsightReviewComment: {
-            id: components["schemas"]["ObjectId"];
-            author: components["schemas"]["ReviewActor"];
-            /** @description The text the comment is about. */
-            quote: string;
-            body: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            resolvedAt: string | null;
-            resolvedBy: components["schemas"]["ReviewActor"] | null;
-        };
-        /**
-         * @description Where the post stands in review (ADR-093). Read-only: it changes through the review
-         *     actions under `/admin/insights/{id}/…`.
-         */
-        InsightReview: {
-            /** @enum {string} */
-            state: "in_review" | "changes_requested" | "approved";
-            reviewer: components["schemas"]["ReviewActor"];
-            submittedBy: components["schemas"]["ReviewActor"];
-            /** Format: date-time */
-            submittedAt: string;
-            /** @description The author's note for the reviewer. */
-            note: string | null;
-            /** @description The reviewer's message when sending it back. */
-            message: string | null;
-            /** Format: date-time */
-            sentBackAt: string | null;
-            /**
-             * Format: date-time
-             * @description When the reviewer first opened the post in this round. From then the author can no
-             *     longer edit it until it comes back (I6, ADR-133).
-             */
-            openedAt: string | null;
-            /**
-             * @description The title and body the reviewer saw when sending it back, so the dashboard can
-             *     highlight what changed since. Null before the first send-back.
-             */
-            previous: {
-                title: string;
-                body: string | null;
-            } | null;
-            approvedBy: components["schemas"]["ReviewActor"] | null;
-            /** Format: date-time */
-            approvedAt: string | null;
-            comments: components["schemas"]["InsightReviewComment"][];
-        };
-        InsightReviewer: {
-            id: components["schemas"]["ObjectId"];
-            name: string;
-            /** @description Their People profile, for the picker's photo and title. */
-            person: components["schemas"]["ObjectId"] | null;
-        };
-        InsightSubmitRequest: {
-            reviewer: components["schemas"]["ObjectId"];
-            note?: string | null;
-        };
-        InsightCommentRequest: {
-            quote: string;
-            body: string;
-        };
-        InsightCommentUpdate: {
-            resolved: boolean;
-        };
-        InsightSendBackRequest: {
-            message: string;
-        };
-        InsightApproveRequest: {
-            /**
-             * Format: date-time
-             * @description A future time schedules the publish; absent or past publishes now.
-             */
-            at?: string | null;
-            /** @default true */
-            notifyAuthor: boolean;
-            /**
-             * @description "Show on Home in Recent Publications" (I4-3, ADR-133): sets the post's `showOnHome`
-             *     with the approval, so it goes live with the post. Omit to leave it as it is.
-             */
-            showOnHome?: boolean;
-        };
         /**
          * @description `practiceArea` goes with `add_practice_area` and `remove_practice_area`, `category` with
          *     `set_category`.
@@ -9114,8 +8891,6 @@ export interface components {
             newsletter: components["schemas"]["InsightNewsletter"] | null;
             publication: components["schemas"]["InsightPublicationWrite"] | null;
             seo: components["schemas"]["InsightSeoWrite"];
-            /** @description Read-only. Null until the post is first submitted for review (ADR-093). */
-            review: components["schemas"]["InsightReview"] | null;
             /**
              * @description Exactly one category: an insight sits in one tab (ADR-069). Still a list, so the
              *     response shape is unchanged.
@@ -11138,11 +10913,11 @@ export interface components {
             };
         };
         /**
-         * @description What a notification is about (ADR-081). `review_requested`, `comment_mention` and
-         *     `ai_unanswered` are defined now and raised once the features behind them exist.
+         * @description What a notification is about (ADR-081). `ai_unanswered` is defined now and raised once
+         *     the feature behind it exists.
          * @enum {string}
          */
-        NotificationType: "new_enquiry" | "new_message" | "review_requested" | "comment_mention" | "ai_unanswered" | "upload_failed" | "legal_approval";
+        NotificationType: "new_enquiry" | "new_message" | "ai_unanswered" | "upload_failed" | "legal_approval";
         /** @description One item in a user's bell. */
         Notification: {
             id: components["schemas"]["ObjectId"];
@@ -11166,14 +10941,11 @@ export interface components {
             unreadCount: number;
         };
         /**
-         * @description My account's "Notify me about" ticks (ADR-131): posts waiting for my review, mentions
-         *     in comments and failed uploads. Off stops that kind reaching me in the bell and by
-         *     email. Every other kind (enquiries, messages, legal approvals) always
-         *     reaches whoever it is routed to.
+         * @description My account's "Notify me about" tick (ADR-131, ADR-152): failed uploads. Off stops that
+         *     kind reaching me in the bell and by email. Every other kind (enquiries, messages, legal
+         *     approvals) always reaches whoever it is routed to.
          */
         NotificationPreferences: {
-            review_requested: boolean;
-            comment_mention: boolean;
             upload_failed: boolean;
         };
         /**
@@ -11210,8 +10982,6 @@ export interface components {
             /** @description One entry per office; an office appears at most once. */
             enquiriesByOffice: components["schemas"]["OfficeNotificationRoute"][];
             messages: components["schemas"]["NotificationRoute"];
-            /** @description Told as well as the chosen reviewer when a post waits for review. */
-            reviews: components["schemas"]["NotificationRoute"];
             unansweredAi: components["schemas"]["NotificationRoute"];
         };
         AdminSearchResult: {
@@ -11510,8 +11280,8 @@ export interface components {
                 };
             };
         };
-        /** @description The post in its editable shape, with its `review`. */
-        InsightReviewed: {
+        /** @description The post in its editable shape. */
+        InsightUpdated: {
             headers: {
                 [name: string]: unknown;
             };
@@ -11737,8 +11507,6 @@ export interface components {
         SearchQuery: string;
         /** @description Filter by status. Omit for every status, which is the admin default. */
         AdminStatus: "draft" | "published";
-        /** @description Insights only. Posts at this stage of review (ADR-093). */
-        AdminInsightReview: "in_review" | "changes_requested" | "approved";
         /** @description Stories only. Stories tagged with this cause id (ADR-121). */
         AdminStoryCause: components["schemas"]["ObjectId"];
         /**
@@ -14703,8 +14471,6 @@ export interface operations {
                 status?: components["parameters"]["AdminStatus"];
                 /** @description Filter by category. Omit for all categories. */
                 category?: components["parameters"]["InsightCategory"];
-                /** @description Insights only. Posts at this stage of review (ADR-093). */
-                review?: components["parameters"]["AdminInsightReview"];
                 /** @description Insights only. `true` for posts whose publish is scheduled (I1's Scheduled, ADR-133). */
                 scheduled?: components["parameters"]["AdminInsightScheduled"];
                 /** @description Insights only. Posts tagged with this practice area id (P1's Tagged posts, ADR-133). */
@@ -22364,156 +22130,6 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    listInsightReviewers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The reviewers, by name. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["InsightReviewer"][];
-                    };
-                };
-            };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    submitInsightForReview: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InsightSubmitRequest"];
-            };
-        };
-        responses: {
-            200: components["responses"]["InsightReviewed"];
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    commentOnInsight: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InsightCommentRequest"];
-            };
-        };
-        responses: {
-            200: components["responses"]["InsightReviewed"];
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    resolveInsightComment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-                commentId: components["schemas"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InsightCommentUpdate"];
-            };
-        };
-        responses: {
-            200: components["responses"]["InsightReviewed"];
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    sendInsightBack: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InsightSendBackRequest"];
-            };
-        };
-        responses: {
-            200: components["responses"]["InsightReviewed"];
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    approveInsight: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InsightApproveRequest"];
-            };
-        };
-        responses: {
-            200: components["responses"]["InsightReviewed"];
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            500: components["responses"]["InternalError"];
-        };
-    };
     tagStories: {
         parameters: {
             query?: never;
@@ -22717,7 +22333,7 @@ export interface operations {
             };
         };
         responses: {
-            200: components["responses"]["InsightReviewed"];
+            200: components["responses"]["InsightUpdated"];
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];

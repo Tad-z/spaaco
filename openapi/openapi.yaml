@@ -115,8 +115,8 @@ tags:
       Insights posts into stories. Changes need `publish_pages`; the move list `edit_pages`.
   - name: Admin insights
     description: |
-      Insights editorial beyond the post itself (ADR-092 to ADR-094): categories, the review
-      workflow, bulk changes and the unpublish options. Read with `edit_pages`; changes to live
+      Insights editorial beyond the post itself (ADR-092 to ADR-094): categories, bulk changes,
+      the unpublish options and the duplicate warning. Read with `edit_pages`; changes to live
       posts and categories need `publish_pages` (ADR-147).
   - name: Redirects
     description: What the site asks before showing a 404 (ADR-083).
@@ -3335,7 +3335,6 @@ paths:
       parameters:
         - $ref: '#/components/parameters/AdminStatus'
         - $ref: '#/components/parameters/InsightCategory'
-        - $ref: '#/components/parameters/AdminInsightReview'
         - $ref: '#/components/parameters/AdminInsightScheduled'
         - $ref: '#/components/parameters/AdminInsightPracticeArea'
         - $ref: '#/components/parameters/AdminInsightTopic'
@@ -11559,7 +11558,7 @@ paths:
     get:
       tags: [Admin notifications]
       operationId: getNotificationRouting
-      summary: Who hears about enquiries, messages and reviews
+      summary: Who hears about enquiries and messages
       description: |
         Site settings → Notifications (T1-2), as it is live. Requires `users_roles_settings`.
       security:
@@ -12312,201 +12311,6 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /api/v1/admin/insights/reviewers:
-    get:
-      tags: [Admin insights]
-      operationId: listInsightReviewers
-      summary: Who can review a post
-      description: |
-        Active accounts that may approve insights, for the reviewer picker (ADR-093).
-      security:
-        - bearerAuth: []
-      responses:
-        '200':
-          description: The reviewers, by name.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required: [data]
-                properties:
-                  data:
-                    type: array
-                    items: { $ref: '#/components/schemas/InsightReviewer' }
-              examples:
-                reviewers:
-                  value:
-                    $ref: '../fixtures/responses/admin.insights.reviewers.json'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
-  /api/v1/admin/insights/{id}/submit:
-    parameters:
-      - $ref: '#/components/parameters/ObjectId'
-    post:
-      tags: [Admin insights]
-      operationId: submitInsightForReview
-      summary: Submit a post for review
-      description: |
-        Sends the post to `reviewer` with an optional note; it reads as in review and the reviewer is told (bell and email). After changes were requested this is the resubmission: the comments and `review.previous` stay so the reviewer sees what changed. Needs `edit_pages`. A post already in review is a 409.
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/InsightSubmitRequest' }
-      responses:
-        '200':
-          $ref: '#/components/responses/InsightReviewed'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
-  /api/v1/admin/insights/{id}/comments:
-    parameters:
-      - $ref: '#/components/parameters/ObjectId'
-    post:
-      tags: [Admin insights]
-      operationId: commentOnInsight
-      summary: Comment on a passage
-      description: |
-        A reviewer's comment on `quote`, the text it is about, while the post is in review (otherwise 409).
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/InsightCommentRequest' }
-      responses:
-        '200':
-          $ref: '#/components/responses/InsightReviewed'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
-  /api/v1/admin/insights/{id}/comments/{commentId}:
-    parameters:
-      - $ref: '#/components/parameters/ObjectId'
-      - name: commentId
-        in: path
-        required: true
-        schema: { $ref: '#/components/schemas/ObjectId' }
-    patch:
-      tags: [Admin insights]
-      operationId: resolveInsightComment
-      summary: Resolve a comment
-      description: |
-        Marks a comment dealt with (`resolved: true`), or opens it again. Needs `edit_pages`.
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/InsightCommentUpdate' }
-      responses:
-        '200':
-          $ref: '#/components/responses/InsightReviewed'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
-  /api/v1/admin/insights/{id}/send-back:
-    parameters:
-      - $ref: '#/components/parameters/ObjectId'
-    post:
-      tags: [Admin insights]
-      operationId: sendInsightBack
-      summary: Send a post back to its author
-      description: |
-        Changes requested: the post opens for editing again, the comments go with it, and the author is told. Keeps the title and body the reviewer saw in `review.previous`. Only a post in review (otherwise 409).
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/InsightSendBackRequest' }
-      responses:
-        '200':
-          $ref: '#/components/responses/InsightReviewed'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
-  /api/v1/admin/insights/{id}/approve:
-    parameters:
-      - $ref: '#/components/parameters/ObjectId'
-    post:
-      tags: [Admin insights]
-      operationId: approveInsight
-      summary: Approve and publish
-      description: |
-        Approves the post in review and publishes it now, or schedules it with `at` (as `POST …/publish` does). `notifyAuthor` (default true) tells the author. Only a post in review (otherwise 409); a live post with no saved changes is a 409 too.
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/InsightApproveRequest' }
-      responses:
-        '200':
-          $ref: '#/components/responses/InsightReviewed'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
   /api/v1/admin/stories/tag:
     post:
       tags: [Admin Responsible Business]
@@ -12743,7 +12547,7 @@ paths:
             schema: { $ref: '#/components/schemas/InsightUnpublishRequest' }
       responses:
         '200':
-          $ref: '#/components/responses/InsightReviewed'
+          $ref: '#/components/responses/InsightUpdated'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -12996,14 +12800,6 @@ components:
       schema:
         type: string
         enum: [draft, published]
-    AdminInsightReview:
-      name: review
-      in: query
-      required: false
-      description: Insights only. Posts at this stage of review (ADR-093).
-      schema:
-        type: string
-        enum: [in_review, changes_requested, approved]
     AdminStoryCause:
       name: cause
       in: query
@@ -13244,8 +13040,8 @@ components:
             routing:
               value:
                 $ref: '../fixtures/responses/admin.settings-notifications.json'
-    InsightReviewed:
-      description: The post in its editable shape, with its `review`.
+    InsightUpdated:
+      description: The post in its editable shape.
       content:
         application/json:
           schema:
@@ -13256,9 +13052,9 @@ components:
               data:
                 $ref: '#/components/schemas/InsightAdmin'
           examples:
-            review:
+            insight:
               value:
-                $ref: '../fixtures/responses/admin.insights.review.json'
+                $ref: '../fixtures/responses/admin.insights.detail.json'
     InsightCategory:
       description: The category.
       content:
@@ -13842,144 +13638,6 @@ components:
         Bono & Community Commitment") is not a listing tab: those insights are the Responsible
         Business page's stories, and appear in a listing only when `category=pro_bono` is asked
         for explicitly. An unknown key in the `category` filter gives an empty list.
-
-    ReviewActor:
-      type: object
-      additionalProperties: false
-      required: [id, name]
-      description: An account, by its name at the time.
-      properties:
-        id: { $ref: '#/components/schemas/ObjectId' }
-        name: { type: string }
-
-    InsightReviewComment:
-      type: object
-      additionalProperties: false
-      required: [id, author, quote, body, createdAt, resolvedAt, resolvedBy]
-      properties:
-        id: { $ref: '#/components/schemas/ObjectId' }
-        author: { $ref: '#/components/schemas/ReviewActor' }
-        quote: { type: string, description: The text the comment is about. }
-        body: { type: string }
-        createdAt: { type: string, format: date-time }
-        resolvedAt: { type: [string, 'null'], format: date-time }
-        resolvedBy:
-          oneOf:
-            - $ref: '#/components/schemas/ReviewActor'
-            - type: 'null'
-
-    InsightReview:
-      type: object
-      additionalProperties: false
-      required:
-        - state
-        - reviewer
-        - submittedBy
-        - submittedAt
-        - note
-        - message
-        - sentBackAt
-        - openedAt
-        - previous
-        - approvedBy
-        - approvedAt
-        - comments
-      description: |
-        Where the post stands in review (ADR-093). Read-only: it changes through the review
-        actions under `/admin/insights/{id}/…`.
-      properties:
-        state: { type: string, enum: [in_review, changes_requested, approved] }
-        reviewer: { $ref: '#/components/schemas/ReviewActor' }
-        submittedBy: { $ref: '#/components/schemas/ReviewActor' }
-        submittedAt: { type: string, format: date-time }
-        note: { type: [string, 'null'], description: The author's note for the reviewer. }
-        message:
-          { type: [string, 'null'], description: The reviewer's message when sending it back. }
-        sentBackAt: { type: [string, 'null'], format: date-time }
-        openedAt:
-          type: [string, 'null']
-          format: date-time
-          description: |
-            When the reviewer first opened the post in this round. From then the author can no
-            longer edit it until it comes back (I6, ADR-133).
-        previous:
-          description: |
-            The title and body the reviewer saw when sending it back, so the dashboard can
-            highlight what changed since. Null before the first send-back.
-          oneOf:
-            - type: object
-              additionalProperties: false
-              required: [title, body]
-              properties:
-                title: { type: string }
-                body: { type: [string, 'null'] }
-            - type: 'null'
-        approvedBy:
-          oneOf:
-            - $ref: '#/components/schemas/ReviewActor'
-            - type: 'null'
-        approvedAt: { type: [string, 'null'], format: date-time }
-        comments:
-          type: array
-          items: { $ref: '#/components/schemas/InsightReviewComment' }
-
-    InsightReviewer:
-      type: object
-      additionalProperties: false
-      required: [id, name, person]
-      properties:
-        id: { $ref: '#/components/schemas/ObjectId' }
-        name: { type: string }
-        person:
-          oneOf:
-            - $ref: '#/components/schemas/ObjectId'
-            - type: 'null'
-          description: Their People profile, for the picker's photo and title.
-
-    InsightSubmitRequest:
-      type: object
-      additionalProperties: false
-      required: [reviewer]
-      properties:
-        reviewer: { $ref: '#/components/schemas/ObjectId' }
-        note: { type: [string, 'null'], maxLength: 1000 }
-
-    InsightCommentRequest:
-      type: object
-      additionalProperties: false
-      required: [quote, body]
-      properties:
-        quote: { type: string, minLength: 1, maxLength: 2000 }
-        body: { type: string, minLength: 1, maxLength: 2000 }
-
-    InsightCommentUpdate:
-      type: object
-      additionalProperties: false
-      required: [resolved]
-      properties:
-        resolved: { type: boolean }
-
-    InsightSendBackRequest:
-      type: object
-      additionalProperties: false
-      required: [message]
-      properties:
-        message: { type: string, minLength: 1, maxLength: 2000 }
-
-    InsightApproveRequest:
-      type: object
-      additionalProperties: false
-      properties:
-        at:
-          type: [string, 'null']
-          format: date-time
-          description: A future time schedules the publish; absent or past publishes now.
-        notifyAuthor: { type: boolean, default: true }
-        showOnHome:
-          type: boolean
-          description: |
-            "Show on Home in Recent Publications" (I4-3, ADR-133): sets the post's `showOnHome`
-            with the approval, so it goes live with the post. Omit to leave it as it is.
 
     InsightBulkRequest:
       type: object
@@ -18592,7 +18250,6 @@ components:
         - newsletter
         - publication
         - seo
-        - review
         - categories
         - practiceAreas
         - topics
@@ -18648,11 +18305,6 @@ components:
             - $ref: '#/components/schemas/InsightPublicationWrite'
             - type: 'null'
         seo: { $ref: '#/components/schemas/InsightSeoWrite' }
-        review:
-          oneOf:
-            - $ref: '#/components/schemas/InsightReview'
-            - type: 'null'
-          description: Read-only. Null until the post is first submitted for review (ADR-093).
         categories:
           type: array
           minItems: 1
@@ -22025,13 +21677,11 @@ components:
     NotificationType:
       type: string
       description: |
-        What a notification is about (ADR-081). `review_requested`, `comment_mention` and
-        `ai_unanswered` are defined now and raised once the features behind them exist.
+        What a notification is about (ADR-081). `ai_unanswered` is defined now and raised once
+        the feature behind it exists.
       enum:
         - new_enquiry
         - new_message
-        - review_requested
-        - comment_mention
         - ai_unanswered
         - upload_failed
         - legal_approval
@@ -22069,14 +21719,11 @@ components:
       type: object
       additionalProperties: false
       description: |
-        My account's "Notify me about" ticks (ADR-131): posts waiting for my review, mentions
-        in comments and failed uploads. Off stops that kind reaching me in the bell and by
-        email. Every other kind (enquiries, messages, legal approvals) always
-        reaches whoever it is routed to.
-      required: [review_requested, comment_mention, upload_failed]
+        My account's "Notify me about" tick (ADR-131, ADR-152): failed uploads. Off stops that
+        kind reaching me in the bell and by email. Every other kind (enquiries, messages, legal
+        approvals) always reaches whoever it is routed to.
+      required: [upload_failed]
       properties:
-        review_requested: { type: boolean }
-        comment_mention: { type: boolean }
         upload_failed: { type: boolean }
     NotificationRoute:
       type: object
@@ -22129,7 +21776,7 @@ components:
     SettingsNotifications:
       type: object
       additionalProperties: false
-      required: [enquiriesByOffice, messages, reviews, unansweredAi]
+      required: [enquiriesByOffice, messages, unansweredAi]
       description: |
         Site settings → Notifications (ADR-081). An enquiry for an office with no entry here, and
         a message when `messages` names nobody, go to the Intake accounts instead, so nothing is
@@ -22141,9 +21788,6 @@ components:
           description: One entry per office; an office appears at most once.
           items: { $ref: '#/components/schemas/OfficeNotificationRoute' }
         messages: { $ref: '#/components/schemas/NotificationRoute' }
-        reviews:
-          $ref: '#/components/schemas/NotificationRoute'
-          description: Told as well as the chosen reviewer when a post waits for review.
         unansweredAi: { $ref: '#/components/schemas/NotificationRoute' }
 
     AdminSearchResult:

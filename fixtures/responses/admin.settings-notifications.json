@@ -31,15 +31,6 @@
         "sms": false
       }
     },
-    "reviews": {
-      "users": [],
-      "emails": [],
-      "channels": {
-        "email": true,
-        "bell": true,
-        "sms": false
-      }
-    },
     "unansweredAi": {
       "users": [],
       "emails": [],

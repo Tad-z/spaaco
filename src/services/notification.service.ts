@@ -14,10 +14,10 @@ import type {
  * (ADR-081).
  *
  * Who hears comes from the live settings (`notifications`, by office for
- * enquiries) or from the event itself (a chosen reviewer, the uploader). Each
+ * enquiries) or from the event itself (the uploader). Each
  * user's own choices then narrow the channels, and extra inboxes in settings
  * get email only. SMS is a stored setting with no sender yet. A user can turn
- * off only the four kinds My account lists (ADR-131); every other kind always
+ * off only the kinds My account lists (ADR-131); every other kind always
  * reaches them.
  *
  * Best effort, like all mail here: the thing being announced has already
@@ -33,10 +33,6 @@ export interface NotifyPayloads {
     officeId: Types.ObjectId | null;
   };
   new_message: { reference: string; messageId: Types.ObjectId };
-  /** Raised by the review workflow (A3). */
-  review_requested: { insightId: Types.ObjectId; title: string; reviewerIds: Types.ObjectId[] };
-  /** Raised by inline comments (A3). */
-  comment_mention: { userIds: Types.ObjectId[]; where: string; link: string };
   /** Raised by the AI assistant, when it exists. */
   ai_unanswered: { count: number };
   /** Raised by bulk upload (A4) for the user who uploaded. */
@@ -106,18 +102,6 @@ async function contentFor<E extends NotificationType>(
         link: `/messages/${message.messageId.toHexString()}`,
       };
     }
-    case 'review_requested': {
-      const review = p as NotifyPayloads['review_requested'];
-      return {
-        title: 'A post is waiting for review',
-        body: review.title,
-        link: `/content/insights/${review.insightId.toHexString()}`,
-      };
-    }
-    case 'comment_mention': {
-      const mention = p as NotifyPayloads['comment_mention'];
-      return { title: 'You were mentioned in a comment', body: mention.where, link: mention.link };
-    }
     case 'legal_approval': {
       const approval = p as NotifyPayloads['legal_approval'];
       return {
@@ -179,18 +163,8 @@ async function recipientsFor<E extends NotificationType>(
     configured = fromRoute(entry);
   } else if (event === 'new_message') {
     configured = fromRoute((await liveRouting()).messages);
-  } else if (event === 'review_requested') {
-    const { reviewerIds } = payload as NotifyPayloads['review_requested'];
-    const route = fromRoute((await liveRouting()).reviews);
-    configured = { ...route, users: [...reviewerIds, ...route.users] };
   } else if (event === 'ai_unanswered') {
     configured = fromRoute((await liveRouting()).unansweredAi);
-  } else if (event === 'comment_mention') {
-    configured = {
-      users: (payload as NotifyPayloads['comment_mention']).userIds,
-      emails: [],
-      channels: BOTH,
-    };
   } else if (event === 'legal_approval') {
     configured = {
       users: (payload as NotifyPayloads['legal_approval']).userIds,
@@ -239,7 +213,7 @@ export async function notify<E extends NotificationType>(
     const emails = new Set<string>();
 
     for (const user of users) {
-      // Only My account's four kinds can be turned off (ADR-131).
+      // Only My account's kinds can be turned off (ADR-131).
       if (user.notificationPreferences?.[event] === false) continue;
       if (recipients.channels.bell) bell.push(user._id);
       if (recipients.channels.email && user.email) emails.add(user.email.toLowerCase());

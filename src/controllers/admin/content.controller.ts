@@ -22,7 +22,6 @@ import { toMeta } from '../../helpers/pagination.helper.js';
 import { readBody, readParams, readQuery } from '../../middlewares/validate.middleware.js';
 import { idParams } from '../../validators/common.validator.js';
 import { withTaggedPosts } from '../../services/practice-area-admin.service.js';
-import { markOpenedByReviewer } from '../../services/insight-review.service.js';
 import {
   adminCollectionParams,
   adminItemParams,
@@ -72,8 +71,6 @@ export async function listContentHandler(req: Request, res: Response): Promise<v
 
 export async function getContentHandler(req: Request, res: Response): Promise<void> {
   const { collection, id } = readParams(req, adminItemParams);
-  // The chosen reviewer opening a post in review locks it for its author (ADR-133).
-  if (collection === 'insights' && req.user) await markOpenedByReviewer(id, req.user.id);
   const doc = await getContentForAdmin(collection, id);
 
   res.json({ data: (await serialize(collection, [doc]))[0] });

@@ -38,6 +38,5 @@ export interface IOfficeNotificationRoute extends INotificationRoute {
 export interface ISettingsNotifications {
   enquiriesByOffice: IOfficeNotificationRoute[];
   messages: INotificationRoute;
-  reviews: INotificationRoute;
   unansweredAi: INotificationRoute;
 }

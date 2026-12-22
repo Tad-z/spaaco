@@ -38,9 +38,8 @@ export interface ActorContext {
 export interface ListOptions {
   readonly status?: 'draft' | 'published';
   readonly q?: string;
-  /** Insights only: one category, or one stage of review. */
+  /** Insights only: one category. */
   readonly category?: string;
-  readonly review?: 'in_review' | 'changes_requested' | 'approved';
   /** Stories only (ADR-121): the list's cause and year filters, and partner for its story count. */
   readonly cause?: string;
   readonly partner?: string;
@@ -87,7 +86,6 @@ export async function listContent(
 
   if (collection === 'insights') {
     if (options.category !== undefined) filter.categories = options.category;
-    if (options.review !== undefined) filter['review.state'] = options.review;
     if (options.practiceArea !== undefined) filter.practiceAreas = options.practiceArea;
     if (options.topic !== undefined) filter.topics = options.topic;
     if (options.untagged !== undefined) {

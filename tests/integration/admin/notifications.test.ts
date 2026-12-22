@@ -115,20 +115,16 @@ describe('my notification preferences', () => {
       .set('Authorization', auth());
     expect(initial.status).toBe(200);
     expectToMatchContract(initial, 'get', '/api/v1/admin/me/notification-preferences');
-    expect(initial.body.data).toEqual({
-      review_requested: true,
-      comment_mention: true,
-      upload_failed: true,
-    });
+    expect(initial.body.data).toEqual({ upload_failed: true });
 
     const res = await request(app)
       .put('/api/v1/admin/me/notification-preferences')
       .set('Authorization', auth())
-      .send({ ...initial.body.data, comment_mention: false });
+      .send({ upload_failed: false });
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expectToMatchContract(res, 'put', '/api/v1/admin/me/notification-preferences');
-    expect(res.body.data.comment_mention).toBe(false);
+    expect(res.body.data.upload_failed).toBe(false);
   });
 
   it('refuses a kind My account does not offer', async () => {
@@ -136,8 +132,6 @@ describe('my notification preferences', () => {
       .put('/api/v1/admin/me/notification-preferences')
       .set('Authorization', auth())
       .send({
-        review_requested: true,
-        comment_mention: true,
         upload_failed: true,
         new_message: false,
       });
@@ -172,7 +166,6 @@ describe('routing by office', () => {
         { office: lagos._id, ...route([me.user._id], ['lagosoffice@spaajibade.test']) },
       ],
       messages: route([], []),
-      reviews: route([], []),
       unansweredAi: route([], []),
     });
 
@@ -209,7 +202,6 @@ describe('PUT /api/v1/admin/settings/notifications', () => {
     await seedSettings({
       enquiriesByOffice: [],
       messages: empty,
-      reviews: empty,
       unansweredAi: empty,
     });
 
@@ -219,7 +211,6 @@ describe('PUT /api/v1/admin/settings/notifications', () => {
       .send({
         enquiriesByOffice: [{ office: lagos._id.toHexString(), ...route([me.user._id], []) }],
         messages: empty,
-        reviews: empty,
         unansweredAi: empty,
       });
 
@@ -249,7 +240,6 @@ describe('PUT /api/v1/admin/settings/notifications', () => {
           { office, ...empty },
         ],
         messages: empty,
-        reviews: empty,
         unansweredAi: empty,
       });
 

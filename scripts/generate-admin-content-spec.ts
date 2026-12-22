@@ -43,8 +43,6 @@ const READ_ONLY = [
   // Set by the leaver action (ADR-087) and computed from the closing rule (ADR-088).
   'leftAt',
   'closed',
-  // The review workflow's state, changed only by its own actions (ADR-093).
-  'review',
   // Counted on read (ADR-133).
   'taggedPosts',
   'draftState',
@@ -193,7 +191,6 @@ const COLLECTIONS: readonly CollectionSpec[] = [
     requiredOnCreate: ['title', 'categories'],
     listParams: [
       'InsightCategory',
-      'AdminInsightReview',
       'AdminInsightScheduled',
       'AdminInsightPracticeArea',
       'AdminInsightTopic',
@@ -218,7 +215,6 @@ const COLLECTIONS: readonly CollectionSpec[] = [
       newsletter: null,
       publication: null,
       seo: { title: null, description: null, ogImage: null },
-      review: null,
       categories: ['regulatory_updates'],
       practiceAreas: [],
       topics: [],

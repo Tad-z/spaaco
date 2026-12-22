@@ -637,9 +637,8 @@ export const adminItemParams = adminCollectionParams.extend({ id: objectId });
 export const listContentQuery = pagination.extend({
   status: z.enum(['draft', 'published']).optional(),
   q: z.string().trim().max(200).optional(),
-  // Insights only (ADR-092, ADR-093); other collections ignore them.
+  // Insights only (ADR-092); other collections ignore it.
   category: categoryKey.optional(),
-  review: z.enum(['in_review', 'changes_requested', 'approved']).optional(),
   // Stories only (ADR-121); other collections ignore them.
   cause: objectId.optional(),
   partner: objectId.optional(),

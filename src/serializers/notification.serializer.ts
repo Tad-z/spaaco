@@ -70,7 +70,6 @@ export function toSettingsNotifications(value: unknown): SettingsNotifications {
       ...toRoute(entry),
     })),
     messages: toRoute(stored.messages),
-    reviews: toRoute(stored.reviews),
     unansweredAi: toRoute(stored.unansweredAi),
   };
 }
