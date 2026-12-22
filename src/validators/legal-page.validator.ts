@@ -1,14 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { CONTENT_STATUSES } from '../constants/enums.js';
-import { objectId, richText } from './common.validator.js';
+import { richText } from './common.validator.js';
 import { sanitizeInline } from '../helpers/sanitize.helper.js';
-import {
-  inlineHtmlOf,
-  legalTargets,
-  refsIn,
-  renderLegalSections,
-} from '../helpers/legal-sections.helper.js';
+import { renderLegalSections } from '../helpers/legal-sections.helper.js';
 import type { LegalSection } from '../types/api.js';
 
 /** The longest legal body, in characters, before sanitising. */
@@ -74,14 +69,9 @@ const section = z
   })
   .strict();
 
-/**
- * Ids are unique within the page, table rows fit their columns, and every
- * cross-reference names a section or clause, so a reference can never point
- * at nothing on the live site.
- */
+/** Ids are unique within the page, and table rows fit their columns. */
 function checkSections(sections: readonly LegalSection[], ctx: z.RefinementCtx): void {
   const seen = new Set<string>();
-  const targets = legalTargets(sections);
 
   sections.forEach((s, i) => {
     const ids = [s.id, ...s.blocks.flatMap((b) => (b.type === 'clause' ? [b.id] : []))];
@@ -96,15 +86,6 @@ function checkSections(sections: readonly LegalSection[], ctx: z.RefinementCtx):
       const path = ['sections', i, 'blocks', j];
       if (b.type === 'table' && b.rows.some((row) => row.length !== b.columns.length)) {
         ctx.addIssue({ code: 'custom', path, message: 'every row needs one cell per column' });
-      }
-      for (const id of inlineHtmlOf(b).flatMap(refsIn)) {
-        if (!targets.has(id)) {
-          ctx.addIssue({
-            code: 'custom',
-            path,
-            message: `cross-reference to "${id}", which is not a section or clause of this page`,
-          });
-        }
       }
     });
   });
@@ -158,21 +139,6 @@ export const legalPageCreateSchema = z
   })
   .strict();
 
-/** `POST /admin/legal/:key/approval` (ADR-090). */
-export const legalApprovalSchema = z
-  .object({
-    approverId: objectId,
-    note: z.string().trim().max(1000).nullable().optional(),
-  })
-  .strict();
-
-/** `POST /admin/legal/:key/approval/send-back`. */
-export const legalSendBackSchema = z
-  .object({ note: z.string().trim().max(1000).nullable().optional() })
-  .strict();
-
 export type LegalKeyParams = z.infer<typeof legalKeyParams>;
 export type LegalPageWriteInput = z.infer<typeof legalPageWriteSchema>;
 export type LegalPageCreateInput = z.infer<typeof legalPageCreateSchema>;
-export type LegalApprovalInput = z.infer<typeof legalApprovalSchema>;
-export type LegalSendBackInput = z.infer<typeof legalSendBackSchema>;

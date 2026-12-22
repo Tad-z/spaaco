@@ -5,9 +5,8 @@
  * The live Terms of Use and Privacy Policy were pasted in as HTML. This reads
  * that HTML back into the structured shape the dashboard edits: each `<h2>`
  * starts a section, a leading "3.1" or an `<h3>14.1 …</h3>` starts a clause,
- * `<ul>` becomes bullets and `<table>` a table. "clause 7" and "Clause 3" in
- * the text become cross-references when that section or clause exists, so
- * they follow any later renumbering.
+ * `<ul>` becomes bullets and `<table>` a table. Cross-references stay as the
+ * plain text they are (ADR-153).
  *
  * **Dry run by default**: it prints the outline and changes nothing.
  *
@@ -23,7 +22,7 @@
  *
  * Over HTTP rather than to the database, like `publish-all.ts`, so the write is
  * validated, versioned and cached exactly as an editor's would be. Publishing
- * the draft is left to the firm's approver in the dashboard. A page that
+ * the draft is left to the firm in the dashboard. A page that
  * already has sections is skipped.
  */
 import { readFileSync } from 'node:fs';
@@ -51,7 +50,6 @@ export interface Conversion {
   readonly sections: Section[];
   /** Text the converter could not place; check it by hand. */
   readonly warnings: string[];
-  readonly references: number;
 }
 
 const BLOCK = /<(h2|h3|p|ul|ol|table)\b[^>]*>([\s\S]*?)<\/\1>/gi;
@@ -73,42 +71,6 @@ function table(inner: string): Json {
     [...row.matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((m) => (m[1] ?? '').trim())
   );
   return { type: 'table', columns: cells(head, 'th').map(plain), rows };
-}
-
-/** "clause 7", "Clause 3", "section 4.2" → a reference, when the target exists. */
-function linkReferences(sections: Section[]): number {
-  const ids = new Map<string, string>();
-  for (const section of sections) {
-    ids.set(section.id.slice(1), section.id);
-    for (const block of section.blocks) {
-      if (block.type === 'clause') {
-        const [, s, c] = /^s(\d+)c(\d+)$/.exec(String(block.id)) ?? [];
-        if (s !== undefined && c !== undefined) ids.set(`${s}.${c}`, String(block.id));
-      }
-    }
-  }
-
-  let count = 0;
-  const link = (html: string): string =>
-    html.replace(
-      /\b(clauses?|sections?)\s+(\d+(?:\.\d+)?)\b/gi,
-      (whole, word: string, n: string) => {
-        const id = ids.get(n);
-        if (id === undefined) return whole;
-        count += 1;
-        return `${word} {{ref:${id}}}`;
-      }
-    );
-
-  const visit = (blocks: Json[]): void => {
-    for (const block of blocks) {
-      if (block.type === 'paragraph') block.html = link(String(block.html));
-      if (block.type === 'bullets') block.items = (block.items as string[]).map(link);
-      if (block.type === 'clause') visit(block.blocks as Json[]);
-    }
-  };
-  for (const section of sections) visit(section.blocks);
-  return count;
 }
 
 /** The HTML of one legal page as sections, with stable ids `s3` and `s3c1`. */
@@ -175,7 +137,7 @@ export function htmlToLegalSections(html: string): Conversion {
   const tail = plain(source.slice(last));
   if (tail !== '') warnings.push(`loose text: ${tail}`);
 
-  return { sections, warnings, references: linkReferences(sections) };
+  return { sections, warnings };
 }
 
 function outline(conversion: Conversion): string {
@@ -188,7 +150,7 @@ function outline(conversion: Conversion): string {
   });
   return [
     ...lines,
-    `  ${String(conversion.sections.length)} sections, ${String(conversion.references)} cross-references`,
+    `  ${String(conversion.sections.length)} sections`,
     ...conversion.warnings.map((w) => `  ! ${w}`),
   ].join('\n');
 }

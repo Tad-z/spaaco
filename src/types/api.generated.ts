@@ -4396,89 +4396,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/legal/{key}/approvers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /**
-                 * @description Which legal page. A key that names no page is a 404.
-                 * @example terms
-                 */
-                key: components["parameters"]["LegalKey"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Who can approve a legal page
-         * @description Active accounts with `publish_pages`, by name, for the "Send for approval" picker
-         *     (ADR-090).
-         */
-        get: operations["listLegalApprovers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/legal/{key}/approval": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /**
-                 * @description Which legal page. A key that names no page is a 404.
-                 * @example terms
-                 */
-                key: components["parameters"]["LegalKey"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Send a legal page's changes for approval
-         * @description Names an approver (one of `GET …/approvers`) with a note, and tells them (ADR-090).
-         *     Replaces any request already waiting. Legal pages go live only when someone with
-         *     `publish_pages` publishes them; publishing clears the request, and the version it
-         *     records names the publisher as the approver.
-         */
-        post: operations["requestLegalApproval"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/legal/{key}/approval/send-back": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /**
-                 * @description Which legal page. A key that names no page is a 404.
-                 * @example terms
-                 */
-                key: components["parameters"]["LegalKey"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Send a legal page's changes back unapproved
-         * @description Clears the waiting request and tells whoever sent it, with an optional note (ADR-090).
-         *     The changes stay as a draft. Nothing waiting is a 409.
-         */
-        post: operations["sendBackLegalApproval"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/legal/{key}/publish": {
         parameters: {
             query?: never;
@@ -4549,9 +4466,9 @@ export interface paths {
         };
         /**
          * Get a legal page in its editable shape
-         * @description Minus `id`, `key`, `revision`, `updatedAt`, `draftState`, `publishedAt` and `approval`,
-         *     the body is a valid PUT body. Changing `status` in a PUT (publishing or withdrawing)
-         *     needs `publish_pages` (ADR-090).
+         * @description Minus `id`, `key`, `revision`, `updatedAt`, `draftState` and `publishedAt`, the body is
+         *     a valid PUT body. Changing `status` in a PUT (publishing or withdrawing) needs
+         *     `publish_pages`, as publishing does (ADR-153).
          */
         get: operations["getAdminLegalPage"];
         /**
@@ -8068,8 +7985,8 @@ export interface components {
              */
             body: string;
             /**
-             * @description The page's sections, numbered by their place (ADR-089), with cross-references
-             *     resolved to links. Empty for a page not yet converted to sections, whose `body`
+             * @description The page's sections, numbered by their place (ADR-089). Cross-references are
+             *     plain text (ADR-153). Empty for a page not yet converted to sections, whose `body`
              *     is its HTML as written.
              */
             sections: components["schemas"]["NumberedLegalSection"][];
@@ -8086,8 +8003,8 @@ export interface components {
             /** @enum {string} */
             type: "paragraph";
             /**
-             * @description Inline HTML (links, bold, italics). `{{ref:ID}}` is a cross-reference to the
-             *     section or clause with that `id`, written as its number (ADR-089).
+             * @description Inline HTML (links, bold, italics). A cross-reference is plain text written by
+             *     hand, such as "clause 3.1" (ADR-153).
              */
             html: string;
         };
@@ -8117,8 +8034,8 @@ export interface components {
         };
         LegalBlock: components["schemas"]["LegalParagraph"] | components["schemas"]["LegalBullets"] | components["schemas"]["LegalTable"] | components["schemas"]["LegalClause"];
         /**
-         * @description A section's or clause's stable id, for cross-references. Unique within the page. Left
-         *     out on a write, the server assigns one.
+         * @description A section's or clause's stable id. Unique within the page. Left out on a write, the
+         *     server assigns one.
          */
         LegalPartId: string;
         /** @description One numbered section of a legal page; its number is its place (ADR-089). */
@@ -10378,32 +10295,13 @@ export interface components {
              *     first published through the API. Read-only.
              */
             publishedAt: string | null;
-            /** @description The change waiting for approval (ADR-090), or null. Read-only. */
-            approval: components["schemas"]["LegalApproval"] | null;
             /** Format: date-time */
             updatedAt: string;
         };
-        LegalApproval: {
-            approverId: components["schemas"]["ObjectId"];
-            approverName: string;
-            requestedById: string | null;
-            requestedByName: string | null;
-            note: string | null;
-            /** Format: date-time */
-            requestedAt: string;
-        };
-        LegalApprovalRequest: {
-            approverId: components["schemas"]["ObjectId"];
-            note?: string | null;
-        };
-        LegalApprover: {
-            id: components["schemas"]["ObjectId"];
-            name: string;
-        };
         /**
          * @description The whole page. What a GET returns, minus `id`, `key`, `revision`, `updatedAt`,
-         *     `draftState`, `publishedAt` and `approval`. With `sections`, `body` is ignored and
-         *     rebuilt from them (ADR-089).
+         *     `draftState` and `publishedAt`. With `sections`, `body` is ignored and rebuilt from
+         *     them (ADR-089).
          */
         LegalPageWrite: {
             /** @enum {string} */
@@ -10429,8 +10327,7 @@ export interface components {
             /**
              * @description "Copy the text of 13. Cookies from the Privacy Policy into section 2" (L5, ADR-137):
              *     the blocks of section `section` (its id) of the live legal page `from` replace those
-             *     of the new page's section number `into`. Cross-references in the copied text become
-             *     plain numbers, as they read on that page.
+             *     of the new page's section number `into`.
              */
             copy?: {
                 from: components["schemas"]["LegalPageKey"];
@@ -10917,7 +10814,7 @@ export interface components {
          *     the feature behind it exists.
          * @enum {string}
          */
-        NotificationType: "new_enquiry" | "new_message" | "ai_unanswered" | "upload_failed" | "legal_approval";
+        NotificationType: "new_enquiry" | "new_message" | "ai_unanswered" | "upload_failed";
         /** @description One item in a user's bell. */
         Notification: {
             id: components["schemas"]["ObjectId"];
@@ -10942,8 +10839,8 @@ export interface components {
         };
         /**
          * @description My account's "Notify me about" tick (ADR-131, ADR-152): failed uploads. Off stops that
-         *     kind reaching me in the bell and by email. Every other kind (enquiries, messages, legal
-         *     approvals) always reaches whoever it is routed to.
+         *     kind reaching me in the bell and by email. Every other kind (enquiries and messages)
+         *     always reaches whoever it is routed to.
          */
         NotificationPreferences: {
             upload_failed: boolean;
@@ -19504,111 +19401,6 @@ export interface operations {
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    listLegalApprovers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /**
-                 * @description Which legal page. A key that names no page is a 404.
-                 * @example terms
-                 */
-                key: components["parameters"]["LegalKey"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The possible approvers. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "data": [
-                     *         {
-                     *           "id": "6650a1f2c3d4e5f6a7b8c9d0",
-                     *           "name": "Managing Partner"
-                     *         }
-                     *       ]
-                     *     }
-                     */
-                    "application/json": {
-                        data: components["schemas"]["LegalApprover"][];
-                    };
-                };
-            };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    requestLegalApproval: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /**
-                 * @description Which legal page. A key that names no page is a 404.
-                 * @example terms
-                 */
-                key: components["parameters"]["LegalKey"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                /**
-                 * @example {
-                 *       "approverId": "6650a1f2c3d4e5f6a7b8c9d0",
-                 *       "note": "Shortens how long we keep enquiry records."
-                 *     }
-                 */
-                "application/json": components["schemas"]["LegalApprovalRequest"];
-            };
-        };
-        responses: {
-            200: components["responses"]["AdminLegalPage"];
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    sendBackLegalApproval: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /**
-                 * @description Which legal page. A key that names no page is a 404.
-                 * @example terms
-                 */
-                key: components["parameters"]["LegalKey"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": {
-                    note?: string | null;
-                };
-            };
-        };
-        responses: {
-            200: components["responses"]["AdminLegalPage"];
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
         };

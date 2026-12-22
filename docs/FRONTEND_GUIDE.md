@@ -404,7 +404,7 @@ This is the "Save draft" and "Publish" pair in every editor of the designs (ADR-
 - **Practice areas:** the create wizard can send just `{ title }`, plus `keyContacts`; **Duplicate** and **Archive** are `POST …/duplicate` and `POST …/archive`.
 - **Our People:** directory groups and card options are on `/admin/pages/people`. **Mark as left** is `GET` then `POST /admin/people/{id}/leave`. Guest authors live at `/admin/guest-authors`.
 - **Careers:** jobs gain the apply fields and `autoClose`; the admin list item has a computed `closed` for the Open and Closed tabs. `workMode` is optional.
-- **Legal pages:** `GET /admin/legal` for the list, `POST /admin/legal` for a new page from a template, `sections` in the editor. **Send for approval** is `POST /admin/legal/{key}/approval` (with the approver picked from `…/approvers`); the approver sends it back with `…/approval/send-back` or simply publishes. `approval` and `publishedAt` are read-only: leave them out of a PUT. Only someone with `publish_pages` can change a legal page's `status`. Notification preferences gain `legal_approval`.
+- **Legal pages:** `GET /admin/legal` for the list, `POST /admin/legal` for a new page from a template, `sections` in the editor. Publishing is just publishing (`POST /admin/legal/{key}/publish`); there is no approval step (ADR-153). Cross-references are plain text the editor types, such as "clause 3.1"; sections and clauses are still numbered automatically. `publishedAt` is read-only: leave it out of a PUT. Only someone with `publish_pages` can change a legal page's `status`.
 
 ### The rest of the dashboard
 

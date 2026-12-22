@@ -18,11 +18,10 @@ const html = `<!-- title: Terms -->
 <tbody><tr><th>Consent</th><td>A person&#x27;s wishes.</td></tr></tbody></table>`;
 
 describe('htmlToLegalSections', () => {
-  it('reads sections, clauses, bullets and tables, and links clause references', () => {
-    const { sections, warnings, references } = htmlToLegalSections(html);
+  it('reads sections, clauses, bullets and tables, leaving references as written', () => {
+    const { sections, warnings } = htmlToLegalSections(html);
 
     expect(warnings).toEqual([]);
-    expect(references).toBe(2);
     expect(sections.map((s) => s.heading)).toEqual([
       'About',
       'Legal Information',
@@ -30,7 +29,7 @@ describe('htmlToLegalSections', () => {
       'Glossary',
     ]);
     expect(sections[0]?.blocks).toEqual([
-      { type: 'paragraph', html: 'Restrictions are set out in clause {{ref:s2}}.' },
+      { type: 'paragraph', html: 'Restrictions are set out in clause 2.' },
     ]);
     expect(sections[1]?.blocks).toEqual([
       {
@@ -51,7 +50,7 @@ describe('htmlToLegalSections', () => {
     ]);
     expect(sections[2]?.blocks[0]).toMatchObject({
       heading: 'Entire Agreement',
-      blocks: [{ type: 'paragraph', html: 'The entire agreement. Clause {{ref:s2c2}} applies.' }],
+      blocks: [{ type: 'paragraph', html: 'The entire agreement. Clause 2.2 applies.' }],
     });
     expect(sections[3]?.blocks).toEqual([
       {

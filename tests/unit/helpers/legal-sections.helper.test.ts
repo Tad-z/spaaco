@@ -34,7 +34,7 @@ const sections: LegalSection[] = [
 ];
 
 describe('legal sections', () => {
-  it('numbers clauses within their section and resolves references to them', () => {
+  it('numbers clauses within their section, and reads an old reference token as its number', () => {
     const [first] = numberLegalSections(sections);
 
     expect(first?.blocks.map((b) => ('number' in b ? b.number : b.type))).toEqual([
@@ -44,14 +44,14 @@ describe('legal sections', () => {
     ]);
     expect(first?.blocks[0]).toEqual({
       type: 'paragraph',
-      html: 'Read with clause <a href="#clause-1-2">1.2</a>.',
+      html: 'Read with clause 1.2.',
     });
   });
 
   it('renders headings, headed and untitled clauses and tables as the body HTML', () => {
     expect(renderLegalSections(sections)).toBe(
       '<h2 id="section-1">1. General Provisions</h2>' +
-        '<p>Read with clause <a href="#clause-1-2">1.2</a>.</p>' +
+        '<p>Read with clause 1.2.</p>' +
         '<h3 id="clause-1-1">1.1 Entire Agreement</h3><p>One.</p>' +
         '<p id="clause-1-2">1.2</p><ul><li>x</li></ul>\n' +
         '<h2 id="section-2">2. Terms &amp; Definitions</h2>' +

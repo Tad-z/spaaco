@@ -68,7 +68,7 @@ export interface SingletonConfig {
   readonly publishesOnWrite?: (next: Record<string, unknown>) => boolean;
   /**
    * Server-owned fields a publish sets: a legal page's "Last updated" date
-   * (ADR-089), and clearing its approval request (ADR-090).
+   * (ADR-089).
    */
   readonly publishSets?: () => Record<string, unknown>;
 }
@@ -100,7 +100,7 @@ export const legalPageConfig = (key: string): SingletonConfig => ({
   draft: { entity: 'legalPage', key },
   stages: (live, next) => live.status === 'published' && next.status === 'published',
   publishesOnWrite: (next) => next.status === 'published',
-  publishSets: () => ({ publishedAt: new Date(), approval: null }),
+  publishSets: () => ({ publishedAt: new Date() }),
 });
 
 export const settingsConfig = (): SingletonConfig => ({
@@ -122,6 +122,7 @@ export const SINGLETON_META: ReadonlySet<string> = new Set([
   'updatedAt',
   'draftState',
   'publishedAt',
+  // A legal page's old approval request (ADR-153): left on stored pages, never written.
   'approval',
   // The settings' previews (ADR-143): read-only, ignored if sent back.
   '_expanded',

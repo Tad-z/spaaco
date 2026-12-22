@@ -1,15 +1,9 @@
-import type {
-  LegalApproval,
-  LegalPage,
-  LegalPageAdmin,
-  LegalPageListItem,
-  LegalSection,
-} from '../types/api.js';
+import type { LegalPage, LegalPageAdmin, LegalPageListItem, LegalSection } from '../types/api.js';
 import { toDraftState } from './draft-state.serializer.js';
 import type { ILegalPage } from '../interfaces/legal-page.interface.js';
 import type { ContentStatus } from '../constants/enums.js';
 import { CONTENT_STATUSES } from '../constants/enums.js';
-import { numberLegalSections } from '../helpers/legal-sections.helper.js';
+import { numberLegalSections, withPlainReferences } from '../helpers/legal-sections.helper.js';
 import type { StoredSingleton } from './admin-singleton.serializer.js';
 
 const ISO = (value: unknown): string =>
@@ -31,22 +25,6 @@ const isStatus = (value: unknown): value is ContentStatus =>
  */
 const sectionsOf = (value: unknown): LegalSection[] =>
   Array.isArray(value) ? (value as LegalSection[]) : [];
-
-const stringOrNull = (value: unknown): string | null => (typeof value === 'string' ? value : null);
-
-/** The change waiting for approval (ADR-090), as plain values from the service. */
-function approvalOf(value: unknown): LegalApproval | null {
-  if (typeof value !== 'object' || value === null) return null;
-  const a = value as Record<string, unknown>;
-  return {
-    approverId: String(a.approver),
-    approverName: String(a.approverName),
-    requestedById: stringOrNull(a.requestedBy),
-    requestedByName: stringOrNull(a.requestedByName),
-    note: stringOrNull(a.note),
-    requestedAt: ISO(a.requestedAt),
-  };
-}
 
 /** A stored legal page that is not what the model guarantees is a fault, not a payload. */
 class MalformedLegalPageError extends Error {
@@ -71,8 +49,8 @@ export const toLegalPage = (page: ILegalPage): LegalPage => ({
 });
 
 /**
- * The editable shape. Minus `id`, `key`, `revision`, `updatedAt`, `draftState`,
- * `publishedAt` and `approval`, it is a valid PUT body — `status` included, since that is
+ * The editable shape. Minus `id`, `key`, `revision`, `updatedAt`, `draftState`
+ * and `publishedAt`, it is a valid PUT body — `status` included, since that is
  * how a legal page is published or withdrawn (ADR-057).
  *
  * The singleton service hands over plain values, so each field is narrowed
@@ -95,10 +73,10 @@ export function toAdminLegalPage(doc: StoredSingleton): LegalPageAdmin {
     status,
     title,
     body,
-    sections: sectionsOf(doc.sections),
+    // Old cross-reference tokens read as plain text, so the next save stores it (ADR-153).
+    sections: withPlainReferences(sectionsOf(doc.sections)),
     noindex: doc.noindex !== false,
     publishedAt: isoOrNull(doc.publishedAt),
-    approval: approvalOf(doc.approval),
     updatedAt: ISO(doc.updatedAt),
   };
 }

@@ -264,7 +264,6 @@ export type BrokenLinkFixResult = Schemas['BrokenLinkFixResult'];
 export type LegalPageAdmin = Schemas['LegalPageAdmin'];
 export type LegalPageListItem = Schemas['LegalPageListItem'];
 export type LegalTemplate = Schemas['LegalTemplate'];
-export type LegalApproval = Schemas['LegalApproval'];
 export type LegalPageWrite = Schemas['LegalPageWrite'];
 
 // Submissions (personal data; see .claude/rules/submissions.md).

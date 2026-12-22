@@ -28,21 +28,6 @@ const legalPageSchema = new Schema<ILegalPage>(
     sections: { type: Schema.Types.Mixed, default: () => [] },
     noindex: { type: Boolean, default: true },
     publishedAt: { type: Date, default: null },
-    /** Server-owned: set by "Send for approval", never by a PUT (ADR-090). */
-    approval: {
-      type: new Schema(
-        {
-          approver: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-          approverName: { type: String, required: true },
-          requestedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
-          requestedByName: { type: String, default: null },
-          note: { type: String, default: null, maxlength: 1000 },
-          requestedAt: { type: Date, required: true },
-        },
-        { _id: false, strict: 'throw' }
-      ),
-      default: null,
-    },
     status: { type: String, required: true, enum: CONTENT_STATUSES.values, default: 'draft' },
     revision: { type: Number, default: 0 },
   },

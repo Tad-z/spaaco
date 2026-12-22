@@ -37,17 +37,6 @@ export interface NotifyPayloads {
   ai_unanswered: { count: number };
   /** Raised by bulk upload (A4) for the user who uploaded. */
   upload_failed: { userId: Types.ObjectId; fileCount: number };
-  /**
-   * A legal page change sent to its approver, or sent back to whoever asked
-   * (ADR-090). `note` is the sender's own note to a colleague.
-   */
-  legal_approval: {
-    userIds: Types.ObjectId[];
-    key: string;
-    title: string;
-    note: string | null;
-    sentBack: boolean;
-  };
 }
 
 interface Content {
@@ -100,16 +89,6 @@ async function contentFor<E extends NotificationType>(
         title: `New message ${message.reference}`,
         body: null,
         link: `/messages/${message.messageId.toHexString()}`,
-      };
-    }
-    case 'legal_approval': {
-      const approval = p as NotifyPayloads['legal_approval'];
-      return {
-        title: approval.sentBack
-          ? `${approval.title}: your change was sent back`
-          : `${approval.title} is waiting for your approval`,
-        body: approval.note,
-        link: `/legal/${approval.key}`,
       };
     }
     case 'ai_unanswered': {
@@ -165,12 +144,6 @@ async function recipientsFor<E extends NotificationType>(
     configured = fromRoute((await liveRouting()).messages);
   } else if (event === 'ai_unanswered') {
     configured = fromRoute((await liveRouting()).unansweredAi);
-  } else if (event === 'legal_approval') {
-    configured = {
-      users: (payload as NotifyPayloads['legal_approval']).userIds,
-      emails: [],
-      channels: BOTH,
-    };
   } else if (event === 'upload_failed') {
     configured = {
       users: [(payload as NotifyPayloads['upload_failed']).userId],

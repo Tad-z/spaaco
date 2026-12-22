@@ -1,5 +1,5 @@
-import { Types } from 'mongoose';
-import { LegalPage, User } from '../models/index.js';
+import type { Types } from 'mongoose';
+import { LegalPage } from '../models/index.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../core/errors.js';
 import { copySectionBlocks } from '../helpers/legal-sections.helper.js';
 import { publishedFilter } from '../helpers/published-filter.helper.js';
@@ -8,13 +8,7 @@ import type { ILegalPage } from '../interfaces/legal-page.interface.js';
 import type { LegalSection } from '../types/api.js';
 import { LEGAL_TEMPLATES } from '../constants/legal-templates.js';
 import { legalPageWriteSchema } from '../validators/legal-page.validator.js';
-import type {
-  LegalApprovalInput,
-  LegalPageCreateInput,
-} from '../validators/legal-page.validator.js';
-import type { ILegalApproval } from '../interfaces/legal-page.interface.js';
-import { withPermissions } from './role.service.js';
-import { notify } from './notification.service.js';
+import type { LegalPageCreateInput } from '../validators/legal-page.validator.js';
 import { record } from './audit.service.js';
 import { invalidateEntity } from './cache.service.js';
 import { getSingleton, legalPageConfig } from './singleton.service.js';
@@ -118,116 +112,9 @@ export async function createLegalPage(
   return getSingleton(legalPageConfig(input.key));
 }
 
-// --- approval (ADR-090) ---
-
-export interface Approver {
-  readonly id: string;
-  readonly name: string;
-}
-
-async function assertLegalPage(key: string): Promise<{ title: string }> {
-  const page = await LegalPage.findOne({ key }).select('title').lean<{ title: string } | null>();
-  if (!page) throw new NotFoundError('Legal page');
-  return page;
-}
-
-/** Who may approve a legal page: active accounts that can publish it. */
-export async function listLegalApprovers(key: string): Promise<Approver[]> {
-  await assertLegalPage(key);
-  const users = await User.find({ isActive: true, invitePending: { $ne: true } })
-    .select('name role')
-    .sort({ name: 1 })
-    .lean<{ _id: Types.ObjectId; name: string; role: string }[]>();
-
-  return (await withPermissions(users))
-    .filter((user) => user.permissions.includes('publish_pages'))
-    .map((user) => ({ id: user._id.toHexString(), name: user.name }));
-}
-
-const userName = async (id: Types.ObjectId): Promise<string | null> =>
-  (await User.findById(id).select('name').lean<{ name: string } | null>())?.name ?? null;
-
 /**
- * Send the page's changes to an approver with a note. It replaces any request
- * already waiting; the page goes live only when someone who can publish it
- * publishes it.
- */
-export async function requestLegalApproval(
-  key: string,
-  input: LegalApprovalInput,
-  actorId: Types.ObjectId
-): Promise<SingletonDoc> {
-  const page = await assertLegalPage(key);
-  const approver = (await listLegalApprovers(key)).find((user) => user.id === input.approverId);
-  if (!approver) {
-    throw new ValidationError('The approver cannot publish legal pages', [
-      { path: 'approverId', message: 'not an active account with publish_pages' },
-    ]);
-  }
-
-  const approval: ILegalApproval = {
-    approver: new Types.ObjectId(approver.id),
-    approverName: approver.name,
-    requestedBy: actorId,
-    requestedByName: await userName(actorId),
-    note: input.note ?? null,
-    requestedAt: new Date(),
-  };
-  await LegalPage.updateOne({ key }, { $set: { approval } }, { runValidators: true });
-
-  await record({
-    actor: actorId,
-    action: 'legalPage.requestApproval',
-    entity: 'LegalPage',
-    meta: { key, approver: approver.id },
-  });
-  await notify('legal_approval', {
-    userIds: [approval.approver],
-    key,
-    title: page.title,
-    note: approval.note,
-    sentBack: false,
-  });
-
-  return getSingleton(legalPageConfig(key));
-}
-
-/** Send the changes back unpublished, telling whoever asked. They stay as a draft. */
-export async function sendBackLegalApproval(
-  key: string,
-  note: string | null,
-  actorId: Types.ObjectId
-): Promise<SingletonDoc> {
-  const page = await LegalPage.findOne({ key })
-    .select('title approval')
-    .lean<{ title: string; approval?: ILegalApproval | null } | null>();
-  if (!page) throw new NotFoundError('Legal page');
-  if (!page.approval) throw new ConflictError('Nothing is waiting for approval');
-
-  await LegalPage.updateOne({ key }, { $set: { approval: null } });
-
-  await record({
-    actor: actorId,
-    action: 'legalPage.sendBack',
-    entity: 'LegalPage',
-    meta: { key },
-  });
-  if (page.approval.requestedBy) {
-    await notify('legal_approval', {
-      userIds: [page.approval.requestedBy],
-      key,
-      title: page.title,
-      note,
-      sentBack: true,
-    });
-  }
-
-  return getSingleton(legalPageConfig(key));
-}
-
-/**
- * Publishing a legal page is approving it (ADR-090), so a PUT that would put
- * it live or take it down needs `publish_pages`, like the publish route.
+ * A PUT that would put a legal page live or take it down needs
+ * `publish_pages`, like the publish route (ADR-153).
  * Editing a published page only stages a draft, so that stays open.
  */
 export async function assertLegalStatusChangeAllowed(
@@ -239,6 +126,8 @@ export async function assertLegalStatusChangeAllowed(
   if (canPublish || typeof nextStatus !== 'string') return;
   const current = await getSingleton(legalPageConfig(key));
   if (current.status !== nextStatus) {
-    throw new ForbiddenError('Only an approver can publish or withdraw a legal page');
+    throw new ForbiddenError(
+      'Only someone who can publish pages can publish or withdraw a legal page'
+    );
   }
 }

@@ -1,19 +1,5 @@
-import type { Types } from 'mongoose';
 import type { ContentStatus } from '../constants/enums.js';
 import type { LegalSection } from '../types/api.js';
-
-/**
- * A change sent for approval (ADR-090). Names are kept as they were when it
- * was sent, so the request reads the same if an account is renamed.
- */
-export interface ILegalApproval {
-  approver: Types.ObjectId;
-  approverName: string;
-  requestedBy: Types.ObjectId | null;
-  requestedByName: string | null;
-  note: string | null;
-  requestedAt: Date;
-}
 
 /**
  * A legal page: the Terms of Use, the Privacy Policy, or one added from the
@@ -36,8 +22,6 @@ export interface ILegalPage {
   noindex?: boolean;
   /** When the live version was published: the "Last updated" date. */
   publishedAt?: Date | null;
-  /** The change waiting for approval, if any; cleared on publish or send-back. */
-  approval?: ILegalApproval | null;
   status: ContentStatus;
   revision: number;
   createdAt: Date;

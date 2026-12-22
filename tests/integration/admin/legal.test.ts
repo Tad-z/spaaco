@@ -6,12 +6,12 @@ import { setupTestDb } from '../../support/setup-db.js';
 import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
 import { runSeed } from '../../../scripts/seed.js';
-import { Notification, Role } from '../../../src/models/index.js';
+import { Role } from '../../../src/models/index.js';
 
 /**
  * Legal pages in numbered sections (ADR-089): the list, a new page from the
- * template, numbering that follows the sections' places, and approval
- * (ADR-090).
+ * template, and numbering that follows the sections' places. Publishing is
+ * publishing (ADR-153).
  */
 
 setupTestDb();
@@ -34,7 +34,7 @@ type Json = Record<string, unknown>;
 
 /** The editable body: what a GET returns, minus the fields the server owns. */
 const editable = (data: Json): Json => {
-  const { id, key, revision, updatedAt, draftState, publishedAt, approval, ...rest } = data;
+  const { id, key, revision, updatedAt, draftState, publishedAt, ...rest } = data;
   return rest;
 };
 
@@ -109,7 +109,7 @@ describe('numbered sections', () => {
       .set('If-Match', String(revision))
       .send(body);
 
-  it('renumbers sections, clauses and cross-references when a section is inserted', async () => {
+  it('renumbers sections and clauses when one is inserted, old reference tokens as plain numbers', async () => {
     const terms = await getTerms();
     const sections = terms.sections as Json[];
     const inserted = {
@@ -135,16 +135,13 @@ describe('numbered sections', () => {
     expectToMatchContract(res, 'get', '/api/v1/legal/{key}');
     const [first, , , legalInfo, assistant] = res.body.data.sections as Json[];
     expect(first).toMatchObject({ number: '1', anchor: 'section-1' });
-    expect((first?.blocks as Json[])[0]).toEqual({
-      type: 'paragraph',
-      html: 'See clause <a href="#clause-4-2">4.2</a>. ',
-    });
+    expect((first?.blocks as Json[])[0]).toEqual({ type: 'paragraph', html: 'See clause 4.2. ' });
     expect(legalInfo).toMatchObject({
       number: '4',
       heading: 'Legal Information and No Lawyer-Client Relationship',
     });
-    // "Clause 3 applies…" in the Assistant section now reads "Clause 4".
-    expect(JSON.stringify(assistant)).toContain('Clause <a href=\\"#section-4\\">4</a>');
+    // Cross-references are written by hand, so "Clause 3 applies…" is left as written.
+    expect(JSON.stringify(assistant)).toContain('Clause 3 applies');
     expect(res.body.data.body).toContain('<h2 id="section-5">5. Automated Chat Assistant</h2>');
     expect(res.body.data.updatedAt).toBe(published.body.data.publishedAt);
   });
@@ -166,11 +163,11 @@ describe('numbered sections', () => {
     expect(res.body.data[0]).toMatchObject({ sectionCount: 4, note: 'First published' });
   });
 
-  it('returns 400 for a cross-reference to nothing on the page', async () => {
+  it('returns 400 for a table row that does not fit its columns', async () => {
     const terms = await getTerms();
     const broken = {
       heading: 'Broken',
-      blocks: [{ type: 'paragraph', html: 'See clause {{ref:nowhere}}.' }],
+      blocks: [{ type: 'table', columns: ['Term', 'Definition'], rows: [['Only one']] }],
     };
 
     const res = await put(
@@ -184,62 +181,7 @@ describe('numbered sections', () => {
   });
 });
 
-describe('approval (ADR-090)', () => {
-  it('sends a change to an approver, who is told, and sends it back to the requester', async () => {
-    const approver = await createTestUser({ role: 'business_dev' });
-    const approverId = approver.user._id.toHexString();
-
-    const approvers = await request(app)
-      .get('/api/v1/admin/legal/terms/approvers')
-      .set('Authorization', auth());
-    expectToMatchContract(approvers, 'get', '/api/v1/admin/legal/{key}/approvers');
-    expect(approvers.body.data).toContainEqual({ id: approverId, name: 'Test User' });
-
-    const sent = await request(app)
-      .post('/api/v1/admin/legal/terms/approval')
-      .set('Authorization', auth())
-      .send({ approverId, note: 'Shortens retention.' });
-    expect(sent.status, JSON.stringify(sent.body)).toBe(200);
-    expectToMatchContract(sent, 'post', '/api/v1/admin/legal/{key}/approval');
-    expect(sent.body.data.approval).toMatchObject({ approverId, note: 'Shortens retention.' });
-    expect(await Notification.countDocuments({ user: approver.user._id })).toBe(1);
-
-    const back = await request(app)
-      .post('/api/v1/admin/legal/terms/approval/send-back')
-      .set('Authorization', `Bearer ${approver.token}`)
-      .send({ note: 'Keep the old period.' });
-    expect(back.status).toBe(200);
-    expectToMatchContract(back, 'post', '/api/v1/admin/legal/{key}/approval/send-back');
-    expect(back.body.data.approval).toBeNull();
-
-    const again = await request(app)
-      .post('/api/v1/admin/legal/terms/approval/send-back')
-      .set('Authorization', auth())
-      .send({});
-    expect(again.status).toBe(409);
-  });
-
-  it('returns 400 for an approver who cannot publish', async () => {
-    const author = await createTestUser({ role: 'hr' });
-
-    const res = await request(app)
-      .post('/api/v1/admin/legal/terms/approval')
-      .set('Authorization', auth())
-      .send({ approverId: author.user._id.toHexString() });
-
-    expect(res.status).toBe(400);
-    expectToMatchContract(res, 'post', '/api/v1/admin/legal/{key}/approval');
-  });
-
-  it('returns 404 for approvers of a page that does not exist', async () => {
-    const res = await request(app)
-      .get('/api/v1/admin/legal/nowhere/approvers')
-      .set('Authorization', auth());
-
-    expect(res.status).toBe(404);
-    expectToMatchContract(res, 'get', '/api/v1/admin/legal/{key}/approvers');
-  });
-
+describe('publishing (ADR-153)', () => {
   it('refuses a PUT that publishes or withdraws without publish_pages', async () => {
     await Role.create({ key: 'page_drafter', name: 'Page drafter', permissions: ['edit_pages'] });
     const drafter = await createTestUser({ role: 'page_drafter' });

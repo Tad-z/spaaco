@@ -289,14 +289,12 @@ export const NOTIFICATION_TYPES = {
     'new_message',
     'ai_unanswered',
     'upload_failed',
-    'legal_approval',
   ] as const satisfies readonly NotificationType[],
   labels: {
     new_enquiry: 'New mandate enquiries',
     new_message: 'New messages',
     ai_unanswered: 'Unanswered AI questions',
     upload_failed: 'Failed uploads',
-    legal_approval: 'Legal pages waiting for approval',
   } satisfies Record<NotificationType, string>,
 } as const;
 
