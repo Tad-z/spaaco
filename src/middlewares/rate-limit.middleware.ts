@@ -41,7 +41,6 @@ export const searchLimiter = build(RATE_LIMITS.search);
  */
 export const enquiryLimiter = build(RATE_LIMITS.forms);
 export const messageLimiter = build(RATE_LIMITS.forms);
-export const applicationLimiter = build(RATE_LIMITS.forms);
 export const newsletterLimiter = build(RATE_LIMITS.forms);
 export const unsubscribeLimiter = build(RATE_LIMITS.forms);
 

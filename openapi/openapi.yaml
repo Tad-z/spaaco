@@ -1084,53 +1084,6 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /api/v1/jobs/{id}/applications:
-    post:
-      tags: [Forms]
-      operationId: createApplication
-      summary: Apply for a job
-      description: |
-        Backs "Send your CV". Multipart, because it carries the CV file.
-
-        The CV must be a PDF or DOCX of at most 5 MB. The type is checked by magic bytes, not by
-        file extension, and the file is virus scanned before it is stored. Stored CVs are private
-        and are only ever served through short-lived signed URLs from the admin API.
-
-        Because multipart fields arrive as strings, `consent` is sent as the string `"true"`.
-
-        A submission with a non-empty `website` honeypot receives a 201 with a reference, and
-        nothing is stored.
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ApplicationRequest'
-            encoding:
-              cv:
-                contentType: >-
-                  application/pdf,
-                  application/vnd.openxmlformats-officedocument.wordprocessingml.document
-      responses:
-        '201':
-          $ref: '#/components/responses/SubmissionAccepted'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '413':
-          $ref: '#/components/responses/PayloadTooLarge'
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        '429':
-          $ref: '#/components/responses/RateLimited'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
   /api/v1/newsletter/subscriptions:
     post:
       tags: [Newsletter]
@@ -1605,7 +1558,7 @@ paths:
       summary: Change your own display name and notification address
       description: |
         The email set here is where this role's notifications go — enquiries
-        and messages for `business_dev`, job applications for `hr` — so the
+        and messages for `business_dev` — so the
         person holding the account sets it themselves rather than an
         administrator setting it for them (ADR-043).
 
@@ -2345,7 +2298,7 @@ paths:
       summary: Read the audit log
       description: |
         Requires `users_roles_settings`. Records privileged actions: publishing, deletes,
-        media replacement, and every view of a submission or a CV.
+        media replacement, and every view of a submission.
       security:
         - bearerAuth: []
       parameters:
@@ -2354,7 +2307,7 @@ paths:
         - name: action
           in: query
           required: false
-          description: Filter to one action, such as `application.cv.view`.
+          description: Filter to one action, such as `enquiry.view`.
           schema:
             type: string
             maxLength: 80
@@ -10736,212 +10689,6 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /api/v1/admin/applications:
-    get:
-      tags: [Admin submissions]
-      operationId: listApplications
-      summary: Job applications
-      description: |
-        Personal data, and the HR role's main working list. Filterable by
-        vacancy and hiring stage. CVs are not included at any size of listing.
-      security:
-        - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/ApplicationStatusFilter'
-        - name: job
-          in: query
-          required: false
-          description: Only applications for this vacancy.
-          schema: { $ref: '#/components/schemas/ObjectId' }
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PageSize'
-      responses:
-        '200':
-          description: A page of applications, newest first.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required: [data, meta]
-                properties:
-                  data:
-                    type: array
-                    items: { $ref: '#/components/schemas/ApplicationAdmin' }
-                  meta: { $ref: '#/components/schemas/PaginationMeta' }
-              examples:
-                applications:
-                  value:
-                    $ref: '../fixtures/responses/admin.applications.list.json'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
-  /api/v1/admin/applications/{id}:
-    parameters:
-      - $ref: '#/components/parameters/ObjectId'
-    get:
-      tags: [Admin submissions]
-      operationId: getApplication
-      summary: One application
-      description: |
-        Audit-logged. The CV is not included: it is fetched separately through a
-        short-lived signed URL, so each access is attributable on its own.
-      security:
-        - bearerAuth: []
-      responses:
-        '200':
-          $ref: '#/components/responses/AdminApplication'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-    patch:
-      tags: [Admin submissions]
-      operationId: updateApplication
-      summary: Move an application through the hiring stages
-      description: |
-        Status only. Everything the applicant submitted stays as they sent it.
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/ApplicationPatch' }
-            example:
-              status: shortlisted
-      responses:
-        '200':
-          $ref: '#/components/responses/AdminApplication'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
-  /api/v1/admin/applications/{id}/cv:
-    get:
-      tags: [Admin submissions]
-      operationId: getApplicationCv
-      summary: A short-lived link to the CV
-      description: |
-        CVs are never publicly served. This returns a signed URL valid for five
-        minutes, and every call is audit-logged with the actor — so who read
-        whose CV, and when, is always answerable.
-
-        A CV that has not passed the virus scan is refused with 409, whatever
-        its status: `pending` means the scan has not finished, and `infected`
-        means the file must never be handed to anybody.
-      security:
-        - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/ObjectId'
-      responses:
-        '200':
-          description: The link, and when it stops working.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required: [data]
-                properties:
-                  data: { $ref: '#/components/schemas/SignedFileUrl' }
-              example:
-                data:
-                  url: https://storage.example.com/cv/1a2b3c?signature=...&expires=1780000000
-                  expiresAt: '2026-06-01T12:05:00.000Z'
-                  filename: adaeze-nwosu-cv.pdf
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
-  /api/v1/files/cv/{key}:
-    get:
-      tags: [Admin submissions]
-      operationId: downloadSignedCv
-      summary: Redeem a signed CV link
-      description: |
-        Serves a CV to whoever holds a valid, unexpired signature. There is no
-        bearer token: the signature *is* the authorisation, exactly as with a
-        presigned S3 URL. It is issued only by `GET /admin/applications/{id}/cv`,
-        which is HR-only and audit-logged, it covers the key and the expiry, and
-        it stops working after five minutes.
-
-        This path exists **only** when the API runs on the `local` private
-        storage driver, which is development and staging. In production the
-        driver is S3 and the link points at AWS, so this route is not mounted
-        at all.
-      parameters:
-        - name: key
-          in: path
-          required: true
-          description: The stored file's key, as the signed link carries it.
-          schema:
-            type: string
-            pattern: '^[0-9a-fA-F-]{36}\.(pdf|docx)$'
-        - name: expires
-          in: query
-          required: true
-          description: Unix seconds. Part of what the signature covers.
-          schema: { type: string }
-        - name: signature
-          in: query
-          required: true
-          schema: { type: string }
-        - name: filename
-          in: query
-          required: false
-          description: The name to save the download under.
-          schema: { type: string }
-      responses:
-        '200':
-          description: The file.
-          content:
-            application/octet-stream:
-              schema:
-                type: string
-                format: binary
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '403':
-          description: |
-            The signature is wrong, or the link has expired. One answer for
-            both, so a caller cannot learn whether a key exists.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
   /api/v1/admin/users/{id}/revoke-sessions:
     post:
       tags: [Admin users]
@@ -13321,12 +13068,6 @@ components:
       required: false
       description: Filter by status. Omit for every status.
       schema: { $ref: '#/components/schemas/SubmissionStatus' }
-    ApplicationStatusFilter:
-      name: status
-      in: query
-      required: false
-      description: Filter by hiring stage. Omit for every stage.
-      schema: { $ref: '#/components/schemas/ApplicationStatus' }
     PageSection:
       name: section
       in: path
@@ -13377,8 +13118,8 @@ components:
                 $ref: '../fixtures/responses/error.not-found.json'
     PayloadTooLarge:
       description: |
-        The upload exceeds the limit for what it is: 5 MB for a CV, 10 MB for an image, 20 MB
-        for a PDF document.
+        The upload exceeds the limit for what it is: 20 MB for an image, 50 MB for a PDF
+        document or a video.
       content:
         application/json:
           schema:
@@ -13386,11 +13127,11 @@ components:
           example:
             error:
               code: PAYLOAD_TOO_LARGE
-              message: The uploaded file exceeds the 5 MB limit.
+              message: The uploaded file exceeds the 20 MB limit.
     UnsupportedMediaType:
       description: |
-        The file's bytes are not a type this upload accepts: a PDF or DOCX for a CV; a JPEG, PNG,
-        WebP or AVIF for an image; a PDF for a document.
+        The file's bytes are not a type this upload accepts: a JPEG, PNG, WebP or AVIF for an
+        image; a PDF for a document.
       content:
         application/json:
           schema:
@@ -13398,11 +13139,12 @@ components:
           example:
             error:
               code: UNSUPPORTED_MEDIA_TYPE
-              message: Only PDF and DOCX files are accepted.
+              message: Only JPEG, PNG, WebP and AVIF images are accepted.
     UnprocessableEntity:
       description: |
         The uploaded file was rejected after inspection and nothing was stored. Today this
-        means it failed the virus scan: a CV, or a PDF document for the media library. Distinct from 400, which means a field was invalid.
+        means a PDF document for the media library failed the virus scan. Distinct from 400,
+        which means a field was invalid.
       content:
         application/json:
           schema:
@@ -13667,21 +13409,6 @@ components:
             message:
               value:
                 $ref: '../fixtures/responses/admin.messages.detail.json'
-    AdminApplication:
-      description: One job application, without the CV itself.
-      content:
-        application/json:
-          schema:
-            type: object
-            additionalProperties: false
-            required: [data]
-            properties:
-              data:
-                $ref: '#/components/schemas/ApplicationAdmin'
-          examples:
-            application:
-              value:
-                $ref: '../fixtures/responses/admin.applications.detail.json'
     RateLimited:
       description: Too many requests from this IP.
       content:
@@ -15601,7 +15328,7 @@ components:
     JobApplyBy:
       type: string
       enum: [email, form]
-      description: A CV by email, or a link to a form (ADR-088).
+      description: A CV by email, or a link to an outside form (ADR-088, ADR-151).
 
     JobApply:
       type: object
@@ -17656,44 +17383,6 @@ components:
           maxLength: 200
           description: Honeypot; leave empty.
 
-    ApplicationRequest:
-      type: object
-      additionalProperties: false
-      required: [fullName, email, phone, cv, consent, consentTextVersion, turnstileToken]
-      properties:
-        fullName:
-          type: string
-          minLength: 2
-          maxLength: 120
-        email:
-          type: string
-          format: email
-          maxLength: 254
-        phone:
-          type: string
-          maxLength: 20
-        coverNote:
-          type: string
-          maxLength: 2000
-        cv:
-          type: string
-          format: binary
-          description: A PDF or DOCX file of at most 5 MB, verified by magic bytes.
-        consent:
-          type: string
-          enum: ['true']
-          description: Multipart fields arrive as strings, so this is the string `"true"`.
-        consentTextVersion:
-          type: string
-          maxLength: 40
-        turnstileToken:
-          type: string
-          maxLength: 2048
-        website:
-          type: string
-          maxLength: 200
-          description: Honeypot; leave empty.
-
     UserRole:
       anyOf:
         - $ref: '#/components/schemas/BuiltInRole'
@@ -18232,7 +17921,7 @@ components:
           description: Null when the actor has since been deleted.
         action:
           type: string
-          examples: ['application.cv.view']
+          examples: ['enquiry.view']
         entity:
           type: string
         entityId:
@@ -21567,14 +21256,6 @@ components:
     SubmissionStatus:
       type: string
       enum: [new, in_review, closed]
-    ApplicationStatus:
-      type: string
-      enum: [new, shortlisted, rejected, hired]
-    ScanStatus:
-      type: string
-      enum: [pending, clean, infected]
-      description: |
-        A CV is downloadable only once the scan says `clean`.
     SubmissionConsent:
       type: object
       additionalProperties: false
@@ -21964,49 +21645,6 @@ components:
           type: boolean
           default: false
           description: Tell the sender which office has their message.
-    ApplicationCv:
-      type: object
-      additionalProperties: false
-      required: [originalName, mimeType, bytes, scanStatus]
-      description: |
-        Describes the file without locating it: the storage key is absent, so
-        nothing but a signed URL can reach the document.
-      properties:
-        originalName: { type: string }
-        mimeType: { type: string }
-        bytes: { type: integer }
-        scanStatus: { $ref: '#/components/schemas/ScanStatus' }
-    ApplicationAdmin:
-      type: object
-      additionalProperties: false
-      required:
-        - id
-        - reference
-        - job
-        - fullName
-        - email
-        - phone
-        - coverNote
-        - cv
-        - consent
-        - status
-        - createdAt
-      properties:
-        id: { $ref: '#/components/schemas/ObjectId' }
-        reference: { type: string }
-        job:
-          oneOf:
-            - $ref: '#/components/schemas/JobRef'
-            - type: 'null'
-          description: Null if the vacancy has since been deleted.
-        fullName: { type: string }
-        email: { type: string }
-        phone: { type: [string, 'null'] }
-        coverNote: { type: [string, 'null'] }
-        cv: { $ref: '#/components/schemas/ApplicationCv' }
-        consent: { $ref: '#/components/schemas/SubmissionConsent' }
-        status: { $ref: '#/components/schemas/ApplicationStatus' }
-        createdAt: { type: string, format: date-time }
     SubmissionPatch:
       type: object
       additionalProperties: false
@@ -22019,32 +21657,6 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ObjectId'
             - type: 'null'
-    ApplicationPatch:
-      type: object
-      additionalProperties: false
-      minProperties: 1
-      properties:
-        status: { $ref: '#/components/schemas/ApplicationStatus' }
-    SignedFileUrl:
-      type: object
-      additionalProperties: false
-      required: [url, expiresAt, filename]
-      properties:
-        url:
-          type: string
-          description: Valid for five minutes. Treat it as a secret.
-        expiresAt: { type: string, format: date-time }
-        filename:
-          type: string
-          description: The name the file was uploaded under, for the download prompt.
-    JobRef:
-      type: object
-      additionalProperties: false
-      required: [id, title]
-      description: A minimal vacancy, enough to label an application.
-      properties:
-        id: { $ref: '#/components/schemas/ObjectId' }
-        title: { type: string }
     MediaUsage:
       type: object
       additionalProperties: false
@@ -22418,7 +22030,6 @@ components:
       enum:
         - new_enquiry
         - new_message
-        - new_application
         - review_requested
         - comment_mention
         - ai_unanswered
@@ -22460,7 +22071,7 @@ components:
       description: |
         My account's "Notify me about" ticks (ADR-131): posts waiting for my review, mentions
         in comments and failed uploads. Off stops that kind reaching me in the bell and by
-        email. Every other kind (enquiries, messages, applications, legal approvals) always
+        email. Every other kind (enquiries, messages, legal approvals) always
         reaches whoever it is routed to.
       required: [review_requested, comment_mention, upload_failed]
       properties:
@@ -22522,7 +22133,7 @@ components:
       description: |
         Site settings → Notifications (ADR-081). An enquiry for an office with no entry here, and
         a message when `messages` names nobody, go to the Intake accounts instead, so nothing is
-        missed while this is being filled in. Job applications always go to HR.
+        missed while this is being filled in.
       properties:
         enquiriesByOffice:
           type: array

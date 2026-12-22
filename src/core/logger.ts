@@ -5,7 +5,7 @@ import { config } from '../config/env.js';
 /**
  * The application logger.
  *
- * This API handles enquiries, messages and job applications, so logs are a
+ * This API handles enquiries and messages, so logs are a
  * genuine disclosure risk under the NDPA 2023. Redaction here is a backstop,
  * not the control: `.claude/rules/submissions.md` forbids logging request
  * bodies and personal fields in the first place. Both exist because either one

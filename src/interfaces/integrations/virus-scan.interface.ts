@@ -1,9 +1,8 @@
 /**
  * Malware scanning for uploaded files.
  *
- * A CV arrives from an unauthenticated stranger and is later opened by
- * somebody at the firm on their own machine, which makes this the one place
- * where a scan is worth the latency.
+ * A PDF in the media library is served to the public, so it is scanned
+ * before it is stored.
  */
 
 export type ScanVerdict = 'clean' | 'infected';

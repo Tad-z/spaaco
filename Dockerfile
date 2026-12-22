@@ -55,8 +55,7 @@ COPY fixtures/seed ./dist/fixtures/seed
 # Only the upload directories need to be writable by the runtime user. Leaving
 # `dist` and `node_modules` root-owned means a compromised process cannot
 # rewrite the code it is running.
-RUN mkdir -p /app/.uploads /app/.private-uploads \
-  && chown node:node /app/.uploads /app/.private-uploads
+RUN mkdir -p /app/.uploads && chown node:node /app/.uploads
 
 USER node
 

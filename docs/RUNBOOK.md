@@ -13,8 +13,8 @@ deployed independently.
 ## 1. What this service is, in one paragraph
 
 An Express API on MongoDB. It serves the firm's public website content, gives
-the dashboard an authenticated admin API, and receives three forms — mandate
-enquiries, messages, and job applications with a CV upload. It stores personal
+the dashboard an authenticated admin API, and receives two forms — mandate
+enquiries and messages (job applicants email HR, ADR-151). It stores personal
 data, which is why several procedures below are stricter than they would
 otherwise be. It is stateless apart from an in-process cache, so it scales
 horizontally and any instance can be replaced at any time.
@@ -31,7 +31,6 @@ The API will not start in production without these. Gather them first.
 | --------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- |
 | MongoDB Atlas cluster | `MONGODB_URI`                                         | A dedicated database, not shared with another product.            |
 | Cloudinary account    | `CLOUDINARY_URL`                                      | Serves every image on the site.                                   |
-| S3 bucket (private)   | `S3_*`                                                | CVs only. Must not be public — see 2.3.                           |
 | Resend account        | `RESEND_API_KEY`, `MAIL_FROM`                         | Acknowledgements and notifications.                               |
 | Cloudflare Turnstile  | `TURNSTILE_SECRET_KEY`                                | Optional — see 2.4. The honeypot and rate limit apply regardless. |
 | A ClamAV endpoint     | `CLAMAV_HOST`, `CLAMAV_PORT`                          | Optional — see 2.4. Needs a second always-on service.             |
@@ -48,7 +47,7 @@ value from `.env.example`.
 # JWT_ACCESS_SECRET — any long random string
 openssl rand -base64 48
 
-# ENCRYPTION_KEY — exactly 64 hex characters (32 bytes). Encrypts 2FA secrets; signs CV links.
+# ENCRYPTION_KEY — exactly 64 hex characters (32 bytes). Encrypts 2FA secrets.
 openssl rand -hex 32
 
 # IP_HASH_SALT — any long random string
@@ -62,36 +61,20 @@ Store them in the platform's secret manager, never in the repository, never in
 a build argument, and never in a `.env` file inside the image.
 
 **`ENCRYPTION_KEY`** encrypts the authenticator secret and keys the backup
-codes of anyone who turned two-step on (ADR-080, ADR-095), and signs the local
-CV download links. Rotating it breaks those authenticators: such users then
+codes of anyone who turned two-step on (ADR-080, ADR-095). Rotating it breaks those authenticators: such users then
 need 6.5. Losing it has the same effect.
 
 **`IP_HASH_SALT`** also keys the fingerprints of removed newsletter addresses
 (ADR-142); rotating it lets a removed address sign up again.
-
-### 2.3 The CV bucket
-
-CVs are the most sensitive thing this API holds. The bucket must:
-
-- block all public access at the bucket level,
-- have no bucket policy granting `s3:GetObject` to `*`,
-- have versioning **off**, or a lifecycle rule expiring non-current versions —
-  otherwise the retention sweep deletes the current object and leaves the CV
-  readable in an earlier version,
-- have a lifecycle rule as a backstop for the retention period, in case the
-  sweep ever stops running.
-
-The API only ever issues five-minute presigned links, so nothing else needs
-read access.
 
 ### 2.4 The two optional protections
 
 Both defend the public forms, and both cost money or a second service, so both
 are opt-outs rather than requirements. Neither is on by default.
 
-**Malware scanning (`VIRUS_SCAN_DRIVER`).** With `clamav`, every CV is scanned
-before it is stored, and an infected one is refused with a 422. With `noop`,
-nothing is scanned and the dashboard still shows HR a CV as clean — so the API
+**Malware scanning (`VIRUS_SCAN_DRIVER`).** With `clamav`, every PDF uploaded to
+the media library is scanned before it is stored, and an infected one is refused
+with a 422. With `noop`, nothing is scanned — so the API
 **refuses to start in production** unless you also set
 `ALLOW_UNSCANNED_UPLOADS=true`, and it logs a warning on every start while that
 is in force. Running ClamAV means an always-on container, which small hosting
@@ -133,8 +116,6 @@ a bad configuration fails in seconds rather than on the first upload. In
 production it additionally refuses:
 
 - `STORAGE_PUBLIC_DRIVER=local` — writes images nothing serves,
-- `STORAGE_PRIVATE_DRIVER=local` — keeps CVs on the container's disk, which on
-  most platforms is wiped on every restart, and exposes a file route,
 - `VIRUS_SCAN_DRIVER=noop` **unless** `ALLOW_UNSCANNED_UPLOADS=true` (2.4),
 - `MAILER_DRIVER=log` — sends nothing at all,
 - any of the three secrets still holding its example value.
@@ -171,16 +152,15 @@ Set every variable from §2 in Render's environment settings, and
 Two things about the free plan are worth knowing before they surprise you:
 
 - **The disk is ephemeral.** Anything written to it is lost on every deploy and
-  every restart. That is why `STORAGE_PUBLIC_DRIVER` and
-  `STORAGE_PRIVATE_DRIVER` must be `cloudinary` and `s3` in production — with
-  the local drivers, images and CVs would vanish silently.
+  every restart. That is why `STORAGE_PUBLIC_DRIVER` must be `cloudinary` in
+  production — with the local driver, images would vanish silently.
 - **The service sleeps after inactivity** and takes ~30 seconds to wake. The
-  first visitor after a quiet night waits. The retention sweep runs a minute
-  after each start, so it still runs; it simply runs more often than daily.
+  first visitor after a quiet night waits. The daily jobs also run shortly
+  after each start, so they still run; they simply run more often than daily.
 
 **Scheduled publishing needs the process running (ADR-075).** A job inside the API publishes scheduled drafts every minute, and once at boot. On an instance that sleeps when idle, a schedule fires only when the instance next wakes, so a post scheduled for 08:00 can go live late. Use an always-on instance once the firm schedules anything.
 
-The other jobs inside the API, all started at boot: Trash purge (daily, ADR-077), the retention sweep (daily), privacy retention (daily: messages past their retention, ADR-143), job-closing revalidation (every five minutes, ADR-088), and the media link report (daily, makes up to 300 outbound requests, ADR-097). The last one refreshes the site when a role closes itself at 23:59 WAT; the API already hides it from that moment, so a sleeping instance only delays the cache refresh, not the closing.
+The other jobs inside the API, all started at boot: Trash purge (daily, ADR-077), privacy retention (daily: messages past their retention, ADR-143), job-closing revalidation (every five minutes, ADR-088), and the media link report (daily, makes up to 300 outbound requests, ADR-097). The last one refreshes the site when a role closes itself at 23:59 WAT; the API already hides it from that moment, so a sleeping instance only delays the cache refresh, not the closing.
 
 **Legal pages after the A2 deploy:** no migration. Live Terms and Privacy keep their HTML `body` until the firm moves them to sections with `npx tsx scripts/convert-legal-sections.ts` (dry run by default; `--apply` saves drafts over the API for an approver to publish; needs `ADMIN_PASSWORD`, `ADMIN_TOTP_SECRET` and `API_URL`). Legal pages read as hidden from search engines by default, as the design asks; if the firm wants Terms or Privacy indexed, an editor sets `noindex: false` and publishes.
 
@@ -274,7 +254,7 @@ docker run --rm --env-file .env spa-ajibade-api:<sha>   node dist/scripts/sync-i
    - `npm run db:migrate-messages` (A6: `in_review` → `new`, `closed` → `handled`).
    - `npm run db:migrate-unsubscribed` (round 4, ADR-159: rebuilds the subscriber indexes, then unsubscribed people keep only a fingerprint of their address).
    - `npm run db:move-csr-insights` lists, then `npm run db:move-csr-insights -- --apply` moves the pro bono posts into stories (A5).
-   - Round 4 (ADR-150 to ADR-154), by hand in `mongosh`, once: `db.settings.updateOne({ key: 'site' }, { $rename: { 'notifications.bookingsByOffice': 'notifications.enquiriesByOffice' } })` keeps the enquiry routing. Unused now and safe to drop by hand: the `bookings`, `bookinglawyers` and `bookingsettings` collections, `bookingsNotEngagedDays` in `privacysettings`, `records.bookings` in `privacyrequests`, and `notificationPreferences.new_booking` on `users`.
+   - Round 4 (ADR-150 to ADR-154), by hand in `mongosh`, once: `db.settings.updateOne({ key: 'site' }, { $rename: { 'notifications.bookingsByOffice': 'notifications.enquiriesByOffice' } })` keeps the enquiry routing. Unused now and safe to drop by hand: the `bookings`, `bookinglawyers` and `bookingsettings` collections, `bookingsNotEngagedDays` in `privacysettings`, `records.bookings` in `privacyrequests`, and `notificationPreferences.new_booking` on `users`; the `applications` collection and, if it was used, the private S3 bucket of CVs (ADR-151; export first if the firm wants to keep them).
 4. **Watch the health check.** `GET /api/v1/health` answers without touching
    the database, so a slow Atlas connection does not read as a dead service.
 5. **Confirm.** `GET /api/v1/site` should return the firm's settings, and
@@ -365,7 +345,7 @@ site, and review the page text early. The script says so when it finishes.
 ### 6.1 Rotatable without ceremony
 
 `JWT_ACCESS_SECRET`, `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, `CLOUDINARY_URL`,
-`S3_*`, `FRONTEND_REVALIDATE_SECRET`, `SENTRY_DSN`.
+`FRONTEND_REVALIDATE_SECRET`, `SENTRY_DSN`.
 
 Set the new value and redeploy. Rotating `JWT_ACCESS_SECRET` signs everyone out
 immediately — every access token becomes unverifiable — which is exactly what
@@ -431,20 +411,17 @@ They enrol again at their next sign-in.
 3. **Reset the password** (6.2), and if their authenticator may be compromised
    too, have them re-enrol (6.5).
 4. **Read the audit log.** `GET /admin/audit-logs?actor=<id>` shows what they
-   reached. Every read of a single submission, and every CV link issued, is
-   recorded there with a timestamp.
-5. **If a CV link was issued**, assume the CV was downloaded — a link is
-   forwardable within its five minutes.
+   reached. Every read of a single submission is recorded there with a
+   timestamp.
 
 ### 7.2 A suspected data disclosure (NDPA 2023)
 
 Nigeria's Data Protection Act obliges the firm to assess and, where required,
 report. The API's part is evidence:
 
-- `auditLogs` records who read which submission and when, and who was issued a
-  CV link. Export the relevant window before anything expires.
-- Application records are deleted by a TTL index at `RETENTION_APPLICATION_DAYS`
-  and enquiries at `RETENTION_ENQUIRY_DAYS`. **Preserve what you need before it
+- `auditLogs` records who read which submission and when. Export the relevant
+  window before anything expires.
+- Enquiries are deleted by a TTL index at `RETENTION_ENQUIRY_DAYS`. **Preserve what you need before it
   expires**; the deletion is MongoDB's and cannot be paused selectively. To hold
   everything, drop the TTL index and restore it afterwards, recording why.
 
@@ -468,11 +445,9 @@ revalidate after every write.
 
 - **415** — the file is not what it claims. The check reads magic bytes, so a
   renamed `.pdf` fails correctly.
-- **413** — over the limit: 10 MB for images, 5 MB for CVs.
-- **500 on an application** — usually the virus scanner is unreachable. The API
-  refuses rather than storing an unscanned CV. Check the ClamAV endpoint.
-- **A CV link returns 409** — the scan has not finished, or the file was found
-  infected. An infected file is never downloadable; delete the application.
+- **413** — over the limit: 20 MB for images, 50 MB for PDFs and videos.
+- **500 on a PDF upload** — usually the virus scanner is unreachable. The API
+  refuses rather than storing an unscanned file. Check the ClamAV endpoint.
 
 ### 7.5 Everything is 500
 
@@ -489,7 +464,7 @@ revalidate after every write.
 ## 8. Backups and restore
 
 Atlas continuous backup, retained per the firm's policy. The API holds no state
-outside MongoDB except uploaded files, which live in Cloudinary and S3 and have
+outside MongoDB except uploaded files, which live in Cloudinary and have
 their own durability.
 
 ### 8.1 Restoring
@@ -503,10 +478,7 @@ their own durability.
 5. **Reconcile the files.** A restore rewinds the database but not the buckets,
    so:
    - images uploaded after the snapshot are in Cloudinary but not in the
-     database — harmless, invisible, and removable by hand;
-   - **CVs are the reverse risk**: an application restored from before its CV
-     was deleted points at a file that is gone. The link will 404. This is not
-     a bug in the restore; it is the retention policy working.
+     database — harmless, invisible, and removable by hand.
 6. Check `GET /api/v1/site` and sign in to the dashboard before reopening
    traffic.
 
@@ -524,21 +496,8 @@ who thinks they have contacted a lawyer and has not.
 | -------------------------- | --------- | ------------------------------------------------ |
 | Dependency advisories      | Weekly    | CI fails on a high-severity production advisory. |
 | Review admin accounts      | Quarterly | Remove leavers. `GET /admin/users`.              |
-| Check the retention sweep  | Monthly   | Look for `swept orphaned CV files`; see 9.1.     |
 | Confirm backups restore    | Annually  | A backup nobody has restored is a hypothesis.    |
 | Rotate `JWT_ACCESS_SECRET` | Annually  | Signs everyone out; do it out of hours.          |
-
-### 9.1 The retention sweep
-
-Deletes CV files whose application has been expired by the TTL index. It runs
-a minute after startup and then daily. If the container restarts more often
-than that, it still sweeps each time.
-
-To check it is working: compare the object count in the CV bucket against
-`db.applications.countDocuments()`. The bucket may legitimately be slightly
-higher — files uploaded within the last hour are spared, because a CV is stored
-just before its record is written and the sweep must not delete an upload in
-flight.
 
 ---
 

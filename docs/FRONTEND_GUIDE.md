@@ -15,7 +15,7 @@ This guide explains how to use the API. The `/docs` page lists every endpoint wi
 
 Almost every word and picture on the website comes from this API. Nothing is hard-coded in your app. The firm edits the content through the admin dashboard, and the public site reads it back.
 
-So your job is roughly: fetch the content for the page, render it, and send the three forms back.
+So your job is roughly: fetch the content for the page, render it, and send the two forms back.
 
 ---
 
@@ -199,15 +199,14 @@ Limit: 60 searches a minute from one visitor. Debounce your input.
 
 ---
 
-## 7. The three forms
+## 7. The two forms
 
 These are the only things the public site sends _to_ the backend.
 
-| Form                       | Where it goes                         |
-| -------------------------- | ------------------------------------- |
-| Discuss a Mandate          | `POST /api/v1/enquiries`              |
-| Contact / message the firm | `POST /api/v1/messages`               |
-| Job application            | `POST /api/v1/jobs/{id}/applications` |
+| Form                       | Where it goes            |
+| -------------------------- | ------------------------ |
+| Discuss a Mandate          | `POST /api/v1/enquiries` |
+| Contact / message the firm | `POST /api/v1/messages`  |
 
 A successful submission returns **201** with a reference like `ENQ-2026-0041`. Show it to the person — it is what the firm will quote back to them.
 
@@ -243,21 +242,7 @@ Send JSON.
 
 ### Job applications
 
-This one is a file upload, so send it as `multipart/form-data`, not JSON.
-
-| Field                | Required | Notes                                                    |
-| -------------------- | -------- | -------------------------------------------------------- |
-| `cv`                 | yes      | the CV — PDF or DOCX, maximum 5 MB                       |
-| `fullName`           | yes      |                                                          |
-| `email`              | yes      |                                                          |
-| `phone`              | yes      | required here, unlike the other two forms                |
-| `coverNote`          | no       | up to 2000 characters                                    |
-| `consent`            | yes      | the **string** `"true"` — multipart has no real booleans |
-| `consentTextVersion` | yes      | as above                                                 |
-| `turnstileToken`     | yes      | as above                                                 |
-| `website`            | no       | the same honeypot                                        |
-
-The file field is named `cv` (not `file` — that name belongs to the admin media upload). The API checks the actual contents of the upload rather than trusting the file extension, so a `.pdf` that is really something else is rejected.
+There is no application form: applicants email HR (ADR-151). Each job's `apply` says how: `by: email` with `email` and `subject` (a `mailto:` link), or `by: form` with `url`, an outside link.
 
 Only jobs that are open and past neither their closing date appear in `/jobs`, so a vacancy you can see is a vacancy you can apply to.
 
@@ -338,7 +323,7 @@ Access is by **permission**. The response to `GET /admin/auth/me` lists the pers
 | `edit_own_profile`     | drafts of the People profile linked to their account                |
 | `edit_any_profile`     | every People profile                                                |
 | `bookings_messages`    | enquiries, messages, the mailing list                               |
-| `careers`              | jobs, applications and CVs                                          |
+| `careers`              | jobs                                                                |
 | `media_library`        | the media library                                                   |
 | `users_roles_settings` | users, roles, audit log, notification routing                       |
 
@@ -431,7 +416,6 @@ This is the "Save draft" and "Publish" pair in every editor of the designs (ADR-
 | Media library (images and PDFs)                                              | `/api/v1/admin/media`                        |
 | Enquiries inbox                                                              | `/api/v1/admin/enquiries`                    |
 | Messages inbox                                                               | `/api/v1/admin/messages`                     |
-| Applications inbox                                                           | `/api/v1/admin/applications`                 |
 | Who changed what                                                             | `/api/v1/admin/audit-logs`                   |
 | Accounts and roles                                                           | `/api/v1/admin/users`, `/api/v1/admin/roles` |
 
@@ -447,44 +431,33 @@ Upload with `kind=document` and a `title` (the link text) to add a PDF, such as 
 
 Videos go in the same way, with `kind=video` and `alt` describing the clip: MP4 only, up to 50 MB. A video's record has a `posterUrl` (its first frame) to use as the thumbnail, and its `_expanded` preview is that poster. Videos are used only in an insight's `gallery`, which takes images and videos in the order the editor sets; filter the picker with `?kind=video`. An admin can also set an insight's `publishedAt` (the date it shows); other roles may send it back unchanged but not change it.
 
-### CVs are handled carefully
-
-A CV is somebody's personal data, and Nigerian law takes that seriously. They are never on a public URL. To let an HR user open one, ask for a link:
-
-```
-GET /api/v1/admin/applications/{id}/cv
-```
-
-You get back a URL that works for five minutes and then stops. Every single time one is issued it is written to the audit log. So: fetch the link when the user clicks, open it, and never store or share it.
-
 ---
 
 ## 10. Every endpoint at a glance
 
 ### Public — no login needed
 
-| Method | Path                      | What it gives you                                           |
-| ------ | ------------------------- | ----------------------------------------------------------- |
-| GET    | `/site`                   | Header, footer, navigation, firm details                    |
-| GET    | `/pages/{key}`            | A whole page, assembled                                     |
-| GET    | `/practice-areas`         | List                                                        |
-| GET    | `/practice-areas/{slug}`  | One practice area                                           |
-| GET    | `/people`                 | Attorney directory (`role`, `practiceArea`, `sort`, paging) |
-| GET    | `/people/{slug}`          | One attorney                                                |
-| GET    | `/insights`               | Articles (`category`, `practiceArea`, `sort`, paging)       |
-| GET    | `/insights/{slug}`        | One article                                                 |
-| GET    | `/recognitions`           | Directories and featured awards                             |
-| GET    | `/recognitions/{slug}`    | One directory's awards page                                 |
-| GET    | `/legal/{key}`            | Terms of Service or Privacy Policy                          |
-| GET    | `/offices`                | The three offices                                           |
-| GET    | `/faqs`                   | Questions and answers                                       |
-| GET    | `/jobs`                   | Open vacancies                                              |
-| GET    | `/jobs/{id}`              | One vacancy                                                 |
-| GET    | `/search?q=`              | Grouped quick results                                       |
-| POST   | `/enquiries`              | Discuss a Mandate form                                      |
-| POST   | `/messages`               | Contact form                                                |
-| POST   | `/jobs/{id}/applications` | Job application with CV                                     |
-| GET    | `/health`                 | Is the API up                                               |
+| Method | Path                     | What it gives you                                           |
+| ------ | ------------------------ | ----------------------------------------------------------- |
+| GET    | `/site`                  | Header, footer, navigation, firm details                    |
+| GET    | `/pages/{key}`           | A whole page, assembled                                     |
+| GET    | `/practice-areas`        | List                                                        |
+| GET    | `/practice-areas/{slug}` | One practice area                                           |
+| GET    | `/people`                | Attorney directory (`role`, `practiceArea`, `sort`, paging) |
+| GET    | `/people/{slug}`         | One attorney                                                |
+| GET    | `/insights`              | Articles (`category`, `practiceArea`, `sort`, paging)       |
+| GET    | `/insights/{slug}`       | One article                                                 |
+| GET    | `/recognitions`          | Directories and featured awards                             |
+| GET    | `/recognitions/{slug}`   | One directory's awards page                                 |
+| GET    | `/legal/{key}`           | Terms of Service or Privacy Policy                          |
+| GET    | `/offices`               | The three offices                                           |
+| GET    | `/faqs`                  | Questions and answers                                       |
+| GET    | `/jobs`                  | Open vacancies                                              |
+| GET    | `/jobs/{id}`             | One vacancy                                                 |
+| GET    | `/search?q=`             | Grouped quick results                                       |
+| POST   | `/enquiries`             | Discuss a Mandate form                                      |
+| POST   | `/messages`              | Contact form                                                |
+| GET    | `/health`                | Is the API up                                               |
 
 ### Admin — needs a token
 
@@ -499,8 +472,7 @@ You get back a URL that works for five minutes and then stops. Every single time
 | —      | `/admin/trash` · `/admin/redirects` · `/admin/search` · `/admin/link-targets`   |
 | —      | `/admin/notifications` · `/admin/me/notification-preferences`                   |
 | —      | `/admin/media` and `/admin/media/{id}`                                          |
-| —      | `/admin/enquiries` · `/admin/messages` · `/admin/applications`                  |
-| GET    | `/admin/applications/{id}/cv`                                                   |
+| —      | `/admin/enquiries` · `/admin/messages`                                          |
 | —      | `/admin/users` · `/admin/roles` · `/admin/audit-logs`                           |
 
 Full parameters and sample payloads for all of these are at **https://spaaco-m9cs.onrender.com/docs**.

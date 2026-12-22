@@ -29,8 +29,6 @@ export const TEST_ENV: Readonly<Record<string, string>> = Object.freeze({
   STORAGE_PUBLIC_DRIVER: 'local',
   // Written to by the real local driver, so uploads run the production path.
   UPLOAD_DIR: './.uploads-test',
-  STORAGE_PRIVATE_DRIVER: 'local',
-  PRIVATE_UPLOAD_DIR: './.private-uploads-test',
   MAILER_DRIVER: 'log',
   CAPTCHA_DRIVER: 'noop',
   VIRUS_SCAN_DRIVER: 'noop',
@@ -38,7 +36,6 @@ export const TEST_ENV: Readonly<Record<string, string>> = Object.freeze({
 
   ADMIN_DASHBOARD_URL: 'http://localhost:3001',
   RETENTION_ENQUIRY_DAYS: '730',
-  RETENTION_APPLICATION_DAYS: '365',
 
   // Keep the suite output readable; individual tests attach their own logger spy.
   LOG_LEVEL: 'silent',

@@ -6,15 +6,7 @@ import { setupTestDb } from '../../support/setup-db.js';
 import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
 import { runSeed } from '../../../scripts/seed.js';
-import {
-  Application,
-  AuditLog,
-  Enquiry,
-  Job,
-  Message,
-  Office,
-  PracticeArea,
-} from '../../../src/models/index.js';
+import { AuditLog, Enquiry, Message, Office, PracticeArea } from '../../../src/models/index.js';
 import { captureLogs } from '../../support/logs.js';
 import { setMailer } from '../../../src/services/notify.service.js';
 import type { SentMail } from '../../../src/interfaces/integrations/mailer.interface.js';
@@ -22,9 +14,7 @@ import type { SentMail } from '../../../src/interfaces/integrations/mailer.inter
 /**
  * Reading submissions in the dashboard.
  *
- * The separation here is the point: enquiries and messages belong to business
- * development, applications and CVs to HR, and neither can see the other's.
- * Every read of a single record is audit-logged, because these are the only
+ * Enquiries and messages belong to business development. Every read of a single record is audit-logged, because these are the only
  * endpoints in the API that disclose a named person's details.
  */
 
@@ -42,7 +32,6 @@ const consent = { given: true as const, textVersion: '2026-01', at: new Date() }
 
 let enquiryId = '';
 let messageId = '';
-let applicationId = '';
 
 beforeEach(async () => {
   await runSeed();
@@ -50,15 +39,10 @@ beforeEach(async () => {
   for (const role of ['super_admin', 'business_dev', 'hr'] as const) {
     tokens[role] = (await createTestUser({ role: role })).token;
   }
-  // Someone picked for the inbox only (ADR-148).
-  tokens.inbox = (
-    await createTestUser({ role: 'business_dev', permissions: ['bookings_messages'] })
-  ).token;
 
-  const [area, office, job] = await Promise.all([
+  const [area, office] = await Promise.all([
     PracticeArea.findOne({ slug: 'tax' }).lean(),
     Office.findOne({ slug: 'lagos' }).lean(),
-    Job.findOne({ status: 'published' }).lean(),
   ]);
 
   const enquiry = await Enquiry.create({
@@ -85,25 +69,6 @@ beforeEach(async () => {
     ipHash: 'b'.repeat(64),
   });
   messageId = message._id.toString();
-
-  const application = await Application.create({
-    reference: 'APP-CCC333',
-    job: job?._id,
-    fullName: 'Temitope Bakare',
-    email: 'temitope.bakare@example.com',
-    phone: '+2348050000000',
-    coverNote: 'I am completing my third year in corporate practice.',
-    cv: {
-      storageKey: 'cv/11111111-2222-3333-4444-555555555555.pdf',
-      originalName: 'temitope-bakare-cv.pdf',
-      mimeType: 'application/pdf',
-      bytes: 184_320,
-      scanStatus: 'clean',
-    },
-    consent,
-    ipHash: 'c'.repeat(64),
-  });
-  applicationId = application._id.toString();
 });
 
 const as = (role: string): string => `Bearer ${tokens[role] ?? ''}`;
@@ -361,123 +326,14 @@ describe('replying to and forwarding a message', () => {
   });
 });
 
-describe('applications', () => {
-  it('lists them for HR', async () => {
-    const res = await request(app).get('/api/v1/admin/applications').set('Authorization', as('hr'));
-
-    expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expectToMatchContract(res, 'get', '/api/v1/admin/applications');
-
-    expect(res.body.data[0].reference).toBe('APP-CCC333');
-    expect(res.body.data[0].job.title).toBeTruthy();
-  });
-
-  it('never returns the CV storage key, which is the only way to the file', async () => {
-    const res = await request(app)
-      .get(`/api/v1/admin/applications/${applicationId}`)
-      .set('Authorization', as('hr'));
-
-    expect(res.status).toBe(200);
-    expectToMatchContract(res, 'get', '/api/v1/admin/applications/{id}');
-
-    expect(JSON.stringify(res.body)).not.toContain('11111111-2222');
-    expect(res.body.data.cv).toEqual({
-      originalName: 'temitope-bakare-cv.pdf',
-      mimeType: 'application/pdf',
-      bytes: 184_320,
-      scanStatus: 'clean',
-    });
-  });
-
-  it('filters by vacancy', async () => {
-    const other = await Job.findOne({ slug: { $exists: true } })
-      .sort({ _id: -1 })
-      .lean();
-
-    const res = await request(app)
-      .get(`/api/v1/admin/applications?job=${other?._id.toString() ?? ''}`)
-      .set('Authorization', as('hr'));
-
-    expect(res.status).toBe(200);
-    expect(res.body.meta.total).toBeLessThanOrEqual(1);
-  });
-
-  it('moves one through the hiring stages', async () => {
-    const res = await request(app)
-      .patch(`/api/v1/admin/applications/${applicationId}`)
-      .set('Authorization', as('hr'))
-      .send({ status: 'shortlisted' });
-
-    expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expectToMatchContract(res, 'patch', '/api/v1/admin/applications/{id}');
-    expect(res.body.data.status).toBe('shortlisted');
-  });
-
-  it('survives its vacancy being deleted', async () => {
-    await Job.deleteMany({});
-
-    const res = await request(app)
-      .get(`/api/v1/admin/applications/${applicationId}`)
-      .set('Authorization', as('hr'));
-
-    // Losing the application would be worse than showing it without its job.
-    expect(res.status).toBe(200);
-    expect(res.body.data.job).toBeNull();
-  });
-});
-
-describe('the CV link', () => {
-  it('is short-lived, and every issue is audited', async () => {
-    const res = await request(app)
-      .get(`/api/v1/admin/applications/${applicationId}/cv`)
-      .set('Authorization', as('hr'));
-
-    expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expectToMatchContract(res, 'get', '/api/v1/admin/applications/{id}/cv');
-
-    const expiresIn = new Date(res.body.data.expiresAt).getTime() - Date.now();
-    expect(expiresIn).toBeGreaterThan(0);
-    expect(expiresIn).toBeLessThanOrEqual(5 * 60 * 1000 + 1000);
-
-    expect(res.body.data.filename).toBe('temitope-bakare-cv.pdf');
-
-    const entry = await AuditLog.findOne({ action: 'application.cv.view' }).lean();
-    expect(entry?.entityId?.toString()).toBe(applicationId);
-    expect(entry?.actor).toBeTruthy();
-  });
-
-  it('refuses a CV that has not passed the scan', async () => {
-    await Application.updateOne({ _id: applicationId }, { 'cv.scanStatus': 'pending' });
-
-    const res = await request(app)
-      .get(`/api/v1/admin/applications/${applicationId}/cv`)
-      .set('Authorization', as('hr'));
-
-    expect(res.status).toBe(409);
-    expect(await AuditLog.countDocuments({ action: 'application.cv.view' })).toBe(0);
-  });
-
-  it('refuses an infected one outright', async () => {
-    await Application.updateOne({ _id: applicationId }, { 'cv.scanStatus': 'infected' });
-
-    const res = await request(app)
-      .get(`/api/v1/admin/applications/${applicationId}/cv`)
-      .set('Authorization', as('hr'));
-
-    expect(res.status).toBe(409);
-  });
-});
-
 describe('who can see what', () => {
   // The role matrix itself is proved once, for every admin route, in
   // roles.test.ts (ADR-029). What belongs here is only what that table cannot
   // say: that a refused read leaves no trace suggesting it happened.
   it('writes no audit entry for a read that was refused', async () => {
-    await request(app)
-      .get(`/api/v1/admin/applications/${applicationId}`)
-      .set('Authorization', as('inbox'));
+    await request(app).get(`/api/v1/admin/enquiries/${enquiryId}`).set('Authorization', as('hr'));
 
-    expect(await AuditLog.countDocuments({ action: 'application.view' })).toBe(0);
+    expect(await AuditLog.countDocuments({ action: 'enquiry.view' })).toBe(0);
   });
 });
 

@@ -59,7 +59,7 @@ src/
 │   ├── auth.middleware.ts        requireAuth, optionalPreviewAuth
 │   ├── require-role.middleware.ts
 │   ├── if-match.middleware.ts    requires If-Match on admin PUT/PATCH
-│   ├── upload.middleware.ts      multer configs (image, cv)
+│   ├── upload.middleware.ts      multer configs (media)
 │   └── not-found.middleware.ts, error-handler.middleware.ts
 ├── helpers/
 │   ├── pagination.helper.ts, slug.helper.ts, published-filter.helper.ts,
@@ -71,7 +71,7 @@ src/
 │   ├── errors.ts                 AppError, NotFoundError, ValidationError, ConflictError…
 │   └── cache.ts                  LRU store
 ├── integrations/
-│   ├── storage/{public,private}/ index.ts (factory) + cloudinary.driver.ts | s3.driver.ts | local.driver.ts
+│   ├── storage/public/ index.ts (factory) + cloudinary.driver.ts | local.driver.ts
 │   ├── mailer/                   index.ts + resend.driver.ts | smtp.driver.ts | log.driver.ts
 │   ├── captcha/                  index.ts + turnstile.driver.ts | noop.driver.ts
 │   ├── virus-scan/               index.ts + clamav.driver.ts | noop.driver.ts
@@ -159,7 +159,6 @@ Each integration exports a factory (`index.ts`) that returns a driver implementi
 | Integration                              | Drivers               | Dev/test default                                                   |
 | ---------------------------------------- | --------------------- | ------------------------------------------------------------------ |
 | `storage/public` (images, PDF documents) | `cloudinary`, `local` | `local` (writes to `./.uploads`, served at `/uploads` in dev only) |
-| `storage/private` (CVs)                  | `s3`, `local`         | `local` (`./.private-uploads`, never served)                       |
 | `mailer`                                 | `resend`, `log`       | `log` (logs the recipient and subject, never the body)             |
 | `captcha`                                | `turnstile`, `noop`   | `noop` (accepts token `"test"`)                                    |
 | `virusScan`                              | `clamav`, `noop`      | `noop` (returns `clean`)                                           |

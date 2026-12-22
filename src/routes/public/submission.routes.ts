@@ -1,23 +1,12 @@
 import { Router } from 'express';
 import {
-  createApplicationHandler,
   createEnquiryHandler,
   createMessageHandler,
 } from '../../controllers/public/submission.controller.js';
 import { validate } from '../../middlewares/validate.middleware.js';
-import {
-  applicationLimiter,
-  enquiryLimiter,
-  messageLimiter,
-} from '../../middlewares/rate-limit.middleware.js';
+import { enquiryLimiter, messageLimiter } from '../../middlewares/rate-limit.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
-import { cvUpload } from '../../middlewares/cv-upload.middleware.js';
-import { idParams } from '../../validators/common.validator.js';
-import {
-  applicationBody,
-  enquiryBody,
-  messageBody,
-} from '../../validators/submission.validator.js';
+import { enquiryBody, messageBody } from '../../validators/submission.validator.js';
 
 /**
  * The public forms.
@@ -42,15 +31,4 @@ submissionRoutes.post(
   messageLimiter,
   validate({ body: messageBody }),
   createMessageHandler
-);
-
-// Multipart, so `cvUpload` runs before `validate`: until multer has parsed the
-// request there are no fields to validate.
-submissionRoutes.post(
-  '/jobs/:id/applications',
-  noStore,
-  applicationLimiter,
-  cvUpload(),
-  validate({ params: idParams, body: applicationBody }),
-  createApplicationHandler
 );

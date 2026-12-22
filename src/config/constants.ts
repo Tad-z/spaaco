@@ -68,12 +68,6 @@ export const CONTENT_LIMITS = {
 } as const;
 
 export const UPLOAD_LIMITS = {
-  /** CVs: multer memory storage, checked by magic bytes, not extension. */
-  cvMaxBytes: 5 * 1024 * 1024,
-  cvMimeTypes: [
-    'application/pdf',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  ],
   /**
    * Library images (ADR-096). SVG is accepted, but only after an allow-list
    * sanitiser has rewritten it, because a raw SVG can carry scripts (ADR-016).
@@ -127,8 +121,6 @@ export const AUTH = {
   /** Failed logins before the account locks. */
   maxFailedLogins: 10,
   lockoutMs: 15 * 60 * 1000,
-  /** Signed CV URLs are deliberately short-lived, and every use is audited. */
-  signedUrlTtlSeconds: 5 * 60,
   refreshCookieName: 'spa_refresh',
   refreshCookiePath: '/api/v1/admin/auth',
   /** Account security (ADR-080). */
@@ -172,11 +164,10 @@ export const ROLE_RANK = {
 /** The firm's founding year, used by the computed "years since founding" stat. */
 export const FOUNDED_YEAR = 1967;
 
-/** Prefixes for the reference codes returned by the three public forms. */
+/** Prefixes for the reference codes returned by the public forms. */
 export const REFERENCE_PREFIXES = {
   enquiry: 'ENQ',
   message: 'MSG',
-  application: 'APP',
 } as const;
 
 /** How long a deleted item stays in Trash before the daily job removes it (ADR-077). */

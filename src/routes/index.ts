@@ -10,11 +10,9 @@ import { legalPageRoutes } from './public/legal-page.routes.js';
 import { searchRoutes } from './public/search.routes.js';
 import { submissionRoutes } from './public/submission.routes.js';
 import { newsletterRoutes } from './public/newsletter.routes.js';
-import { fileRoutes } from './public/file.routes.js';
 import { redirectRoutes } from './public/redirect.routes.js';
 import { customPageRoutes } from './public/custom-page.routes.js';
 import { storyRoutes } from './public/story.routes.js';
-import { config } from '../config/env.js';
 import { adminAuthRoutes } from './admin/auth.routes.js';
 import { adminUserRoutes } from './admin/user.routes.js';
 import { adminRoleRoutes } from './admin/role.routes.js';
@@ -63,12 +61,6 @@ apiRoutes.use(storyRoutes);
 // Admin routers deny by default: each states its own auth and roles.
 apiRoutes.use(submissionRoutes);
 apiRoutes.use(newsletterRoutes);
-
-// Only the local private driver hands out links this API has to redeem; with
-// S3 the presigned URL points at S3, so the route does not exist at all.
-if (config.STORAGE_PRIVATE_DRIVER === 'local') {
-  apiRoutes.use(fileRoutes);
-}
 
 apiRoutes.use('/admin', adminAuthRoutes);
 apiRoutes.use('/admin', adminUserRoutes);

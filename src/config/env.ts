@@ -82,20 +82,17 @@ const envSchema = z.object({
   STORAGE_PUBLIC_DRIVER: z.enum(['local', 'cloudinary']).default('local'),
   /** Where the local image driver writes. Served at /uploads outside production. */
   UPLOAD_DIR: z.string().trim().min(1).default('./.uploads'),
-  STORAGE_PRIVATE_DRIVER: z.enum(['local', 's3']).default('local'),
-  /** Where the local private driver writes CVs. Never served statically. */
-  PRIVATE_UPLOAD_DIR: z.string().trim().min(1).default('./.private-uploads'),
   // No SMTP driver: see ADR-036. Resend is an HTTP API, so it needs no
   // mail-transport dependency.
   MAILER_DRIVER: z.enum(['log', 'resend']).default('log'),
   CAPTCHA_DRIVER: z.enum(['noop', 'turnstile']).default('noop'),
   VIRUS_SCAN_DRIVER: z.enum(['noop', 'clamav']).default('noop'),
   /**
-   * Accept CV uploads with no malware scan in production.
+   * Accept uploads with no malware scan in production.
    *
-   * Off by default, because the dashboard reports a CV as clean and somebody
-   * at the firm opens it on their own machine. Turning it on is a decision the
-   * firm takes knowingly; the API says so on every start.
+   * Off by default, because a PDF in the media library is served to the
+   * public. Turning it on is a decision the firm takes knowingly; the API says
+   * so on every start.
    */
   ALLOW_UNSCANNED_UPLOADS: z
     .enum(['true', 'false'])
@@ -105,19 +102,6 @@ const envSchema = z.object({
 
   // --- integration credentials (each required only by its own driver) ---
   CLOUDINARY_URL: optionalString,
-  S3_BUCKET_PRIVATE: optionalString,
-  S3_REGION: optionalString,
-  S3_ACCESS_KEY_ID: optionalString,
-  S3_SECRET_ACCESS_KEY: optionalString,
-  /**
-   * Set for an S3-compatible provider that is not AWS (Cloudflare R2 and the
-   * like); left unset, the driver talks to AWS. A URL rather than a hostname,
-   * since that is the form every provider documents.
-   */
-  S3_ENDPOINT: optionalString.refine(
-    (value) => value === undefined || /^https:\/\/[^/\s]+\/?$/.test(value),
-    'S3_ENDPOINT must be an https origin, with no path'
-  ),
   RESEND_API_KEY: optionalString,
   MAIL_FROM: z.string().trim().min(1).default('SPA Ajibade & Co. <no-reply@spaajibade.com>'),
   TURNSTILE_SECRET_KEY: optionalString,
@@ -141,7 +125,6 @@ const envSchema = z.object({
     .default('false')
     .transform((value) => value === 'true'),
   RETENTION_ENQUIRY_DAYS: z.coerce.number().int().positive().max(3650).default(730),
-  RETENTION_APPLICATION_DAYS: z.coerce.number().int().positive().max(3650).default(365),
 
   // --- observability ---
   LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
@@ -150,11 +133,6 @@ const envSchema = z.object({
 /** Each driver that needs credentials, and the variables it cannot run without. */
 const DRIVER_REQUIREMENTS = [
   { field: 'STORAGE_PUBLIC_DRIVER', driver: 'cloudinary', requires: ['CLOUDINARY_URL'] },
-  {
-    field: 'STORAGE_PRIVATE_DRIVER',
-    driver: 's3',
-    requires: ['S3_BUCKET_PRIVATE', 'S3_REGION', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'],
-  },
   { field: 'MAILER_DRIVER', driver: 'resend', requires: ['RESEND_API_KEY'] },
   { field: 'CAPTCHA_DRIVER', driver: 'turnstile', requires: ['TURNSTILE_SECRET_KEY'] },
   { field: 'VIRUS_SCAN_DRIVER', driver: 'clamav', requires: ['CLAMAV_HOST'] },
@@ -201,20 +179,7 @@ const refinedSchema = envSchema.superRefine((value, ctx) => {
     });
   }
 
-  // The local *private* driver matters more: it keeps CVs on the app
-  // container's disk and mounts an unauthenticated redemption route to serve
-  // them. Protecting the public driver and not this one would have been
-  // exactly backwards.
-  if (value.STORAGE_PRIVATE_DRIVER === 'local') {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ['STORAGE_PRIVATE_DRIVER'],
-      message: 'STORAGE_PRIVATE_DRIVER must be "s3" in production; "local" is dev only',
-    });
-  }
-
-  // `noop` reports every file clean, and the dashboard then tells HR the CV
-  // was scanned. Running ClamAV means a second always-on service, which is not
+  // `noop` reports every file clean, so an infected PDF would be served. Running ClamAV means a second always-on service, which is not
   // available on every hosting plan — so this is an opt-out rather than a
   // refusal, and it has to be taken deliberately. `server.ts` logs a warning on
   // every start while it is in force, so it cannot be forgotten quietly.
@@ -223,7 +188,7 @@ const refinedSchema = envSchema.superRefine((value, ctx) => {
       code: z.ZodIssueCode.custom,
       path: ['VIRUS_SCAN_DRIVER'],
       message:
-        'VIRUS_SCAN_DRIVER is "noop", which marks every CV clean without looking at it. ' +
+        'VIRUS_SCAN_DRIVER is "noop", which marks every upload clean without looking at it. ' +
         'Set VIRUS_SCAN_DRIVER=clamav, or set ALLOW_UNSCANNED_UPLOADS=true to accept the risk.',
     });
   }

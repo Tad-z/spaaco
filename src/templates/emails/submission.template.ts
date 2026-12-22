@@ -11,12 +11,11 @@ import type { SentMail } from '../../interfaces/integrations/mailer.interface.js
  * restating what they sent.
  */
 
-export type SubmissionKind = 'enquiry' | 'message' | 'application';
+export type SubmissionKind = 'enquiry' | 'message';
 
 const LABELS: Record<SubmissionKind, string> = {
   enquiry: 'mandate enquiry',
   message: 'message',
-  application: 'job application',
 };
 
 const escapeHtml = (value: string): string =>

@@ -125,11 +125,6 @@ const MATRIX: Record<string, readonly Permission[] | 'signed_in'> = {
   '/api/v1/admin/newsletter/subscribers/export': ['bookings_messages'],
   '/api/v1/admin/newsletter/subscribers/:id': ['bookings_messages'],
 
-  // Careers: applicants and their CVs.
-  '/api/v1/admin/applications': ['careers'],
-  '/api/v1/admin/applications/:id': ['careers'],
-  '/api/v1/admin/applications/:id/cv': ['careers'],
-
   // Trash (ADR-077): list and restore with edit_pages; only the daily job
   // purges (ADR-132).
   '/api/v1/admin/trash': ['edit_pages'],

@@ -69,7 +69,7 @@ export const DIRECTORY_GROUPS = [
 /** What happens to a leaver's posts (ADR-087). */
 export const LEAVER_POSTS = ['keep_name', 'reassign', 'firm'] as const;
 
-/** How a role takes applications: a CV by email or a link to a form (ADR-088). */
+/** How a role takes applications: a CV by email or a link to an outside form (ADR-088, ADR-151). */
 export const JOB_APPLY_BY = ['email', 'form'] as const;
 
 /** What `?role=` accepts on the directory: the Management tab plus every role (ADR-068). */
@@ -282,22 +282,11 @@ export const SUBSCRIBER_STATUSES = ['subscribed', 'unsubscribed'] as const;
 /** What the privacy requests log records (ADR-142, ADR-143). */
 export const PRIVACY_REQUEST_KINDS = ['subscriber_removal', 'export', 'erasure'] as const;
 
-export const APPLICATION_STATUSES = {
-  values: ['new', 'shortlisted', 'rejected', 'hired'],
-  labels: { new: 'New', shortlisted: 'Shortlisted', rejected: 'Rejected', hired: 'Hired' },
-} as const satisfies { values: readonly string[]; labels: Record<string, string> };
-
-export const SCAN_STATUSES = {
-  values: ['pending', 'clean', 'infected'],
-  labels: { pending: 'Pending', clean: 'Clean', infected: 'Infected' },
-} as const satisfies { values: readonly string[]; labels: Record<string, string> };
-
 /** What a notification is about (ADR-081). */
 export const NOTIFICATION_TYPES = {
   values: [
     'new_enquiry',
     'new_message',
-    'new_application',
     'review_requested',
     'comment_mention',
     'ai_unanswered',
@@ -307,7 +296,6 @@ export const NOTIFICATION_TYPES = {
   labels: {
     new_enquiry: 'New mandate enquiries',
     new_message: 'New messages',
-    new_application: 'New job applications',
     review_requested: 'Posts waiting for review',
     comment_mention: 'Mentions in comments',
     ai_unanswered: 'Unanswered AI questions',

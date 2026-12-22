@@ -104,9 +104,9 @@ describe('spec coverage', () => {
    * The other direction.
    *
    * Everything above walks spec → app, so a route that exists only in the code
-   * is invisible to it — which is how `GET /files/cv/{key}` reached the app
-   * with no spec entry, no contract assertion and no reviewer's attention. The
-   * app is now walked too, so the gap closes on the commit that opens it.
+   * is invisible to it, with no spec entry, no contract assertion and no
+   * reviewer's attention. The app is walked too, so the gap closes on the
+   * commit that opens it.
    */
   it('has a spec entry for every route the app serves', () => {
     const declared = new Set(operations.map((op) => `${op.method} ${op.path}`.toLowerCase()));

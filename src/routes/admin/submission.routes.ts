@@ -1,13 +1,9 @@
 import { Router } from 'express';
 import {
-  getApplicationCvHandler,
-  getApplicationHandler,
   getEnquiryHandler,
   getMessageHandler,
-  listApplicationsHandler,
   listEnquiriesHandler,
   listMessagesHandler,
-  updateApplicationHandler,
   updateEnquiryHandler,
   updateMessageHandler,
   replyToMessageHandler,
@@ -18,12 +14,7 @@ import { requirePermission } from '../../middlewares/require-permission.middlewa
 import { validate } from '../../middlewares/validate.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
 import { idParams } from '../../validators/common.validator.js';
-import {
-  applicationPatch,
-  listApplicationsQuery,
-  listSubmissionsQuery,
-  submissionPatch,
-} from '../../validators/submission.validator.js';
+import { listSubmissionsQuery, submissionPatch } from '../../validators/submission.validator.js';
 import {
   listMessagesQuery,
   messageForwardBody,
@@ -32,16 +23,13 @@ import {
 } from '../../validators/message.validator.js';
 
 /**
- * Submissions, split by who the firm says should handle them.
- *
- * `bookings_messages` covers enquiries and messages; `careers` covers
- * applications and CVs (ADR-079). Whoever writes the website has no reason to
- * read a client's matter or a job applicant's history.
+ * Enquiries and messages, for whoever handles them (`bookings_messages`,
+ * ADR-079). Whoever writes the website has no reason to read a client's matter.
+ * Job applications go to HR by email (ADR-151).
  */
 export const adminSubmissionRoutes: Router = Router();
 
 const clientFacing = [noStore, requireAuth(), requirePermission('bookings_messages')] as const;
-const hiring = [noStore, requireAuth(), requirePermission('careers')] as const;
 
 adminSubmissionRoutes.get(
   '/enquiries',
@@ -98,32 +86,4 @@ adminSubmissionRoutes.post(
   ...clientFacing,
   validate({ params: idParams, body: messageForwardBody }),
   forwardMessageHandler
-);
-
-adminSubmissionRoutes.get(
-  '/applications',
-  ...hiring,
-  validate({ query: listApplicationsQuery }),
-  listApplicationsHandler
-);
-
-adminSubmissionRoutes.get(
-  '/applications/:id',
-  ...hiring,
-  validate({ params: idParams }),
-  getApplicationHandler
-);
-
-adminSubmissionRoutes.patch(
-  '/applications/:id',
-  ...hiring,
-  validate({ params: idParams, body: applicationPatch }),
-  updateApplicationHandler
-);
-
-adminSubmissionRoutes.get(
-  '/applications/:id/cv',
-  ...hiring,
-  validate({ params: idParams }),
-  getApplicationCvHandler
 );

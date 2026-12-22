@@ -1,18 +1,10 @@
 import type { FilterQuery, Model, Types } from 'mongoose';
-import { AUTH } from '../config/constants.js';
-import { ConflictError, NotFoundError } from '../core/errors.js';
+import { NotFoundError } from '../core/errors.js';
 import { toSkip } from '../helpers/pagination.helper.js';
-import { Application, Enquiry, Message } from '../models/index.js';
-import { privateStorage } from '../integrations/storage/private/index.js';
-import { record, recordOrThrow } from './audit.service.js';
+import { Enquiry, Message } from '../models/index.js';
+import { record } from './audit.service.js';
+import type { MessageStatus, SubmissionStatus } from '../types/api.js';
 import type {
-  ApplicationStatus,
-  MessageStatus,
-  SignedFileUrl,
-  SubmissionStatus,
-} from '../types/api.js';
-import type {
-  PopulatedApplication,
   PopulatedEnquiry,
   PopulatedMessage,
 } from '../interfaces/populated-submission.interface.js';
@@ -36,7 +28,6 @@ import type {
 export interface SubmissionByKind {
   enquiry: PopulatedEnquiry;
   message: PopulatedMessage;
-  application: PopulatedApplication;
 }
 
 export type Kind = keyof SubmissionByKind;
@@ -47,7 +38,6 @@ export interface ActorContext {
 
 export interface ListOptions {
   readonly status?: string;
-  readonly job?: string;
   /** Messages only: part of the name, email, subject or text (ADR-141). */
   readonly q?: string;
   readonly page: number;
@@ -66,19 +56,16 @@ const POPULATE = {
     { path: 'office', select: 'slug name' },
     { path: 'forwards.office', select: 'slug name' },
   ],
-  application: [{ path: 'job', select: 'title' }],
 } as const;
 
 const MODELS: Record<Kind, Model<unknown>> = {
   enquiry: Enquiry as unknown as Model<unknown>,
   message: Message as unknown as Model<unknown>,
-  application: Application as unknown as Model<unknown>,
 };
 
 const LABELS: Record<Kind, string> = {
   enquiry: 'Enquiry',
   message: 'Message',
-  application: 'Application',
 };
 
 const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -90,7 +77,6 @@ export async function listSubmissions<K extends Kind>(
 ): Promise<{ items: SubmissionByKind[K][]; total: number }> {
   const filter: Record<string, unknown> = {};
   if (options.status !== undefined) filter.status = options.status;
-  if (options.job !== undefined) filter.job = options.job;
   if (options.q !== undefined) {
     const pattern = new RegExp(escapeRegex(options.q), 'i');
     filter.$or = ['fullName', 'email', 'subject', 'message'].map((field) => ({
@@ -164,7 +150,7 @@ export async function getSubmission<K extends Kind>(
 }
 
 export interface SubmissionPatch {
-  readonly status?: SubmissionStatus | ApplicationStatus | MessageStatus;
+  readonly status?: SubmissionStatus | MessageStatus;
   readonly assignedTo?: string | null;
 }
 
@@ -200,52 +186,4 @@ export async function updateSubmission<K extends Kind>(
   });
 
   return updated;
-}
-
-/**
- * A five-minute link to a CV, and the audit entry for it.
- *
- * Refused unless the scan came back clean. `pending` means nobody knows yet
- * and `infected` means the file must never be handed to anybody, so both are
- * a 409 — the request is fine, the state of the record is not.
- */
-export async function getCvLink(id: string, context: ActorContext = {}): Promise<SignedFileUrl> {
-  const application = await Application.findById(id).select('reference cv').lean<{
-    _id: Types.ObjectId;
-    reference: string;
-    cv: { storageKey: string; originalName: string; scanStatus: string };
-  } | null>();
-
-  if (!application) throw new NotFoundError('Application');
-
-  if (application.cv.scanStatus !== 'clean') {
-    throw new ConflictError(
-      application.cv.scanStatus === 'infected'
-        ? 'This CV failed the security scan and cannot be downloaded.'
-        : 'This CV has not finished its security scan yet. Try again shortly.',
-      [{ path: 'cv.scanStatus', message: application.cv.scanStatus }]
-    );
-  }
-
-  const signed = await privateStorage().signedUrl(
-    application.cv.storageKey,
-    AUTH.signedUrlTtlSeconds,
-    application.cv.originalName
-  );
-
-  // The one audit entry that must not be best effort: without it, a CV has
-  // been handed out and nothing says to whom.
-  await recordOrThrow({
-    action: 'application.cv.view',
-    entity: 'application',
-    entityId: application._id,
-    actor: context.actorId ?? null,
-    meta: { reference: application.reference },
-  });
-
-  return {
-    url: signed.url,
-    expiresAt: signed.expiresAt.toISOString(),
-    filename: application.cv.originalName,
-  };
 }

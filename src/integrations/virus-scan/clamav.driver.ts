@@ -14,7 +14,7 @@ import type {
  * keeping hostile bytes out.
  *
  * A scanner that cannot be reached throws. The caller turns that into a
- * refusal, because storing an unscanned CV would defeat the point of scanning.
+ * refusal, because storing an unscanned file would defeat the point of scanning.
  */
 const CHUNK_SIZE = 64 * 1024;
 

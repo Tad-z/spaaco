@@ -156,7 +156,6 @@ export type Page = Schemas['Page'];
 export type SubmissionReceipt = Schemas['SubmissionReceipt'];
 export type EnquiryRequest = Schemas['EnquiryRequest'];
 export type MessageRequest = Schemas['MessageRequest'];
-export type ApplicationRequest = Schemas['ApplicationRequest'];
 
 // --- newsletter (ADR-067) ---
 export type NewsletterSubscribeRequest = Schemas['NewsletterSubscribeRequest'];
@@ -271,8 +270,6 @@ export type LegalPageWrite = Schemas['LegalPageWrite'];
 
 // Submissions (personal data; see .claude/rules/submissions.md).
 export type SubmissionStatus = Schemas['SubmissionStatus'];
-export type ApplicationStatus = Schemas['ApplicationStatus'];
-export type ScanStatus = Schemas['ScanStatus'];
 export type SubmissionConsent = Schemas['SubmissionConsent'];
 export type EnquiryAdmin = Schemas['EnquiryAdmin'];
 export type MessageAdmin = Schemas['MessageAdmin'];
@@ -280,10 +277,6 @@ export type MessageStatus = Schemas['MessageStatus'];
 export type MessageReply = Schemas['MessageReply'];
 export type MessageForward = Schemas['MessageForward'];
 export type MessageListMeta = Schemas['MessageListMeta'];
-export type ApplicationAdmin = Schemas['ApplicationAdmin'];
-export type ApplicationCv = Schemas['ApplicationCv'];
-export type SignedFileUrl = Schemas['SignedFileUrl'];
-export type JobRef = Schemas['JobRef'];
 
 // --- Home editor (ADR-084) ---
 export type ButtonStyle = Schemas['ButtonStyle'];

@@ -9,7 +9,7 @@ export interface IAuditChange {
 
 /**
  * A privileged action worth being able to reconstruct later: publishing,
- * deletes, media replacement, and every view of a submission or CV.
+ * deletes, media replacement, and every view of a submission.
  *
  * `meta` must never carry personal data. A submission entry records the
  * reference, not the submitter.

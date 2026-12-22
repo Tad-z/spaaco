@@ -43,7 +43,6 @@ describe('parseEnv', () => {
       expect(config.JWT_ACCESS_TTL).toBe('15m');
       expect(config.REFRESH_TOKEN_TTL_DAYS).toBe(14);
       expect(config.RETENTION_ENQUIRY_DAYS).toBe(730);
-      expect(config.RETENTION_APPLICATION_DAYS).toBe(365);
       expect(config.LOG_LEVEL).toBe('info');
     });
 
@@ -51,7 +50,6 @@ describe('parseEnv', () => {
       const config = parseEnv(withEnv({}));
 
       expect(config.STORAGE_PUBLIC_DRIVER).toBe('local');
-      expect(config.STORAGE_PRIVATE_DRIVER).toBe('local');
       expect(config.MAILER_DRIVER).toBe('log');
       expect(config.CAPTCHA_DRIVER).toBe('noop');
       expect(config.VIRUS_SCAN_DRIVER).toBe('noop');
@@ -59,10 +57,10 @@ describe('parseEnv', () => {
     });
 
     it('coerces numeric variables from their string form', () => {
-      const config = parseEnv(withEnv({ PORT: '8080', RETENTION_APPLICATION_DAYS: '90' }));
+      const config = parseEnv(withEnv({ PORT: '8080', RETENTION_ENQUIRY_DAYS: '90' }));
 
       expect(config.PORT).toBe(8080);
-      expect(config.RETENTION_APPLICATION_DAYS).toBe(90);
+      expect(config.RETENTION_ENQUIRY_DAYS).toBe(90);
     });
 
     it('splits CORS_ORIGINS into a trimmed list', () => {
@@ -198,16 +196,6 @@ describe('parseEnv', () => {
       expect(error.issues.join('\n')).toContain('CLOUDINARY_URL is required');
     });
 
-    it('names every missing S3 variable, not just the first', () => {
-      const error = expectConfigError(withEnv({ STORAGE_PRIVATE_DRIVER: 's3' }));
-      const joined = error.issues.join('\n');
-
-      expect(joined).toContain('S3_BUCKET_PRIVATE');
-      expect(joined).toContain('S3_REGION');
-      expect(joined).toContain('S3_ACCESS_KEY_ID');
-      expect(joined).toContain('S3_SECRET_ACCESS_KEY');
-    });
-
     it('rejects the turnstile, clamav, resend and http drivers without their secrets', () => {
       for (const [field, driver, missing] of [
         ['CAPTCHA_DRIVER', 'turnstile', 'TURNSTILE_SECRET_KEY'],
@@ -229,14 +217,9 @@ describe('parseEnv', () => {
       ENCRYPTION_KEY: 'c'.repeat(64),
       IP_HASH_SALT: 'a-real-production-salt-value',
       // Production refuses every dev-only driver: the local ones write files
-      // nothing serves, `noop` calls every CV clean, and `log` sends no mail.
+      // nothing serves, `noop` calls every upload clean, and `log` sends no mail.
       STORAGE_PUBLIC_DRIVER: 'cloudinary',
       CLOUDINARY_URL: 'cloudinary://key:secret@spa-ajibade',
-      STORAGE_PRIVATE_DRIVER: 's3',
-      S3_BUCKET_PRIVATE: 'spa-ajibade-cvs',
-      S3_REGION: 'eu-west-1',
-      S3_ACCESS_KEY_ID: 'AKIAEXAMPLE',
-      S3_SECRET_ACCESS_KEY: 'a-real-looking-secret-access-key',
       VIRUS_SCAN_DRIVER: 'clamav',
       CLAMAV_HOST: 'clamav.internal',
       MAILER_DRIVER: 'resend',
@@ -260,7 +243,6 @@ describe('parseEnv', () => {
     });
 
     it.each([
-      ['STORAGE_PRIVATE_DRIVER', 'local'],
       ['VIRUS_SCAN_DRIVER', 'noop'],
       ['MAILER_DRIVER', 'log'],
     ])('refuses the dev-only %s=%s in production', (field, value) => {

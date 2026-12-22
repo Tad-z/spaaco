@@ -23,10 +23,6 @@ describe('contract-visible defaults', () => {
     expect(SEARCH.resultsPerGroup).toBe(5);
   });
 
-  it('caps CV uploads at the documented 5 MB', () => {
-    expect(UPLOAD_LIMITS.cvMaxBytes).toBe(5 * 1024 * 1024);
-  });
-
   it("holds the design's library limits: images 20 MB, PDFs 50 MB (ADR-096)", () => {
     expect(UPLOAD_LIMITS.imageMaxBytes).toBe(20 * 1024 * 1024);
     expect(UPLOAD_LIMITS.documentMaxBytes).toBe(50 * 1024 * 1024);

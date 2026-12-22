@@ -16,10 +16,9 @@ let server: MongoMemoryServer | undefined;
 /** The upload tests exercise the real local drivers, which write real files. */
 const clearUploads = async (): Promise<void> => {
   await Promise.all(
-    [
-      TEST_ENV.UPLOAD_DIR ?? './.uploads-test',
-      TEST_ENV.PRIVATE_UPLOAD_DIR ?? './.private-uploads-test',
-    ].map((directory) => rm(directory, { recursive: true, force: true }))
+    [TEST_ENV.UPLOAD_DIR ?? './.uploads-test'].map((directory) =>
+      rm(directory, { recursive: true, force: true })
+    )
   );
 };
 

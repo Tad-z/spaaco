@@ -1,5 +1,4 @@
 import type { Types } from 'mongoose';
-import type { IApplication } from './application.interface.js';
 import type { IEnquiry } from './enquiry.interface.js';
 import type { IMessage, IMessageForward } from './message.interface.js';
 
@@ -26,11 +25,6 @@ export interface OfficeRefDoc {
   name: string;
 }
 
-export interface JobRefDoc {
-  _id: Types.ObjectId;
-  title: string;
-}
-
 export interface UserRefDoc {
   _id: Types.ObjectId;
   name: string;
@@ -50,10 +44,5 @@ export type PopulatedMessage = Omit<IMessage, 'assignedTo' | 'office' | 'forward
   forwards?: (Omit<IMessageForward, 'office'> & { office?: OfficeRefDoc | null })[];
 };
 
-export type PopulatedApplication = Omit<IApplication, 'job'> & {
-  _id: Types.ObjectId;
-  job?: JobRefDoc | null;
-};
-
-/** Whichever of the three a generic helper is holding. */
-export type PopulatedSubmission = PopulatedEnquiry | PopulatedMessage | PopulatedApplication;
+/** Whichever of the two a generic helper is holding. */
+export type PopulatedSubmission = PopulatedEnquiry | PopulatedMessage;

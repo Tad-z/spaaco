@@ -3,7 +3,6 @@ import { createApp } from './app.js';
 import { config } from './config/env.js';
 import { logger } from './core/logger.js';
 import { createServerLifecycle } from './core/lifecycle.js';
-import { startRetentionSweep } from './jobs/retention.job.js';
 import { startScheduledPublishing } from './jobs/publish-scheduled.job.js';
 import { startJobClosing } from './jobs/job-closing.job.js';
 import { startTrashPurge } from './jobs/trash-purge.job.js';
@@ -35,7 +34,7 @@ async function start(): Promise<void> {
   // reminded of stops being an accepted risk and becomes an oversight.
   if (config.NODE_ENV === 'production' && config.VIRUS_SCAN_DRIVER === 'noop') {
     logger.warn(
-      'CV uploads are NOT being scanned for malware (ALLOW_UNSCANNED_UPLOADS=true). ' +
+      'Uploads are NOT being scanned for malware (ALLOW_UNSCANNED_UPLOADS=true). ' +
         'Set VIRUS_SCAN_DRIVER=clamav when a scanner is available.'
     );
   }
@@ -44,11 +43,6 @@ async function start(): Promise<void> {
   const server: Server = app.listen(config.PORT, () => {
     logger.info({ port: config.PORT, env: config.NODE_ENV }, 'api listening');
   });
-
-  // Housekeeping: TTL expiry removes an application record but knows nothing
-  // about the CV beside it (ROADMAP 6.5). The timer is unref'd, so it never
-  // delays a shutdown.
-  startRetentionSweep();
 
   // Scheduled publishes go live within a minute of their time (ADR-075).
   startScheduledPublishing();

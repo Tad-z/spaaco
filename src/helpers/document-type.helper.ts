@@ -1,5 +1,5 @@
 /**
- * What a CV actually is, read from its bytes.
+ * What an uploaded document actually is, read from its bytes.
  *
  * Same rule as images (`image-type.helper.ts`): the filename and the declared
  * `Content-Type` both come from whoever is uploading, so neither is evidence.
@@ -25,7 +25,7 @@ const DOCX_ENTRY = Buffer.from('word/document.xml');
 export const PDF_MIME = 'application/pdf';
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-/** The real media type, or `undefined` when it is not a CV we accept. */
+/** The real media type, or `undefined` when it is not a document we know. */
 export function sniffDocumentType(buffer: Buffer): string | undefined {
   if (buffer.subarray(0, PDF_MAGIC.length).equals(PDF_MAGIC)) return PDF_MIME;
 

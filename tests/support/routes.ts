@@ -31,7 +31,6 @@ import { legalPageRoutes } from '../../src/routes/public/legal-page.routes.js';
 import { searchRoutes } from '../../src/routes/public/search.routes.js';
 import { submissionRoutes } from '../../src/routes/public/submission.routes.js';
 import { newsletterRoutes } from '../../src/routes/public/newsletter.routes.js';
-import { fileRoutes } from '../../src/routes/public/file.routes.js';
 import { redirectRoutes } from '../../src/routes/public/redirect.routes.js';
 import { customPageRoutes } from '../../src/routes/public/custom-page.routes.js';
 import { API_PREFIX } from '../../src/routes/index.js';
@@ -135,7 +134,6 @@ export function registeredPublicRoutes(): RegisteredRoute[] {
     searchRoutes,
     submissionRoutes,
     newsletterRoutes,
-    fileRoutes,
     redirectRoutes,
     customPageRoutes,
     storyRoutes,

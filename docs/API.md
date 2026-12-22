@@ -2,7 +2,7 @@
 
 `openapi/openapi.yaml` is authoritative. This document explains the conventions the spec must follow and lists every endpoint to be specified. When the two disagree, fix the spec deliberately and log the change in DECISIONS.md.
 
-Base path: `/api/v1`. JSON everywhere except the CV upload (multipart).
+Base path: `/api/v1`. JSON everywhere except media uploads (multipart).
 
 The running API serves the spec as browsable documentation at **`/docs`**, and the raw YAML at `/docs/openapi.yaml` (ADR-044) — so a deployment always documents itself rather than a built copy somebody has to remember to re-upload.
 
@@ -98,7 +98,6 @@ The codes are `VALIDATION_ERROR` (400), `UNAUTHENTICATED` (401), `FORBIDDEN` (40
 | POST `/messages`                 | Message the firm       | 201 `{ data: { reference } }`                                                                                                                                                                                                                                                                                         |
 | POST `/newsletter/subscriptions` | Footer newsletter form | `{ email, consent, consentTextVersion, turnstileToken, website }`. 201 `{ data: { status: 'subscribed' } }` for every address; nothing is emailed (ADR-067)                                                                                                                                                           |
 | POST `/newsletter/unsubscribe`   | Unsubscribe form       | `{ email }`. Deletes it from the list. Always 200 `{ data: { status: 'unsubscribed' } }`                                                                                                                                                                                                                              |
-| POST `/jobs/:id/applications`    | Send your CV           | multipart: `cv` file + fields. 201 `{ data: { reference } }`                                                                                                                                                                                                                                                          |
 | GET `/redirects/resolve?path=`   | Old URLs               | `{ to, type }` (`type` is the status) for a path with a redirect, else 404. The site calls it before rendering its own 404; hits are counted (ADR-083)                                                                                                                                                                |
 
 ### What each `/pages/:key` embeds
@@ -124,7 +123,6 @@ Every form includes `consent: true` (required, literal true), `consentTextVersio
 
 - **Enquiry:** `fullName` (2–120), `email`, `phone?` (E.164 or a Nigerian local format), `organization?` (≤ 160), `practiceArea?` (slug), `preferredOffice?` (office id), `summary` (20–2000)
 - **Message:** `fullName`, `email`, `phone?`, `subject?` (≤ 160), `message` (10–2000)
-- **Application (multipart):** `fullName`, `email`, `phone`, `coverNote?` (≤ 2000), `cv` (PDF or DOCX, ≤ 5 MB, checked by magic bytes and not just by extension)
 
 Rate limits per IP: 5 per 10 minutes on each form (newsletter subscribe and unsubscribe included), 60 per minute on search, and 300 per minute on other public GETs.
 
@@ -189,7 +187,7 @@ Admin GETs and public GETs return **different shapes on purpose**:
 
 Rule of thumb: whatever an admin GET returns, minus the fields the server owns, is a valid PUT body. Those fields are `id`, `slug`'s siblings `status`, `publishedAt` and `order`, plus `revision`, `createdAt`, `updatedAt`, `legacy` and `_expanded`. (`slug` itself _is_ writable — it is how an editor changes a URL.)
 
-**Submissions:** `GET /enquiries`, `GET /enquiries/:id`, `PATCH /enquiries/:id` (status, assignedTo). The same for `/messages` and `/applications`, plus `GET /applications/:id/cv`, which returns `{ url, expiresAt }` (a signed URL with a 5-minute TTL; this access is audited).
+**Submissions:** `GET /enquiries`, `GET /enquiries/:id`, `PATCH /enquiries/:id` (status, assignedTo). The same for `/messages`. Job applications are emailed to HR (ADR-151).
 
 **Newsletter (ADR-067):** `GET /newsletter/subscribers` (`?q=&page=&pageSize=`, audited), `GET /newsletter/subscribers/export` (CSV: `email,subscribedAt`; audited, and refused if the audit write fails), `DELETE /newsletter/subscribers/:id` (204). There is no admin create: an address must come with its owner's consent.
 
@@ -211,7 +209,7 @@ The four ADR-043 accounts are still created at first boot from the environment, 
 | `hr`           | `hr`           |
 | `business_dev` | `business_dev` |
 
-`PATCH /admin/auth/me` lets the holder set their own display name and email — the address their role's form notifications go to (enquiries and messages to `business_dev`, job applications to `hr`) and, for invited accounts, the sign-in identifier, so it must be unique.
+`PATCH /admin/auth/me` lets the holder set their own display name and email — the address their role's form notifications go to (enquiries and messages to `business_dev`) and, for invited accounts, the sign-in identifier, so it must be unique.
 
 ### Permission table
 
@@ -240,7 +238,6 @@ What each permission opens:
 | other `/content/…` collections                                                  | `edit_pages`; publish, unpublish, cancel schedule: `publish_pages`                                              |
 | `/media/…`                                                                      | `media_library`                                                                                                 |
 | `/enquiries/…`, `/messages/…`, `/newsletter/subscribers/…`                      | `bookings_messages`                                                                                             |
-| `/applications/…` (and CVs)                                                     | `careers`                                                                                                       |
 | `/users/…`, `/roles/…`, `/audit-logs`, `/activity`                              | `users_roles_settings`                                                                                          |
 | `…/versions`, `…/versions/:number` on pages, legal pages                        | `edit_pages`                                                                                                    |
 | `…/versions/:number/restore` on pages, legal pages                              | `publish_pages` (a restore can publish)                                                                         |

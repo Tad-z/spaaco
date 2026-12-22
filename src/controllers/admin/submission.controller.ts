@@ -2,25 +2,15 @@ import type { Request, Response } from 'express';
 import type { Types } from 'mongoose';
 import { UnauthenticatedError } from '../../core/errors.js';
 import {
-  getCvLink,
   getSubmission,
   listSubmissions,
   updateSubmission,
 } from '../../services/submission-admin.service.js';
-import {
-  toApplicationAdmin,
-  toEnquiryAdmin,
-  toMessageAdmin,
-} from '../../serializers/submission.serializer.js';
+import { toEnquiryAdmin, toMessageAdmin } from '../../serializers/submission.serializer.js';
 import { toMeta } from '../../helpers/pagination.helper.js';
 import { readBody, readParams, readQuery } from '../../middlewares/validate.middleware.js';
 import { idParams } from '../../validators/common.validator.js';
-import {
-  applicationPatch,
-  listApplicationsQuery,
-  listSubmissionsQuery,
-  submissionPatch,
-} from '../../validators/submission.validator.js';
+import { listSubmissionsQuery, submissionPatch } from '../../validators/submission.validator.js';
 import {
   listMessagesQuery,
   messageForwardBody,
@@ -98,37 +88,4 @@ export async function forwardMessageHandler(req: Request, res: Response): Promis
   const body = readBody(req, messageForwardBody);
 
   res.json({ data: toMessageAdmin(await forwardMessage(id, body, actorContext(req))) });
-}
-
-export async function listApplicationsHandler(req: Request, res: Response): Promise<void> {
-  const query = readQuery(req, listApplicationsQuery);
-  const { items, total } = await listSubmissions('application', query, actorContext(req));
-
-  res.json({
-    data: items.map(toApplicationAdmin),
-    meta: toMeta(query.page, query.pageSize, total),
-  });
-}
-
-export async function getApplicationHandler(req: Request, res: Response): Promise<void> {
-  const { id } = readParams(req, idParams);
-
-  res.json({
-    data: toApplicationAdmin(await getSubmission('application', id, actorContext(req))),
-  });
-}
-
-export async function updateApplicationHandler(req: Request, res: Response): Promise<void> {
-  const { id } = readParams(req, idParams);
-  const patch = readBody(req, applicationPatch);
-
-  res.json({
-    data: toApplicationAdmin(await updateSubmission('application', id, patch, actorContext(req))),
-  });
-}
-
-export async function getApplicationCvHandler(req: Request, res: Response): Promise<void> {
-  const { id } = readParams(req, idParams);
-
-  res.json({ data: await getCvLink(id, actorContext(req)) });
 }

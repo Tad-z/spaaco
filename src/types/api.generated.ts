@@ -519,35 +519,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/jobs/{id}/applications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Apply for a job
-         * @description Backs "Send your CV". Multipart, because it carries the CV file.
-         *
-         *     The CV must be a PDF or DOCX of at most 5 MB. The type is checked by magic bytes, not by
-         *     file extension, and the file is virus scanned before it is stored. Stored CVs are private
-         *     and are only ever served through short-lived signed URLs from the admin API.
-         *
-         *     Because multipart fields arrive as strings, `consent` is sent as the string `"true"`.
-         *
-         *     A submission with a non-empty `website` honeypot receives a 201 with a reference, and
-         *     nothing is stored.
-         */
-        post: operations["createApplication"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/newsletter/subscriptions": {
         parameters: {
             query?: never;
@@ -822,7 +793,7 @@ export interface paths {
         /**
          * Change your own display name and notification address
          * @description The email set here is where this role's notifications go — enquiries
-         *     and messages for `business_dev`, job applications for `hr` — so the
+         *     and messages for `business_dev` — so the
          *     person holding the account sets it themselves rather than an
          *     administrator setting it for them (ADR-043).
          *
@@ -1092,7 +1063,7 @@ export interface paths {
         /**
          * Read the audit log
          * @description Requires `users_roles_settings`. Records privileged actions: publishing, deletes,
-         *     media replacement, and every view of a submission or a CV.
+         *     media replacement, and every view of a submission.
          */
         get: operations["listAuditLogs"];
         put?: never;
@@ -5275,110 +5246,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/applications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Job applications
-         * @description Personal data, and the HR role's main working list. Filterable by
-         *     vacancy and hiring stage. CVs are not included at any size of listing.
-         */
-        get: operations["listApplications"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/applications/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * One application
-         * @description Audit-logged. The CV is not included: it is fetched separately through a
-         *     short-lived signed URL, so each access is attributable on its own.
-         */
-        get: operations["getApplication"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Move an application through the hiring stages
-         * @description Status only. Everything the applicant submitted stays as they sent it.
-         */
-        patch: operations["updateApplication"];
-        trace?: never;
-    };
-    "/api/v1/admin/applications/{id}/cv": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * A short-lived link to the CV
-         * @description CVs are never publicly served. This returns a signed URL valid for five
-         *     minutes, and every call is audit-logged with the actor — so who read
-         *     whose CV, and when, is always answerable.
-         *
-         *     A CV that has not passed the virus scan is refused with 409, whatever
-         *     its status: `pending` means the scan has not finished, and `infected`
-         *     means the file must never be handed to anybody.
-         */
-        get: operations["getApplicationCv"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/files/cv/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Redeem a signed CV link
-         * @description Serves a CV to whoever holds a valid, unexpired signature. There is no
-         *     bearer token: the signature *is* the authorisation, exactly as with a
-         *     presigned S3 URL. It is issued only by `GET /admin/applications/{id}/cv`,
-         *     which is HR-only and audit-logged, it covers the key and the expiry, and
-         *     it stops working after five minutes.
-         *
-         *     This path exists **only** when the API runs on the `local` private
-         *     storage driver, which is development and staging. In production the
-         *     driver is S3 and the link points at AWS, so this route is not mounted
-         *     at all.
-         */
-        get: operations["downloadSignedCv"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/users/{id}/revoke-sessions": {
         parameters: {
             query?: never;
@@ -7440,7 +7307,7 @@ export interface components {
             chips: string[];
         };
         /**
-         * @description A CV by email, or a link to a form (ADR-088).
+         * @description A CV by email, or a link to an outside form (ADR-088, ADR-151).
          * @enum {string}
          */
         JobApplyBy: "email" | "form";
@@ -8559,27 +8426,6 @@ export interface components {
             /** @description Honeypot; leave empty. */
             website?: string;
         };
-        ApplicationRequest: {
-            fullName: string;
-            /** Format: email */
-            email: string;
-            phone: string;
-            coverNote?: string;
-            /**
-             * Format: binary
-             * @description A PDF or DOCX file of at most 5 MB, verified by magic bytes.
-             */
-            cv: string;
-            /**
-             * @description Multipart fields arrive as strings, so this is the string `"true"`.
-             * @enum {string}
-             */
-            consent: "true";
-            consentTextVersion: string;
-            turnstileToken: string;
-            /** @description Honeypot; leave empty. */
-            website?: string;
-        };
         /**
          * @description A role key: one of the `BuiltInRole` values, or the key of a custom
          *     role from `GET /admin/roles` (ADR-079). What a role may do is its
@@ -8844,7 +8690,7 @@ export interface components {
             id: components["schemas"]["ObjectId"];
             /** @description Null when the actor has since been deleted. */
             actor: components["schemas"]["AuditActor"] | null;
-            /** @example application.cv.view */
+            /** @example enquiry.view */
             action: string;
             entity: string;
             entityId: string | null;
@@ -10834,13 +10680,6 @@ export interface components {
         };
         /** @enum {string} */
         SubmissionStatus: "new" | "in_review" | "closed";
-        /** @enum {string} */
-        ApplicationStatus: "new" | "shortlisted" | "rejected" | "hired";
-        /**
-         * @description A CV is downloadable only once the scan says `clean`.
-         * @enum {string}
-         */
-        ScanStatus: "pending" | "clean" | "infected";
         /**
          * @description Proof of consent as it stood when the form was sent (NDPA 2023). The
          *     text version pins which wording the submitter agreed to.
@@ -11090,51 +10929,10 @@ export interface components {
              */
             tellSender: boolean;
         };
-        /**
-         * @description Describes the file without locating it: the storage key is absent, so
-         *     nothing but a signed URL can reach the document.
-         */
-        ApplicationCv: {
-            originalName: string;
-            mimeType: string;
-            bytes: number;
-            scanStatus: components["schemas"]["ScanStatus"];
-        };
-        ApplicationAdmin: {
-            id: components["schemas"]["ObjectId"];
-            reference: string;
-            /** @description Null if the vacancy has since been deleted. */
-            job: components["schemas"]["JobRef"] | null;
-            fullName: string;
-            email: string;
-            phone: string | null;
-            coverNote: string | null;
-            cv: components["schemas"]["ApplicationCv"];
-            consent: components["schemas"]["SubmissionConsent"];
-            status: components["schemas"]["ApplicationStatus"];
-            /** Format: date-time */
-            createdAt: string;
-        };
         /** @description The handling fields only. What the submitter wrote is never editable. */
         SubmissionPatch: {
             status?: components["schemas"]["SubmissionStatus"];
             assignedTo?: components["schemas"]["ObjectId"] | null;
-        };
-        ApplicationPatch: {
-            status?: components["schemas"]["ApplicationStatus"];
-        };
-        SignedFileUrl: {
-            /** @description Valid for five minutes. Treat it as a secret. */
-            url: string;
-            /** Format: date-time */
-            expiresAt: string;
-            /** @description The name the file was uploaded under, for the download prompt. */
-            filename: string;
-        };
-        /** @description A minimal vacancy, enough to label an application. */
-        JobRef: {
-            id: components["schemas"]["ObjectId"];
-            title: string;
         };
         /** @description One place an image is referenced, so the UI can show where it is used. */
         MediaUsage: {
@@ -11344,7 +11142,7 @@ export interface components {
          *     `ai_unanswered` are defined now and raised once the features behind them exist.
          * @enum {string}
          */
-        NotificationType: "new_enquiry" | "new_message" | "new_application" | "review_requested" | "comment_mention" | "ai_unanswered" | "upload_failed" | "legal_approval";
+        NotificationType: "new_enquiry" | "new_message" | "review_requested" | "comment_mention" | "ai_unanswered" | "upload_failed" | "legal_approval";
         /** @description One item in a user's bell. */
         Notification: {
             id: components["schemas"]["ObjectId"];
@@ -11370,7 +11168,7 @@ export interface components {
         /**
          * @description My account's "Notify me about" ticks (ADR-131): posts waiting for my review, mentions
          *     in comments and failed uploads. Off stops that kind reaching me in the bell and by
-         *     email. Every other kind (enquiries, messages, applications, legal approvals) always
+         *     email. Every other kind (enquiries, messages, legal approvals) always
          *     reaches whoever it is routed to.
          */
         NotificationPreferences: {
@@ -11406,7 +11204,7 @@ export interface components {
         /**
          * @description Site settings → Notifications (ADR-081). An enquiry for an office with no entry here, and
          *     a message when `messages` names nobody, go to the Intake accounts instead, so nothing is
-         *     missed while this is being filled in. Job applications always go to HR.
+         *     missed while this is being filled in.
          */
         SettingsNotifications: {
             /** @description One entry per office; an office appears at most once. */
@@ -11547,8 +11345,8 @@ export interface components {
             };
         };
         /**
-         * @description The upload exceeds the limit for what it is: 5 MB for a CV, 10 MB for an image, 20 MB
-         *     for a PDF document.
+         * @description The upload exceeds the limit for what it is: 20 MB for an image, 50 MB for a PDF
+         *     document or a video.
          */
         PayloadTooLarge: {
             headers: {
@@ -11559,7 +11357,7 @@ export interface components {
                  * @example {
                  *       "error": {
                  *         "code": "PAYLOAD_TOO_LARGE",
-                 *         "message": "The uploaded file exceeds the 5 MB limit."
+                 *         "message": "The uploaded file exceeds the 20 MB limit."
                  *       }
                  *     }
                  */
@@ -11567,8 +11365,8 @@ export interface components {
             };
         };
         /**
-         * @description The file's bytes are not a type this upload accepts: a PDF or DOCX for a CV; a JPEG, PNG,
-         *     WebP or AVIF for an image; a PDF for a document.
+         * @description The file's bytes are not a type this upload accepts: a JPEG, PNG, WebP or AVIF for an
+         *     image; a PDF for a document.
          */
         UnsupportedMediaType: {
             headers: {
@@ -11579,7 +11377,7 @@ export interface components {
                  * @example {
                  *       "error": {
                  *         "code": "UNSUPPORTED_MEDIA_TYPE",
-                 *         "message": "Only PDF and DOCX files are accepted."
+                 *         "message": "Only JPEG, PNG, WebP and AVIF images are accepted."
                  *       }
                  *     }
                  */
@@ -11588,7 +11386,8 @@ export interface components {
         };
         /**
          * @description The uploaded file was rejected after inspection and nothing was stored. Today this
-         *     means it failed the virus scan: a CV, or a PDF document for the media library. Distinct from 400, which means a field was invalid.
+         *     means a PDF document for the media library failed the virus scan. Distinct from 400,
+         *     which means a field was invalid.
          */
         UnprocessableEntity: {
             headers: {
@@ -11832,17 +11631,6 @@ export interface components {
                 };
             };
         };
-        /** @description One job application, without the CV itself. */
-        AdminApplication: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    data: components["schemas"]["ApplicationAdmin"];
-                };
-            };
-        };
         /** @description Too many requests from this IP. */
         RateLimited: {
             headers: {
@@ -11972,8 +11760,6 @@ export interface components {
         AdminSearch: string;
         /** @description Filter by status. Omit for every status. */
         SubmissionStatusFilter: components["schemas"]["SubmissionStatus"];
-        /** @description Filter by hiring stage. Omit for every stage. */
-        ApplicationStatusFilter: components["schemas"]["ApplicationStatus"];
         /** @description One of the page key's sections, as its `layout` names them. */
         PageSection: string;
         /** @description A version's number, counting each record's publishes from 1. */
@@ -12780,32 +12566,6 @@ export interface operations {
         responses: {
             201: components["responses"]["SubmissionAccepted"];
             400: components["responses"]["ValidationError"];
-            429: components["responses"]["RateLimited"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    createApplication: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["ApplicationRequest"];
-            };
-        };
-        responses: {
-            201: components["responses"]["SubmissionAccepted"];
-            400: components["responses"]["ValidationError"];
-            404: components["responses"]["NotFound"];
-            413: components["responses"]["PayloadTooLarge"];
-            415: components["responses"]["UnsupportedMediaType"];
-            422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
@@ -14029,7 +13789,7 @@ export interface operations {
                 page?: components["parameters"]["Page"];
                 /** @description Items per page. */
                 pageSize?: components["parameters"]["PageSize"];
-                /** @description Filter to one action, such as `application.cv.view`. */
+                /** @description Filter to one action, such as `enquiry.view`. */
                 action?: string;
                 /** @description Filter to one user. */
                 actor?: components["schemas"]["ObjectId"];
@@ -21190,175 +20950,6 @@ export interface operations {
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    listApplications: {
-        parameters: {
-            query?: {
-                /** @description Filter by hiring stage. Omit for every stage. */
-                status?: components["parameters"]["ApplicationStatusFilter"];
-                /** @description Only applications for this vacancy. */
-                job?: components["schemas"]["ObjectId"];
-                /** @description 1-based page number. Out-of-range pages return an empty list, not a 404. */
-                page?: components["parameters"]["Page"];
-                /** @description Items per page. */
-                pageSize?: components["parameters"]["PageSize"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description A page of applications, newest first. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["ApplicationAdmin"][];
-                        meta: components["schemas"]["PaginationMeta"];
-                    };
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    getApplication: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["AdminApplication"];
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    updateApplication: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                /**
-                 * @example {
-                 *       "status": "shortlisted"
-                 *     }
-                 */
-                "application/json": components["schemas"]["ApplicationPatch"];
-            };
-        };
-        responses: {
-            200: components["responses"]["AdminApplication"];
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    getApplicationCv: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A 24-character hexadecimal identifier. */
-                id: components["parameters"]["ObjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The link, and when it stops working. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "data": {
-                     *         "url": "https://storage.example.com/cv/1a2b3c?signature=...&expires=1780000000",
-                     *         "expiresAt": "2026-06-01T12:05:00.000Z",
-                     *         "filename": "adaeze-nwosu-cv.pdf"
-                     *       }
-                     *     }
-                     */
-                    "application/json": {
-                        data: components["schemas"]["SignedFileUrl"];
-                    };
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    downloadSignedCv: {
-        parameters: {
-            query: {
-                /** @description Unix seconds. Part of what the signature covers. */
-                expires: string;
-                signature: string;
-                /** @description The name to save the download under. */
-                filename?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The stored file's key, as the signed link carries it. */
-                key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The file. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/octet-stream": string;
-                };
-            };
-            400: components["responses"]["ValidationError"];
-            /**
-             * @description The signature is wrong, or the link has expired. One answer for
-             *     both, so a caller cannot learn whether a key exists.
-             */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };

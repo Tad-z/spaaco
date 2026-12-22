@@ -256,12 +256,7 @@ async function seedCanaries(): Promise<void> {
  * parameterised path it has no value for, so a new endpoint has to be
  * considered here rather than quietly going unswept.
  */
-const NOT_CONTENT: Record<string, string> = {
-  // Serves one stored binary to a holder of a signature. It has no content, no
-  // draft concept and no reachable response without a valid signed link —
-  // cv-download.test.ts covers what it refuses.
-  [`${API_PREFIX}/files/cv/{key}`]: 'serves a signed binary, not content',
-};
+const NOT_CONTENT: Record<string, string> = {};
 
 /** Every public GET the contract declares — admin paths are not public. */
 function publicGetPaths(): string[] {

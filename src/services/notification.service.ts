@@ -33,7 +33,6 @@ export interface NotifyPayloads {
     officeId: Types.ObjectId | null;
   };
   new_message: { reference: string; messageId: Types.ObjectId };
-  new_application: { reference: string; applicationId: Types.ObjectId };
   /** Raised by the review workflow (A3). */
   review_requested: { insightId: Types.ObjectId; title: string; reviewerIds: Types.ObjectId[] };
   /** Raised by inline comments (A3). */
@@ -73,7 +72,6 @@ const BOTH = { email: true, bell: true } as const;
 const FALLBACK_ROLE: Partial<Record<NotificationType, UserRole>> = {
   new_enquiry: 'business_dev',
   new_message: 'business_dev',
-  new_application: 'hr',
 };
 
 const plural = (count: number, one: string, many: string): string =>
@@ -106,14 +104,6 @@ async function contentFor<E extends NotificationType>(
         title: `New message ${message.reference}`,
         body: null,
         link: `/messages/${message.messageId.toHexString()}`,
-      };
-    }
-    case 'new_application': {
-      const application = p as NotifyPayloads['new_application'];
-      return {
-        title: `New job application ${application.reference}`,
-        body: null,
-        link: `/applications/${application.applicationId.toHexString()}`,
       };
     }
     case 'review_requested': {
