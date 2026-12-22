@@ -476,19 +476,20 @@ describe('bulk changes, unpublish options and the duplicate warning (ADR-094)', 
     expect(missing.status).toBe(404);
   });
 
-  it('warns that a draft may repeat a live post', async () => {
+  it('warns that a draft may repeat a live post, on the title alone (ADR-157)', async () => {
     const realEstate = await area('Real Estate and Succession');
     const paragraph =
       'When two people hold title to the same land, the courts look at which valid grant came first.';
     const live = await livePost({
       title: 'Double Allocation of Land, Conflicting Titles and the Doctrine of Priority',
-      body: `<p>${paragraph}</p>`,
       practiceAreas: [realEstate._id],
     });
+    // The same paragraph under another title is no longer a match.
+    await livePost({ title: 'Land registry reforms', body: `<p>${paragraph}</p>` });
     const draft = await Insight.create(
       makeInsightDoc({
         title: 'Double Allocation of Land and Conflicting Titles in Lagos',
-        body: `<p>${paragraph}</p><p>Something new about the Lagos land registry since then.</p>`,
+        body: `<p>${paragraph}</p>`,
         practiceAreas: [realEstate._id],
       })
     );
@@ -502,7 +503,6 @@ describe('bulk changes, unpublish options and the duplicate warning (ADR-094)', 
         post: expect.objectContaining({ slug: live.slug }),
         similarTitle: true,
         samePracticeArea: true,
-        similarParagraphs: 1,
       }),
     ]);
     expect(missing.status).toBe(404);

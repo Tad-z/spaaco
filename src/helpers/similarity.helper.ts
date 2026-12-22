@@ -1,6 +1,6 @@
 /**
- * Rough text similarity for the duplicate warning (ADR-094): the share of
- * meaningful words two texts have in common. No dependency, and good enough to
+ * Rough text similarity for the duplicate warning (ADR-094, ADR-157): the
+ * share of meaningful words two titles have in common. No dependency, and good enough to
  * say "this may repeat a live post"; the editor decides.
  */
 
@@ -52,22 +52,4 @@ export function overlap(a: ReadonlySet<string>, b: ReadonlySet<string>): number 
   let shared = 0;
   for (const word of a) if (b.has(word)) shared += 1;
   return shared / (a.size + b.size - shared);
-}
-
-/** A body's paragraphs worth comparing: eight words or more. */
-export function paragraphsOf(html: string | null | undefined): Set<string>[] {
-  if (!html) return [];
-  return html
-    .split(/<\/p>|<br\s*\/?>|\n{2,}/i)
-    .map(wordsOf)
-    .filter((words) => words.size >= 8);
-}
-
-/** How many of `mine` are almost the same (≥ 80% shared words) as one of `theirs`. */
-export function similarParagraphCount(
-  mine: readonly Set<string>[],
-  theirs: readonly Set<string>[]
-): number {
-  return mine.filter((paragraph) => theirs.some((other) => overlap(paragraph, other) >= 0.8))
-    .length;
 }

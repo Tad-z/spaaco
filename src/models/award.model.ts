@@ -25,7 +25,7 @@ awardSchema.virtual('slugSource').get(function (this: IAward): string {
 });
 
 // A directory's page, newest year first.
-awardSchema.index({ status: 1, directory: 1, year: -1, order: 1 });
+awardSchema.index({ status: 1, directory: 1, year: -1, title: 1 });
 // The Home badges.
 awardSchema.index({ status: 1, featuredOnHome: 1, order: 1 });
 

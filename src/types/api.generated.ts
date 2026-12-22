@@ -6433,9 +6433,9 @@ export interface paths {
         };
         /**
          * Live posts this one may repeat
-         * @description The duplicate warning before submitting (ADR-094): live posts with a similar title or a
-         *     paragraph almost the same as one of this post's (its saved draft included), with why each
-         *     matched, most similar first. Empty when nothing matches.
+         * @description The duplicate warning (ADR-094, ADR-157): live posts whose title is similar to this
+         *     post's (its saved draft included), ignoring case, punctuation and small words; the body is
+         *     not compared. Most similar first; empty when nothing matches.
          */
         get: operations["findInsightDuplicates"];
         put?: never;
@@ -7201,10 +7201,9 @@ export interface components {
             publishedAt: string | null;
             /** @description The live post's practice areas, by name. */
             practiceAreas: string[];
+            /** @description Always true; the title is what matched (ADR-157). */
             similarTitle: boolean;
             samePracticeArea: boolean;
-            /** @description How many of this post's paragraphs are almost the same as one of the live post's. */
-            similarParagraphs: number;
         };
         /**
          * @description How the listing behaves (ADR-094, design I15), set on the Insights page document as

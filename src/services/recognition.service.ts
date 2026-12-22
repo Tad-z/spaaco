@@ -76,7 +76,7 @@ export interface DirectoryPageSources {
 
 /**
  * One directory's page: the directory, its published awards newest year first
- * (ties keep the firm's order), and the labels every directory page shares.
+ * and then by title (ADR-157), and the labels every directory page shares.
  */
 export async function getDirectoryPage(
   slug: string,
@@ -94,8 +94,7 @@ export async function getDirectoryPage(
       .populate('badge')
       .populate({ ...publishedPopulate('directory', options), select: 'name slug' })
       .populate({ ...publishedPopulate('awardedTo', options), select: AWARDED_TO })
-      .populate({ ...publishedPopulate('awardedTo', options), select: AWARDED_TO })
-      .sort({ year: -1, order: 1, _id: 1 })
+      .sort({ year: -1, title: 1, _id: 1 })
       .lean<IAwardDoc[]>(),
     Page.findOne({ key: 'recognition' })
       .select('directoryPage')

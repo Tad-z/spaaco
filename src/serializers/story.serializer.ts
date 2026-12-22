@@ -63,9 +63,14 @@ type StoryCardSource = Pick<
   | 'causes'
 >;
 
-/** The cover image, or the first gallery photo when there is none. */
+/**
+ * The story's own chosen cover or, when none is set, its first gallery photo
+ * still in the library (ADR-121, ADR-157). Cards load only the first photo.
+ */
 const coverOf = (story: StoryCardSource): Image | null =>
-  toNullableImage(story.coverImage) ?? toNullableImage(story.gallery[0]?.image);
+  toNullableImage(story.coverImage) ??
+  story.gallery.map((photo) => toNullableImage(photo.image)).find((image) => image !== null) ??
+  null;
 
 export function toStoryCard(story: StoryCardSource): StoryCard {
   return {

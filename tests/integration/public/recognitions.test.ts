@@ -59,10 +59,13 @@ describe('GET /api/v1/recognitions/{slug}', () => {
     );
   });
 
-  it('lists the awards newest year first, keeping the firm order within a year', async () => {
+  it('lists the awards newest year first, then by title (ADR-157)', async () => {
     const res = await request(app).get('/api/v1/recognitions/iflr-1000');
 
-    expect(awardsOf(res.body).map((award) => award.year)).toEqual([2026, 2025, 2024, 2024]);
+    const awards = awardsOf(res.body);
+    expect(awards.map((award) => award.year)).toEqual([2026, 2025, 2024, 2024]);
+    const sameYear = awards.slice(2).map((award) => award.title);
+    expect(sameYear).toEqual([...sameYear].sort((a, b) => a.localeCompare(b)));
   });
 
   it('takes the shared eyebrow and CTAs from the recognition page document', async () => {

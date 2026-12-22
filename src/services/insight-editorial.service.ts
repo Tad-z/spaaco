@@ -1,12 +1,7 @@
 import { Types } from 'mongoose';
 import { Draft, Insight, Page, Person, PracticeArea } from '../models/index.js';
 import { NotFoundError, ValidationError } from '../core/errors.js';
-import {
-  overlap,
-  paragraphsOf,
-  similarParagraphCount,
-  wordsOf,
-} from '../helpers/similarity.helper.js';
+import { overlap, wordsOf } from '../helpers/similarity.helper.js';
 import { publicPathFor } from '../helpers/redirect-path.helper.js';
 import { invalidateEntity } from './cache.service.js';
 import { record } from './audit.service.js';
@@ -210,9 +205,7 @@ export interface DuplicateMatch {
   };
   publishedAt: Date | null;
   practiceAreas: string[];
-  similarTitle: boolean;
   samePracticeArea: boolean;
-  similarParagraphs: number;
   score: number;
 }
 
@@ -222,29 +215,30 @@ interface Candidate {
   title: string;
   type?: IInsight['type'];
   format: 'article' | 'video';
-  body?: string | null;
   publishedAt?: Date | null;
   practiceAreas: { _id: Types.ObjectId; title: string }[];
 }
 
+/** Half the title's meaningful words in common, ignoring case and punctuation. */
+const SIMILAR_TITLE = 0.5;
+
 /**
- * Live posts this one may repeat: a similar title, or a paragraph almost the
- * same. Candidates come from the text index over this post's title and opening,
+ * Live posts this one may repeat: those with a similar title, on the title
+ * alone (ADR-157). Candidates come from the text index over this post's title,
  * so the check stays cheap however many posts there are.
  */
 export async function findDuplicates(id: string): Promise<DuplicateMatch[]> {
   const draft = await getContentForAdmin('insights', id);
   const title = typeof draft.title === 'string' ? draft.title : '';
-  const body = typeof draft.body === 'string' ? draft.body : null;
   const areas = new Set(
     (Array.isArray(draft.practiceAreas) ? draft.practiceAreas : []).map((area) => String(area))
   );
 
-  const search = [...wordsOf(title), ...[...wordsOf(body ?? '')].slice(0, 30)].join(' ');
-  if (search === '') return [];
+  const titleWords = wordsOf(title);
+  if (titleWords.size === 0) return [];
 
   const candidates = await Insight.find({
-    $text: { $search: search },
+    $text: { $search: [...titleWords].join(' ') },
     status: 'published',
     _id: { $ne: new Types.ObjectId(id) },
   })
@@ -254,7 +248,6 @@ export async function findDuplicates(id: string): Promise<DuplicateMatch[]> {
       title: 1,
       type: 1,
       format: 1,
-      body: 1,
       publishedAt: 1,
       practiceAreas: 1,
     })
@@ -263,29 +256,20 @@ export async function findDuplicates(id: string): Promise<DuplicateMatch[]> {
     .populate('practiceAreas', 'title')
     .lean<Candidate[]>();
 
-  const titleWords = wordsOf(title);
-  const paragraphs = paragraphsOf(body);
-
   return candidates
-    .map((candidate) => {
-      const titleScore = overlap(titleWords, wordsOf(candidate.title));
-      const similarParagraphs = similarParagraphCount(paragraphs, paragraphsOf(candidate.body));
-      return {
-        post: {
-          _id: candidate._id,
-          slug: candidate.slug,
-          title: candidate.title,
-          type: candidate.type,
-          format: candidate.format,
-        },
-        publishedAt: candidate.publishedAt ?? null,
-        practiceAreas: candidate.practiceAreas.map((area) => area.title),
-        similarTitle: titleScore >= 0.5,
-        samePracticeArea: candidate.practiceAreas.some((area) => areas.has(area._id.toHexString())),
-        similarParagraphs,
-        score: titleScore + similarParagraphs,
-      };
-    })
-    .filter((match) => match.similarTitle || match.similarParagraphs > 0)
+    .map((candidate) => ({
+      post: {
+        _id: candidate._id,
+        slug: candidate.slug,
+        title: candidate.title,
+        type: candidate.type,
+        format: candidate.format,
+      },
+      publishedAt: candidate.publishedAt ?? null,
+      practiceAreas: candidate.practiceAreas.map((area) => area.title),
+      samePracticeArea: candidate.practiceAreas.some((area) => areas.has(area._id.toHexString())),
+      score: overlap(titleWords, wordsOf(candidate.title)),
+    }))
+    .filter((match) => match.score >= SIMILAR_TITLE)
     .sort((a, b) => b.score - a.score);
 }

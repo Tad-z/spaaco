@@ -115,9 +115,8 @@ export async function duplicatesHandler(req: Request, res: Response): Promise<vo
     post: toRef(match.post),
     publishedAt: match.publishedAt?.toISOString() ?? null,
     practiceAreas: match.practiceAreas,
-    similarTitle: match.similarTitle,
+    similarTitle: true,
     samePracticeArea: match.samePracticeArea,
-    similarParagraphs: match.similarParagraphs,
   }));
   res.json({ data });
 }

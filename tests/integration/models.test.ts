@@ -174,7 +174,7 @@ describe('indexes', () => {
     [
       Award as never,
       [
-        { status: 1, directory: 1, year: -1, order: 1 },
+        { status: 1, directory: 1, year: -1, title: 1 },
         { status: 1, featuredOnHome: 1, order: 1 },
       ],
     ],
