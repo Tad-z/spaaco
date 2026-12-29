@@ -10700,12 +10700,15 @@ export interface components {
             }[];
         };
         /**
-         * @description A link into the firm's old WordPress `/wp-content/` folder (a site path, or an address on
-         *     spaajibade.com or www.spaajibade.com) with no redirect. Other sites' links are not
-         *     checked (ADR-158).
+         * @description `old_wordpress`: a link into the firm's old WordPress `/wp-content/` folder (a site path,
+         *     or an address on spaajibade.com or www.spaajibade.com) with no redirect. `missing_page`:
+         *     a link to one of the site's own pages (a site path, or a spaajibade.com address) that is
+         *     not a page, published item, legal or custom page or insight category, and has no
+         *     redirect (ADR-164). Checked against the database; other sites' links are not checked
+         *     (ADR-158).
          * @enum {string}
          */
-        BrokenLinkReason: "old_wordpress";
+        BrokenLinkReason: "old_wordpress" | "missing_page";
         /** @description One record holding the link, and the field it is in. */
         LinkPlace: {
             collection: string;

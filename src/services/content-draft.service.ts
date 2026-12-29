@@ -44,7 +44,7 @@ const modelFor = (collection: AdminCollection): Model<unknown> =>
   mongoose.model(CONTENT_COLLECTIONS[collection].model) as unknown as Model<unknown>;
 
 /** The stored item minus who touched it, which the history records itself. */
-function contentSnapshot(doc: ContentDoc): Record<string, unknown> {
+export function contentSnapshot(doc: ContentDoc): Record<string, unknown> {
   const { __v: _v, createdBy: _createdBy, updatedBy: _updatedBy, ...data } = doc;
   return data;
 }

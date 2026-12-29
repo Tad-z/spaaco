@@ -14,6 +14,13 @@ const SKIPPED_KEYS = new Set(['_id', '__v', 'createdAt', 'updatedAt', 'slug', 'l
 /** An http(s) URL, or a site path into the old WordPress uploads folder. */
 const LINK = /https?:\/\/[^\s"'<>()]+|(?<![\w/])\/wp-content\/[^\s"'<>()]+/gi;
 
+/** A site path in a rich-text `href`, as the link picker stores it (ADR-164). */
+const HREF_PATH = /href=["'](\/(?!\/)[^"'\s<>]*)["']/gi;
+
+/** A field holding nothing but a site path, such as a menu item's `href`. */
+const PATH_VALUE = /^\/(?!\/)[\w\-./#?=&%]*$/;
+const LINK_FIELD = /(?:^|\.)(?:href|url|link|path)$/i;
+
 /** Punctuation that ends a sentence rather than the address. */
 const TRAILING = /[.,;:!?]+$/;
 
@@ -31,13 +38,34 @@ const OWN_WORDPRESS = /^(?:https?:\/\/(?:www\.)?spaajibade\.com)?\/wp-content\//
 
 export const isWordPressLink = (url: string): boolean => OWN_WORDPRESS.test(url);
 
+const OWN_SITE = /^(?:https?:\/\/(?:www\.)?spaajibade\.com)?(\/(?!\/)[^\s"'<>]*)?$/i;
+
+/**
+ * The path of a link to one of the site's own pages (ADR-164): a site path,
+ * or an address on spaajibade.com, but not an old upload and not a file.
+ */
+export function ownPagePath(url: string): string | null {
+  if (isWordPressLink(url)) return null;
+  const match = OWN_SITE.exec(url.trim());
+  if (!match) return null;
+  const path = (match[1] ?? '/').split(/[?#]/)[0] ?? '/';
+  const last = path.replace(/\/+$/, '').split('/').pop() ?? '';
+  return /\.[a-z0-9]{2,5}$/i.test(last) ? null : path;
+}
+
 /** Every link in a value, with the field it sits in, in document order. */
 export function findLinks(value: unknown, path = ''): FoundLink[] {
   if (typeof value === 'string') {
-    return [...value.matchAll(LINK)]
+    const urls = [...value.matchAll(LINK)]
       .map((match) => match[0].replace(TRAILING, ''))
-      .filter((url) => url.length > 0)
-      .map((url) => ({ url, field: path }));
+      .filter((url) => url.length > 0);
+    for (const match of value.matchAll(HREF_PATH)) {
+      const url = match[1] ?? '';
+      if (url !== '' && !urls.includes(url)) urls.push(url);
+    }
+    const whole = value.trim();
+    if (LINK_FIELD.test(path) && PATH_VALUE.test(whole) && !urls.includes(whole)) urls.push(whole);
+    return urls.map((url) => ({ url, field: path }));
   }
 
   if (Array.isArray(value)) {

@@ -256,9 +256,10 @@ export const MEDIA_KINDS = {
 
 /** Why the nightly report calls a link broken (ADR-097). */
 export const BROKEN_LINK_REASONS = {
-  values: ['old_wordpress'] as const satisfies readonly BrokenLinkReason[],
+  values: ['old_wordpress', 'missing_page'] as const satisfies readonly BrokenLinkReason[],
   labels: {
     old_wordpress: 'Old WordPress address',
+    missing_page: 'Page not found',
   } satisfies Record<BrokenLinkReason, string>,
 } as const;
 

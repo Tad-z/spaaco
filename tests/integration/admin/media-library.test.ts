@@ -257,6 +257,24 @@ describe('the broken and unused report (ADR-097)', () => {
     expect(report.brokenLinks.map((link) => link.url)).toEqual([OWN]);
   });
 
+  it('reports a link to one of our pages that does not exist (ADR-164)', async () => {
+    const live = await Insight.create(makeInsightDoc({ title: 'Live post', status: 'published' }));
+    await Insight.create(
+      makeInsightDoc({
+        title: 'Links',
+        body: `<p><a href="/about">a</a> <a href="/insights/${live.slug}">b</a> <a href="https://www.spaajibade.com/resources/old-post/">c</a> <a href="/insights/gone?x=1">d</a> <a href="/moved">e</a></p>`,
+      })
+    );
+    await Redirect.create({ from: '/moved', to: '/about' });
+
+    const report = await runLinkReport();
+
+    expect(report.brokenLinks.map(({ url, reason }) => ({ url, reason }))).toEqual([
+      { url: 'https://www.spaajibade.com/resources/old-post/', reason: 'missing_page' },
+      { url: '/insights/gone?x=1', reason: 'missing_page' },
+    ]);
+  });
+
   it('points the link at a library file everywhere, with a redirect from the old address', async () => {
     const insightId = await withLinks();
     await Draft.create({

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { findLinks, isWordPressLink, replaceLink } from '../../../src/helpers/link-scan.helper.js';
+import {
+  findLinks,
+  isWordPressLink,
+  ownPagePath,
+  replaceLink,
+} from '../../../src/helpers/link-scan.helper.js';
 
 /** Finding and swapping links in stored records (ADR-097). */
 
@@ -48,5 +53,16 @@ describe('isWordPressLink (ADR-158)', () => {
     expect(isWordPressLink('http://www.spaajibade.com/wp-content/a.pdf')).toBe(true);
     expect(isWordPressLink('https://other.example/wp-content/a.pdf')).toBe(false);
     expect(isWordPressLink('https://spaajibade.com.evil.example/wp-content/a.pdf')).toBe(false);
+  });
+});
+
+describe('ownPagePath (ADR-164)', () => {
+  it('gives the page a link on our own site points at, and nothing for files or other sites', () => {
+    expect(ownPagePath('/insights/a-post?ref=1#top')).toBe('/insights/a-post');
+    expect(ownPagePath('https://www.spaajibade.com/resources/old/')).toBe('/resources/old/');
+    expect(ownPagePath('/wp-content/uploads/a.pdf')).toBeNull();
+    expect(ownPagePath('/files/brochure.pdf')).toBeNull();
+    expect(ownPagePath('https://spaajibade.com.evil.example/about')).toBeNull();
+    expect(ownPagePath('//cdn.example/about')).toBeNull();
   });
 });

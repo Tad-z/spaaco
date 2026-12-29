@@ -313,6 +313,19 @@ It copies every content collection, leaves out messages, enquiries, subscribers,
 
 The dev Vercel project points `NEXT_PUBLIC_API_BASE_URL` at the test service.
 
+### 3.8 Old addresses and starting versions (ADR-164)
+
+Once per database (live, then test), after the deploy. Each is a dry run first; add `--apply` when the counts look right. Both are safe to run again.
+
+```bash
+npm run db:load-legacy-redirects -- --file database-extract/import-runs/production/redirects.json
+npm run db:load-legacy-redirects -- --file database-extract/import-runs/production/redirects.json --apply
+npm run db:baseline-versions
+npm run db:baseline-versions -- --apply
+```
+
+The next nightly link report then lists what is still broken; editors fix those from the media library.
+
 ## 4. Accounts
 
 Staff sign in by picking their role account and typing its password (ADR-161).

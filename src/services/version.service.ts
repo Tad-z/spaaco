@@ -29,6 +29,8 @@ export interface RecordVersionInput {
   readonly data: Record<string, unknown>;
   readonly actorId?: Types.ObjectId | null;
   readonly note?: string | null;
+  /** When it went live; now, unless a starting version dates an older publish (ADR-164). */
+  readonly publishedAt?: Date;
 }
 
 /** How many times to retry when two publishes of one record race for a number. */
@@ -61,7 +63,7 @@ export async function recordVersion(input: RecordVersionInput): Promise<number |
         number,
         data,
         publishedBy: input.actorId ?? null,
-        publishedAt: new Date(),
+        publishedAt: input.publishedAt ?? new Date(),
         note,
       });
       return number;

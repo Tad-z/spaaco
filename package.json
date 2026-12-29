@@ -30,6 +30,8 @@
     "db:migrate-unsubscribed": "tsx --env-file-if-exists=.env scripts/migrate-unsubscribed.ts",
     "db:migrate-round4-settings": "tsx --env-file-if-exists=.env scripts/migrate-round4-settings.ts",
     "db:copy-live-to-test": "tsx --env-file-if-exists=.env scripts/copy-live-to-test.ts",
+    "db:load-legacy-redirects": "tsx --env-file-if-exists=.env scripts/load-legacy-redirects.ts",
+    "db:baseline-versions": "tsx --env-file-if-exists=.env scripts/baseline-versions.ts",
     "load-launch-content": "tsx --env-file-if-exists=.env scripts/load-launch-content.ts",
     "publish-all": "tsx --env-file-if-exists=.env scripts/publish-all.ts",
     "upload-images": "tsx --env-file-if-exists=.env scripts/upload-images.ts",

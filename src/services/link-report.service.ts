@@ -7,15 +7,26 @@ import { logger } from '../core/logger.js';
 import {
   findLinks,
   isWordPressLink,
+  ownPagePath,
   removeLink,
   replaceLink,
 } from '../helpers/link-scan.helper.js';
 import {
+  PUBLIC_PATH_PREFIX,
   isExternalTarget,
   normaliseRedirectPath,
   normaliseRedirectTarget,
 } from '../helpers/redirect-path.helper.js';
-import { Draft, LinkReport, Media, Redirect } from '../models/index.js';
+import {
+  CustomPage,
+  Draft,
+  InsightCategory,
+  LegalPage,
+  LinkReport,
+  Media,
+  Redirect,
+} from '../models/index.js';
+import { PAGE_PATHS } from './link-target.service.js';
 import { invalidateEntity } from './cache.service.js';
 import { createRedirect } from './redirect.service.js';
 import { record } from './audit.service.js';
@@ -109,7 +120,42 @@ export async function linkedUrls(): Promise<Set<string>> {
   return new Set((await collectLinks()).keys());
 }
 
-/** Check the site's own old links and store the result. The nightly job's body. */
+const slugsOf = async (model: string, filter: Record<string, unknown>): Promise<Set<string>> =>
+  new Set(
+    (await modelOf(model).find(filter).select('slug').lean<{ slug: string }[]>()).map(
+      (doc) => doc.slug
+    )
+  );
+
+/**
+ * Every path a link to the site's own pages may use (ADR-164): the fixed
+ * pages, published items, legal and custom pages, insight categories, and any
+ * redirect. Read once per run.
+ */
+async function sitePaths(): Promise<(path: string) => boolean> {
+  const published = { status: 'published' };
+  const [redirects, legal, custom, categories] = await Promise.all([
+    Redirect.find().select('from').lean<{ from: string }[]>(),
+    LegalPage.find(published).select('key').lean<{ key: string }[]>(),
+    CustomPage.find(published).select('slug').lean<{ slug: string }[]>(),
+    InsightCategory.find().select('key').lean<{ key: string }[]>(),
+  ]);
+  const known = new Set<string>([
+    ...Object.values(PAGE_PATHS),
+    ...redirects.map((doc) => doc.from),
+    ...legal.map((doc) => `/legal/${doc.key}`),
+    ...custom.map((doc) => `/${doc.slug}`),
+    ...categories.map((doc) => `/insights/${doc.key}`),
+  ]);
+  for (const [collection, prefix] of Object.entries(PUBLIC_PATH_PREFIX)) {
+    if (prefix === '') continue;
+    const config = CONTENT_COLLECTIONS[collection as keyof typeof CONTENT_COLLECTIONS];
+    for (const slug of await slugsOf(config.model, published)) known.add(`${prefix}/${slug}`);
+  }
+  return (path) => known.has(path);
+}
+
+/** Check the site's own links and store the result. The nightly job's body. */
 export async function runLinkReport(): Promise<ILinkReport> {
   const links = await collectLinks();
   const broken: IBrokenLink[] = [];
@@ -119,6 +165,17 @@ export async function runLinkReport(): Promise<ILinkReport> {
     const path = normaliseRedirectPath(url);
     if (path !== null && (await Redirect.exists({ from: path }))) continue;
     broken.push({ url, reason: 'old_wordpress', places: links.get(url) ?? [] });
+  }
+
+  // A link to one of our own pages that no longer exists or is unpublished,
+  // with no redirect to catch it (ADR-164). Checked against the database,
+  // never by visiting the site.
+  const exists = await sitePaths();
+  for (const url of links.keys()) {
+    const raw = ownPagePath(url);
+    const path = raw === null ? null : normaliseRedirectPath(raw);
+    if (path === null || exists(path)) continue;
+    broken.push({ url, reason: 'missing_page', places: links.get(url) ?? [] });
   }
 
   const report: ILinkReport = { key: 'media', checkedAt: new Date(), brokenLinks: broken };
@@ -140,7 +197,9 @@ export async function getLinkReport(): Promise<ILinkReport | null> {
   return report
     ? {
         ...report,
-        brokenLinks: report.brokenLinks.filter((link) => isWordPressLink(link.url)),
+        brokenLinks: report.brokenLinks.filter(
+          (link) => link.reason !== 'old_wordpress' || isWordPressLink(link.url)
+        ),
       }
     : null;
 }
@@ -180,7 +239,9 @@ async function replacementFor(input: FixLinkInput): Promise<string> {
 
 /** The old site path to redirect, or a 400 for an outside URL, which cannot be. */
 function redirectSource(url: string): string {
-  const onSite = url.startsWith('/') || (isWordPressLink(url) && isExternalTarget(url));
+  const onSite =
+    url.startsWith('/') ||
+    (isExternalTarget(url) && (isWordPressLink(url) || ownPagePath(url) !== null));
   const path = onSite ? normaliseRedirectPath(url) : null;
   if (path === null) {
     throw new ValidationError('Only an old address on this site can be redirected', [

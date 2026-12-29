@@ -28,7 +28,7 @@ export type LinkTargetType = 'page' | 'section' | 'practice_area' | 'person' | '
 const PUBLISHED = { status: 'published' } as const;
 
 /** Public paths of the page documents. `recognition` holds shared labels, not a page. */
-const PAGE_PATHS: Partial<Record<PageKey, string>> = {
+export const PAGE_PATHS: Partial<Record<PageKey, string>> = {
   home: '/',
   about: '/about',
   'practice-areas': '/practice-areas',
