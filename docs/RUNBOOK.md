@@ -131,6 +131,15 @@ abuse investigation is worthless. One load balancer means `1`.
 password-reset emails link to it (ADR-080). Those emails are the only way in
 for a new user, so a working mailer is not optional either.
 
+**Before launch, lock live to its own sites (ADR-163).** During development
+both backends run with `CORS_ORIGINS=*` and `COOKIE_CROSS_SITE=true`. At launch,
+on live set `CORS_ORIGINS` to the public site and the admin
+(`https://spaajibade.com,https://www.spaajibade.com,<admin address>`),
+`ADMIN_DASHBOARD_URL` to the admin address and `ADMIN_ALLOW_LOCALHOST=false`;
+on test set `CORS_ORIGINS` to the dev site and the localhost ports the team
+uses. Ideally also move the API to a firm subdomain (`api.spaajibade.com`) and
+set `COOKIE_CROSS_SITE=false` there, since Safari blocks cross-site cookies.
+
 ---
 
 ## 3. Deploying
