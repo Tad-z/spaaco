@@ -45,11 +45,22 @@ export const NOT_COPIED: readonly string[] = [
 
 const BATCH = 500;
 
-/** `host/database`, enough to tell two databases apart. */
+/**
+ * `hosts/database`, enough to tell two databases apart. Parsed by hand: a
+ * replica-set string lists several hosts, which `new URL` rejects.
+ */
 function databaseOf(uri: string): { where: string; name: string } {
-  const url = new URL(uri.replace(/^mongodb(\+srv)?:/, 'http:'));
-  const name = decodeURIComponent(url.pathname.replace(/^\//, ''));
-  return { where: `${url.hostname}/${name}`, name };
+  const rest = uri.replace(/^mongodb(\+srv)?:\/\//, '');
+  const slash = rest.indexOf('/');
+  const authority = slash === -1 ? rest : rest.slice(0, slash);
+  const path = slash === -1 ? '' : rest.slice(slash + 1);
+  const hosts = authority
+    .slice(authority.lastIndexOf('@') + 1)
+    .toLowerCase()
+    .split(',')
+    .sort();
+  const name = decodeURIComponent(path.split('?')[0] ?? '');
+  return { where: `${hosts.join(',')}/${name}`, name };
 }
 
 export function assertSafeTarget(liveUri: string, testUri: string): void {

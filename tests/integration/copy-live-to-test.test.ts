@@ -51,4 +51,14 @@ describe('assertSafeTarget', () => {
       assertSafeTarget(live, 'mongodb+srv://u:p@cluster0.example.net/spaaco-test');
     }).not.toThrow();
   });
+
+  it('reads replica-set strings that list several hosts', () => {
+    const hosts = 'mongodb://u:p@a.example.net:27017,b.example.net:27017';
+    expect(() => {
+      assertSafeTarget(`${hosts}/spaaco?ssl=true`, `${hosts}/spaaco?ssl=true`);
+    }).toThrow();
+    expect(() => {
+      assertSafeTarget(`${hosts}/spaaco?ssl=true`, `${hosts}/spaaco-test?ssl=true`);
+    }).not.toThrow();
+  });
 });
