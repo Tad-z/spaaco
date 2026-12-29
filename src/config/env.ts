@@ -110,6 +110,11 @@ const envSchema = z.object({
 
   // --- integration credentials (each required only by its own driver) ---
   CLOUDINARY_URL: optionalString,
+  /** Upload folder; a test backend sharing the account uses its own (ADR-162). */
+  CLOUDINARY_FOLDER: z
+    .string()
+    .regex(/^[a-z0-9-]+$/)
+    .default('spa-ajibade'),
   RESEND_API_KEY: optionalString,
   MAIL_FROM: z.string().trim().min(1).default('SPA Ajibade & Co. <no-reply@spaajibade.com>'),
   TURNSTILE_SECRET_KEY: optionalString,

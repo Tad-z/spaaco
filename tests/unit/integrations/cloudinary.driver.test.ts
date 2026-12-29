@@ -176,6 +176,17 @@ describe('changing the focal point', () => {
 });
 
 describe('removing', () => {
+  it('uploads into its own folder and never deletes outside it (ADR-162)', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(okResponse({ result: 'ok' }));
+    const test = createCloudinaryStorage(CREDENTIALS, fetchImpl, 'spa-ajibade-test');
+
+    await test.remove('spa-ajibade/live-file');
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    await test.remove('spa-ajibade-test/own-file');
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it('posts a signed destroy request', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(okResponse({ result: 'ok' }));
 

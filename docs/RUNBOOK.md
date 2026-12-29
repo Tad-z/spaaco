@@ -280,6 +280,30 @@ it will `SIGKILL` an editor's save mid-write.
 
 ---
 
+### 3.7 The test backend (ADR-162)
+
+The dev site (spa-ajibade-dev.vercel.app) must never write to live. It uses a second Render service, on the same account, with its own database (`spaaco-test`) and its own Cloudinary folder.
+
+**Render service:** same repo and build settings as live. Environment, differing from live:
+
+- `MONGODB_URI`: the `spaaco-test` database.
+- `CLOUDINARY_URL`: the same account as live. `CLOUDINARY_FOLDER=spa-ajibade-test`: test uploads go there, and the test backend never deletes a file outside it, so copied live images are safe.
+- `NODE_ENV=staging`, `MAILER_DRIVER=log` (no email is sent; reset links are in `GET /admin/test-mailbox`).
+- `CORS_ORIGINS=*`, `COOKIE_CROSS_SITE=true`, `ADMIN_DASHBOARD_URL=https://spa-ajibade-dev.vercel.app`, `API_BASE_URL` = the test service's own URL.
+- `REVALIDATE_DRIVER=noop`, so test edits never clear the live site's cache.
+- Leave `ADMIN_PASSWORD`, `EDITOR_PASSWORD`, `HR_PASSWORD`, `BIZDEV_PASSWORD` unset; the copy script makes the accounts.
+- New secrets for `JWT_ACCESS_SECRET`, `ENCRYPTION_KEY`, `IP_HASH_SALT` (and any other secret in §2.2), not live's.
+
+**Filling and refreshing it** (from a laptop whose `.env` points at live):
+
+```bash
+TEST_MONGODB_URI="<the spaaco-test connection string>" npm run db:copy-live-to-test
+```
+
+It copies every content collection, leaves out messages, enquiries, subscribers, privacy requests, the activity log, notifications and sign-ins (emptying the test copies), syncs the indexes and creates `admin`, `business_dev`, `coo` and `hr` with the one-time passwords in `ADMIN_TEMP_PASSWORD`, `BUSINESS_DEV_TEMP_PASSWORD`, `COO_TEMP_PASSWORD` and `HR_TEMP_PASSWORD`. It refuses a target that is the live database or whose name lacks "test". Everything in the test database is replaced; run it again whenever the team asks for a refresh. In PowerShell: `$env:TEST_MONGODB_URI="…"; npm run db:copy-live-to-test`.
+
+The dev Vercel project points `NEXT_PUBLIC_API_BASE_URL` at the test service.
+
 ## 4. Accounts
 
 Staff sign in by picking their role account and typing its password (ADR-161).

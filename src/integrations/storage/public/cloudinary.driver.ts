@@ -71,7 +71,8 @@ const dimension = (value: unknown): number | null =>
 
 export function createCloudinaryStorage(
   credentials: CloudinaryCredentials,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  folder = 'spa-ajibade'
 ): IPublicStorage {
   const { cloudName, apiKey, apiSecret } = credentials;
   const endpoint = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
@@ -100,7 +101,7 @@ export function createCloudinaryStorage(
 
     async put(input: PutImageInput): Promise<StoredImage> {
       const timestamp = String(Math.floor(Date.now() / 1000));
-      const params = { folder: 'spa-ajibade', timestamp };
+      const params = { folder, timestamp };
 
       const form = new FormData();
       form.set('file', new Blob([new Uint8Array(input.buffer)], { type: input.mimeType }));
@@ -141,7 +142,7 @@ export function createCloudinaryStorage(
       // the profile instead of opening it. `unique_filename` keeps two
       // uploads of "profile.pdf" from colliding.
       const params = {
-        folder: 'spa-ajibade',
+        folder,
         timestamp,
         unique_filename: 'true',
         use_filename: 'true',
@@ -188,7 +189,7 @@ export function createCloudinaryStorage(
      */
     async putVideo(input: PutVideoInput): Promise<StoredVideo> {
       const timestamp = String(Math.floor(Date.now() / 1000));
-      const params = { folder: 'spa-ajibade', timestamp };
+      const params = { folder, timestamp };
 
       const form = new FormData();
       form.set('file', new Blob([new Uint8Array(input.buffer)], { type: 'video/mp4' }));
@@ -229,6 +230,11 @@ export function createCloudinaryStorage(
     },
 
     async remove(storageKey: string, kind: StoredKind = 'image'): Promise<void> {
+      // Only files in this backend's own folder are ever deleted. A test
+      // backend shares the account and holds copies of live records, whose
+      // files sit in the live folder and must survive (ADR-162).
+      if (!storageKey.startsWith(`${folder}/`)) return;
+
       const timestamp = String(Math.floor(Date.now() / 1000));
       const params = { public_id: storageKey, timestamp };
 

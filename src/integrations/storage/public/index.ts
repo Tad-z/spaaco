@@ -14,7 +14,11 @@ let cached: IPublicStorage | undefined;
 
 export function createPublicStorage(): IPublicStorage {
   if (config.STORAGE_PUBLIC_DRIVER === 'cloudinary' && config.CLOUDINARY_URL !== undefined) {
-    return createCloudinaryStorage(parseCloudinaryUrl(config.CLOUDINARY_URL));
+    return createCloudinaryStorage(
+      parseCloudinaryUrl(config.CLOUDINARY_URL),
+      fetch,
+      config.CLOUDINARY_FOLDER
+    );
   }
 
   return createLocalStorage(config.UPLOAD_DIR, config.API_BASE_URL);
