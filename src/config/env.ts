@@ -137,6 +137,11 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  /** `false` on live: only ADMIN_DASHBOARD_URL may refresh, not localhost (ADR-163). */
+  ADMIN_ALLOW_LOCALHOST: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
   RETENTION_ENQUIRY_DAYS: z.coerce.number().int().positive().max(3650).default(730),
 
   // --- observability ---

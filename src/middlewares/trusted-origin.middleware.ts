@@ -21,7 +21,7 @@ export function requireTrustedOrigin(req: Request, _res: Response, next: NextFun
   const origin = req.get('origin');
   if (
     origin === undefined ||
-    isLocalhost(origin) ||
+    (config.ADMIN_ALLOW_LOCALHOST && isLocalhost(origin)) ||
     origin === new URL(config.ADMIN_DASHBOARD_URL).origin
   ) {
     next();
