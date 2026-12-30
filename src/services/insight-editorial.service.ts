@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { Draft, Insight, Page, Person, PracticeArea } from '../models/index.js';
+import { Draft, Insight, Page, Person, PracticeArea, Topic } from '../models/index.js';
 import { NotFoundError, ValidationError } from '../core/errors.js';
 import { overlap, wordsOf } from '../helpers/similarity.helper.js';
 import { publicPathFor } from '../helpers/redirect-path.helper.js';
@@ -20,12 +20,18 @@ import type { IInsight } from '../interfaces/insight.interface.js';
 const MAX_PRACTICE_AREAS = 4;
 
 export type BulkAction =
-  'add_practice_area' | 'remove_practice_area' | 'set_category' | 'unpublish';
+  | 'add_practice_area'
+  | 'remove_practice_area'
+  | 'add_topic'
+  | 'remove_topic'
+  | 'set_category'
+  | 'unpublish';
 
 export interface BulkInput {
   readonly ids: readonly string[];
   readonly action: BulkAction;
   readonly practiceArea?: string;
+  readonly topic?: string;
   readonly category?: string;
 }
 
@@ -68,6 +74,28 @@ export async function bulkUpdate(input: BulkInput, context: ActorContext): Promi
     await Draft.updateMany(
       { entity: 'insights', key: { $in: keys }, 'data.categories': { $exists: true } },
       { $set: { 'data.categories': [category] } }
+    );
+  } else if (input.action === 'add_topic' || input.action === 'remove_topic') {
+    // Topics have no limit per post (ADR-155), so tagging is a plain add or remove.
+    const topic = new Types.ObjectId(requireField(input.topic, 'topic'));
+    if (!(await Topic.exists({ _id: topic }))) throw new NotFoundError('Topic');
+    const adding = input.action === 'add_topic';
+    updated = (
+      await Insight.updateMany(
+        adding
+          ? { _id: { $in: ids }, topics: { $ne: topic } }
+          : { _id: { $in: ids }, topics: topic },
+        {
+          ...(adding ? { $addToSet: { topics: topic } } : { $pull: { topics: topic } }),
+          $inc: { revision: 1 },
+        }
+      )
+    ).modifiedCount;
+    await Draft.updateMany(
+      { entity: 'insights', key: { $in: keys }, 'data.topics': { $exists: true } },
+      adding
+        ? { $addToSet: { 'data.topics': topic.toHexString() } }
+        : { $pull: { 'data.topics': topic.toHexString() } }
     );
   } else {
     const area = new Types.ObjectId(requireField(input.practiceArea, 'practiceArea'));

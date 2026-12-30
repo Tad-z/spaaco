@@ -6,8 +6,16 @@ import { categoryKey } from './insight-category.validator.js';
 export const bulkBody = z
   .object({
     ids: z.array(objectId).min(1).max(100),
-    action: z.enum(['add_practice_area', 'remove_practice_area', 'set_category', 'unpublish']),
+    action: z.enum([
+      'add_practice_area',
+      'remove_practice_area',
+      'add_topic',
+      'remove_topic',
+      'set_category',
+      'unpublish',
+    ]),
     practiceArea: objectId.optional(),
+    topic: objectId.optional(),
     category: categoryKey.optional(),
   })
   .strict();

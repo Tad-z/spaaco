@@ -13,7 +13,7 @@ import {
   makePersonDoc,
   makePracticeAreaDoc,
 } from '../../support/factories.js';
-import { Insight, Media, Page, Person, PracticeArea } from '../../../src/models/index.js';
+import { Insight, Media, Page, Person, PracticeArea, Topic } from '../../../src/models/index.js';
 
 /**
  * Insights editorial (ADR-091 to ADR-094): post types, categories, the review
@@ -291,6 +291,31 @@ describe('bulk changes, unpublish options and the duplicate warning (ADR-094)', 
     expect(res.body.data.updated).toBe(2);
     const stored = await Insight.find({ practiceAreas: privacy._id }).countDocuments();
     expect(stored).toBe(2);
+  });
+
+  it('tags many posts with a topic at once, and takes it off again (ADR-165)', async () => {
+    const topic = await Topic.create({ name: 'Aviation', slug: 'aviation', order: 0 });
+    const posts = await Promise.all([livePost({ title: 'One' }), livePost({ title: 'Two' })]);
+    const ids = posts.map((post) => post._id.toString());
+
+    const res = await admin('post', '/insights/bulk').send({
+      ids,
+      action: 'add_topic',
+      topic: topic._id.toString(),
+    });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expectToMatchContract(res, 'post', '/api/v1/admin/insights/bulk');
+    expect(res.body.data.updated).toBe(2);
+    expect(await Insight.countDocuments({ topics: topic._id })).toBe(2);
+
+    await admin('post', '/insights/bulk')
+      .send({ ids: ids.slice(0, 1), action: 'remove_topic', topic: topic._id.toString() })
+      .expect(200);
+    expect(await Insight.countDocuments({ topics: topic._id })).toBe(1);
+
+    const missing = await admin('post', '/insights/bulk').send({ ids, action: 'add_topic' });
+    expect(missing.status).toBe(400);
   });
 
   it('refuses a fifth practice area, and an unknown post', async () => {

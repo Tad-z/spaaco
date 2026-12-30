@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import { PasswordChangeRequiredError, UnauthenticatedError } from '../core/errors.js';
 import { getUserById, resolvePermissions } from '../services/auth.service.js';
 import { bearerToken, verifyAccessToken } from './auth.middleware.js';
+import type { AccessTokenClaims } from './auth.middleware.js';
 import { namedHandler } from '../helpers/named-handler.helper.js';
 import type { Permission } from '../constants/permissions.js';
 
@@ -63,7 +64,7 @@ export function requireAuth(): RequestHandler {
         // compromise left the attacker's bearer token working for the rest of
         // its fifteen minutes — against the whole admin API, including reading
         // enquiries and minting CV links.
-        if (issuedBefore(claims.iat, user.credentialsChangedAt)) {
+        if (issuedBefore(claims, user.credentialsChangedAt)) {
           next(new UnauthenticatedError());
           return;
         }
@@ -106,17 +107,22 @@ function allowedBeforePasswordChange(req: Request): boolean {
 /**
  * Whether a token predates the moment its user's credentials changed.
  *
- * `iat` is in whole seconds, so a token issued in the same second as the
- * change is treated as older — erring towards refusing a token that might be
- * valid rather than accepting one that might not be.
+ * Tokens carry `iatMs`, so the comparison is to the millisecond (ADR-165). A
+ * token without it has only `iat`, in whole seconds, and one issued in the
+ * same second as the change is treated as older: erring towards refusing a
+ * token that might be valid rather than accepting one that might not be.
  *
  * Exported because preview needs the same rule: a password changed because of
  * a compromise must end the compromise for drafts as well as for the admin
  * API, and having two copies of this check is how one of them gets forgotten.
  */
-export function issuedBefore(iat: number | undefined, changedAt: Date | null | undefined): boolean {
+export function issuedBefore(
+  claims: Pick<AccessTokenClaims, 'iat' | 'iatMs'>,
+  changedAt: Date | null | undefined
+): boolean {
   if (changedAt === null || changedAt === undefined) return false;
-  if (iat === undefined) return true;
+  if (typeof claims.iatMs === 'number') return claims.iatMs < changedAt.getTime();
+  if (claims.iat === undefined) return true;
 
-  return iat * 1000 <= changedAt.getTime();
+  return claims.iat * 1000 <= changedAt.getTime();
 }

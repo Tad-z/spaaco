@@ -115,6 +115,8 @@ export const RATE_LIMITS = {
   publicRead: { windowMs: 60 * 1000, max: 300 },
   /** Per IP + email, to slow credential stuffing without locking out a shared NAT. */
   login: { windowMs: 15 * 60 * 1000, max: 5 },
+  /** Refresh needs a valid sign-in cookie, so it only has to stop a runaway loop (ADR-165). */
+  refresh: { windowMs: 60 * 1000, max: 60 },
 } as const;
 
 export const AUTH = {

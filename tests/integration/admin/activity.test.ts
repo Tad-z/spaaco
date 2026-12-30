@@ -4,7 +4,11 @@ import { buildTestApp } from '../../support/build-app.js';
 import { setupTestDb } from '../../support/setup-db.js';
 import { expectToMatchContract } from '../../support/contract.js';
 import { createTestUser } from '../../support/auth.js';
+import mongoose from 'mongoose';
 import { runSeed } from '../../../scripts/seed.js';
+import { makeInsightDoc } from '../../support/factories.js';
+import { Insight } from '../../../src/models/index.js';
+import { record } from '../../../src/services/audit.service.js';
 
 /**
  * The activity log (ADR-149) and per-person permissions (ADR-148). Access is
@@ -96,6 +100,8 @@ describe('GET /api/v1/admin/activity', () => {
     expect(published).toMatchObject({
       action: 'page.publish',
       key: 'careers',
+      title: 'Careers',
+      summary: expect.stringContaining('"Careers"'),
       changedFields: ['hero'],
       changes: null,
       version: 1,
@@ -107,6 +113,33 @@ describe('GET /api/v1/admin/activity', () => {
       summary: 'Saved changes to site settings',
       changes: [{ field: 'tagline', before: settings.body.data.tagline, after: 'A new tagline' }],
     });
+  });
+
+  it('names a record by its title today, and by its slug once it is gone (ADR-165)', async () => {
+    const post = await Insight.create(makeInsightDoc({ title: 'Regulatory Update', slug: 'reg' }));
+    await record({
+      action: 'insights.publish',
+      entity: 'Insight',
+      entityId: post._id,
+      meta: { slug: 'reg' },
+    });
+    await record({
+      action: 'insights.delete',
+      entity: 'Insight',
+      entityId: new mongoose.Types.ObjectId(),
+      meta: { slug: 'gone' },
+    });
+
+    const res = await activity({ entity: 'Insight' });
+
+    expectToMatchContract(res, 'get', '/api/v1/admin/activity');
+    expect(res.body.data.map((e: { title: string | null; summary: string }) => e)).toEqual([
+      expect.objectContaining({ title: null, summary: expect.stringContaining('"gone"') }),
+      expect.objectContaining({
+        title: 'Regulatory Update',
+        summary: expect.stringContaining('"Regulatory Update"'),
+      }),
+    ]);
   });
 
   it('filters by time', async () => {

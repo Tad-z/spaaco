@@ -100,7 +100,9 @@ function entryKey(entry: AuditLogSource): string | null {
 }
 
 /** One line of the activity log (ADR-149). */
-export const toActivityEntry = (entry: AuditLogSource): ActivityEntry => {
+export const toActivityEntry = (
+  entry: AuditLogSource & { title?: string | null }
+): ActivityEntry => {
   const key = entryKey(entry);
   return {
     id: entry._id.toString(),
@@ -116,7 +118,8 @@ export const toActivityEntry = (entry: AuditLogSource): ActivityEntry => {
     entity: entry.entity,
     entityId: entry.entityId?.toString() ?? null,
     key,
-    summary: activitySummary(entry.action, key),
+    title: entry.title ?? null,
+    summary: activitySummary(entry.action, entry.title ?? key),
     changes:
       entry.changes?.map((change) => ({
         field: change.field,

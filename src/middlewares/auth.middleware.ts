@@ -24,6 +24,10 @@ export interface AccessTokenClaims {
    * `credentialsChangedAt` so a password change invalidates tokens already
    * issued. */
   iat?: number;
+  /** Issued-at in milliseconds, which we add: `iat` cannot tell a token signed
+   * just after a password change from one signed just before it in the same
+   * second (ADR-165). */
+  iatMs?: number;
 }
 
 const BEARER = /^Bearer (.+)$/i;
@@ -104,7 +108,7 @@ export function optionalPreviewAuth(req: Request, _res: Response, next: NextFunc
         // because of a compromise ended the compromise for the admin API and
         // left every draft readable for the rest of the token's fifteen
         // minutes.
-        !issuedBefore(claims.iat, user.credentialsChangedAt) &&
+        !issuedBefore(claims, user.credentialsChangedAt) &&
         permissions.some((permission) => PREVIEW_PERMISSIONS.includes(permission));
 
       if (permitted) {

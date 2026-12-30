@@ -46,3 +46,6 @@ export const unsubscribeLimiter = build(RATE_LIMITS.forms);
 
 /** 5 per 15 minutes, to slow credential stuffing against the admin login. */
 export const loginLimiter = build(RATE_LIMITS.login);
+
+/** 60 per minute, apart from sign-in: the dashboard refreshes on every page load (ADR-165). */
+export const refreshLimiter = build(RATE_LIMITS.refresh);

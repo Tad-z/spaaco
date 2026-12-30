@@ -20,6 +20,8 @@ import type { IUser } from '../interfaces/user.interface.js';
 export interface AccessTokenClaims {
   sub: string;
   role: string;
+  /** Issued-at in milliseconds, for the password-change check (ADR-165). */
+  iatMs: number;
 }
 
 export interface SessionTokens {
@@ -41,7 +43,11 @@ function accessTokenSeconds(): number {
 }
 
 function signAccessToken(user: Pick<IUser, '_id' | 'role'>): string {
-  const claims: AccessTokenClaims = { sub: user._id.toString(), role: user.role };
+  const claims: AccessTokenClaims = {
+    sub: user._id.toString(),
+    role: user.role,
+    iatMs: Date.now(),
+  };
   return jwt.sign(claims, config.JWT_ACCESS_SECRET, { expiresIn: accessTokenSeconds() });
 }
 

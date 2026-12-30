@@ -16,7 +16,7 @@ import {
 } from '../../controllers/admin/auth.controller.js';
 import { requireAuth } from '../../middlewares/require-auth.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
-import { loginLimiter } from '../../middlewares/rate-limit.middleware.js';
+import { loginLimiter, refreshLimiter } from '../../middlewares/rate-limit.middleware.js';
 import { noStore } from '../../middlewares/cache-headers.middleware.js';
 import { requireTrustedOrigin } from '../../middlewares/trusted-origin.middleware.js';
 import {
@@ -46,7 +46,13 @@ adminAuthRoutes.post(
   validate({ body: loginVerifyBody }),
   loginVerifyHandler
 );
-adminAuthRoutes.post('/auth/refresh', ...open, requireTrustedOrigin, refreshHandler);
+adminAuthRoutes.post(
+  '/auth/refresh',
+  noStore,
+  refreshLimiter,
+  requireTrustedOrigin,
+  refreshHandler
+);
 adminAuthRoutes.post('/auth/logout', noStore, requireTrustedOrigin, logoutHandler);
 
 // Reset links (ADR-080): rate limited like sign-in, since each is a guess

@@ -1,5 +1,7 @@
-import type { Types } from 'mongoose';
+import mongoose from 'mongoose';
+import type { Model, Types } from 'mongoose';
 import { AuditLog } from '../models/index.js';
+import { PAGE_KEYS } from '../constants/enums.js';
 import { logger } from '../core/logger.js';
 import { toSkip } from '../helpers/pagination.helper.js';
 import type { IAuditChange, IAuditLog } from '../interfaces/audit-log.interface.js';
@@ -109,10 +111,12 @@ export interface ListActivityOptions {
   readonly pageSize: number;
 }
 
+export type ActivityItem = AuditLogWithActor & { title: string | null };
+
 /** The activity log (ADR-149): every entry, newest first, filtered. */
 export async function listActivity(
   options: ListActivityOptions
-): Promise<{ items: AuditLogWithActor[]; total: number }> {
+): Promise<{ items: ActivityItem[]; total: number }> {
   const filter: Record<string, unknown> = {};
   if (options.actor !== undefined) filter.actor = options.actor;
   if (options.entity !== undefined) filter.entity = options.entity;
@@ -133,5 +137,64 @@ export async function listActivity(
     AuditLog.countDocuments(filter),
   ]);
 
-  return { items, total };
+  const titles = await titlesFor(items);
+  return {
+    items: items.map((item) => ({ ...item, title: titleOf(item, titles) })),
+    total,
+  };
+}
+
+/** Fields a record may be called by, in the order tried. */
+const NAME_FIELDS = 'title name question firstName lastName';
+
+const metaKey = (item: AuditLogWithActor): unknown =>
+  (item.meta as Record<string, unknown> | undefined)?.key;
+
+/** A page is named by its label; anything else by its record's name now. */
+function titleOf(item: AuditLogWithActor, titles: Map<string, string>): string | null {
+  if (item.entity === 'Page') {
+    const key = metaKey(item);
+    return typeof key === 'string' && key in PAGE_KEYS.labels
+      ? PAGE_KEYS.labels[key as keyof typeof PAGE_KEYS.labels]
+      : null;
+  }
+  return item.entityId ? (titles.get(item.entityId.toString()) ?? null) : null;
+}
+
+/**
+ * The current names of the records a page of entries is about (ADR-165): one
+ * query per kind of record, so older entries read with today's titles too.
+ */
+async function titlesFor(items: readonly AuditLogWithActor[]): Promise<Map<string, string>> {
+  const idsByModel = new Map<string, Types.ObjectId[]>();
+  for (const item of items) {
+    if (!item.entityId || item.entity === 'Page' || item.entity === 'Settings') continue;
+    if (!mongoose.modelNames().includes(item.entity)) continue;
+    idsByModel.set(item.entity, [...(idsByModel.get(item.entity) ?? []), item.entityId]);
+  }
+
+  const titles = new Map<string, string>();
+  await Promise.all(
+    [...idsByModel].map(async ([name, ids]) => {
+      const model = mongoose.model(name) as unknown as Model<unknown>;
+      const docs = await model
+        .find({ _id: { $in: ids } })
+        .select(NAME_FIELDS)
+        .lean<Record<string, unknown>[]>();
+      for (const doc of docs) {
+        const title = nameOf(doc);
+        if (title !== null) titles.set(String(doc._id), title);
+      }
+    })
+  );
+  return titles;
+}
+
+function nameOf(doc: Record<string, unknown>): string | null {
+  for (const field of ['title', 'name', 'question'] as const) {
+    const value = doc[field];
+    if (typeof value === 'string' && value.trim() !== '') return value;
+  }
+  const full = [doc.firstName, doc.lastName].filter((part) => typeof part === 'string').join(' ');
+  return full.trim() === '' ? null : full;
 }

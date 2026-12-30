@@ -6305,14 +6305,15 @@ export interface components {
          */
         InsightCategory: string;
         /**
-         * @description `practiceArea` goes with `add_practice_area` and `remove_practice_area`, `category` with
-         *     `set_category`.
+         * @description `practiceArea` goes with `add_practice_area` and `remove_practice_area`, `topic` with
+         *     `add_topic` and `remove_topic` (ADR-165), `category` with `set_category`.
          */
         InsightBulkRequest: {
             ids: components["schemas"]["ObjectId"][];
             /** @enum {string} */
-            action: "add_practice_area" | "remove_practice_area" | "set_category" | "unpublish";
+            action: "add_practice_area" | "remove_practice_area" | "add_topic" | "remove_topic" | "set_category" | "unpublish";
             practiceArea?: components["schemas"]["ObjectId"];
+            topic?: components["schemas"]["ObjectId"];
             category?: components["schemas"]["InsightCategory"];
         };
         InsightUnpublishRequest: {
@@ -8416,8 +8417,15 @@ export interface components {
             /** @description The page key or content slug, when there is one. */
             key: string | null;
             /**
-             * @description A short readable line for the list.
-             * @example Published insights "regulatory-update"
+             * @description What the record is called now: a post's or page's title, a person's or
+             *     office's name, an FAQ's question (ADR-165). Null for site settings and
+             *     for a record since deleted.
+             */
+            title: string | null;
+            /**
+             * @description A short readable line for the list, naming the record by its title,
+             *     or by its key when it has none.
+             * @example Published insights "Regulatory Update"
              */
             summary: string;
             /** @description Settings, users and roles only; null otherwise. */
@@ -13572,6 +13580,7 @@ export interface operations {
                      *           "entity": "User",
                      *           "entityId": "665f1a2b3c4d5e6f70819295",
                      *           "key": null,
+                     *           "title": "HR",
                      *           "summary": "Changed a user's role",
                      *           "changes": [
                      *             {
@@ -13595,7 +13604,8 @@ export interface operations {
                      *           "entity": "Insight",
                      *           "entityId": "665f1a2b3c4d5e6f70819298",
                      *           "key": "regulatory-update",
-                     *           "summary": "Published insights \"regulatory-update\"",
+                     *           "title": "Regulatory Update",
+                     *           "summary": "Published insights \"Regulatory Update\"",
                      *           "changes": null,
                      *           "changedFields": [
                      *             "title",

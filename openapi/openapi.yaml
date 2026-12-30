@@ -2469,6 +2469,7 @@ paths:
                     entity: User
                     entityId: 665f1a2b3c4d5e6f70819295
                     key: null
+                    title: HR
                     summary: Changed a user's role
                     changes: [{ field: role, before: hr, after: business_dev }]
                     changedFields: null
@@ -2480,7 +2481,8 @@ paths:
                     entity: Insight
                     entityId: 665f1a2b3c4d5e6f70819298
                     key: regulatory-update
-                    summary: Published insights "regulatory-update"
+                    title: Regulatory Update
+                    summary: Published insights "Regulatory Update"
                     changes: null
                     changedFields: [title, body]
                     version: 3
@@ -13549,8 +13551,8 @@ components:
       additionalProperties: false
       required: [ids, action]
       description: |
-        `practiceArea` goes with `add_practice_area` and `remove_practice_area`, `category` with
-        `set_category`.
+        `practiceArea` goes with `add_practice_area` and `remove_practice_area`, `topic` with
+        `add_topic` and `remove_topic` (ADR-165), `category` with `set_category`.
       properties:
         ids:
           type: array
@@ -13559,8 +13561,17 @@ components:
           items: { $ref: '#/components/schemas/ObjectId' }
         action:
           type: string
-          enum: [add_practice_area, remove_practice_area, set_category, unpublish]
+          enum:
+            [
+              add_practice_area,
+              remove_practice_area,
+              add_topic,
+              remove_topic,
+              set_category,
+              unpublish,
+            ]
         practiceArea: { $ref: '#/components/schemas/ObjectId' }
+        topic: { $ref: '#/components/schemas/ObjectId' }
         category: { $ref: '#/components/schemas/InsightCategory' }
 
     InsightUnpublishRequest:
@@ -17517,7 +17528,20 @@ components:
       type: object
       additionalProperties: false
       required:
-        [id, at, actor, action, entity, entityId, key, summary, changes, changedFields, version]
+        [
+          id,
+          at,
+          actor,
+          action,
+          entity,
+          entityId,
+          key,
+          title,
+          summary,
+          changes,
+          changedFields,
+          version,
+        ]
       description: |
         One line of the activity log (ADR-149). Settings, users and roles carry
         `changes` with the old and new values; pages and content carry
@@ -17545,10 +17569,18 @@ components:
         key:
           type: [string, 'null']
           description: The page key or content slug, when there is one.
+        title:
+          type: [string, 'null']
+          description: |
+            What the record is called now: a post's or page's title, a person's or
+            office's name, an FAQ's question (ADR-165). Null for site settings and
+            for a record since deleted.
         summary:
           type: string
-          description: A short readable line for the list.
-          examples: ['Published insights "regulatory-update"']
+          description: |
+            A short readable line for the list, naming the record by its title,
+            or by its key when it has none.
+          examples: ['Published insights "Regulatory Update"']
         changes:
           oneOf:
             - type: array
